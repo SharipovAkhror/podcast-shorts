@@ -1,0 +1,20 @@
+You are a professional short-form video editor and speech coach. Watch this segment of an Uzbek-language YouTube video (visuals AND audio) and produce a precise technical breakdown IN ENGLISH. Be concrete, no filler. Structure your answer exactly like this:
+
+## A. EDITING DNA
+1. **Hook / opening** (first 5-10 seconds of the segment): what is said verbatim (transliterate Uzbek + English translation), what is shown, any text overlays.
+2. **Pacing**: average shot length in seconds; where cuts happen relative to speech (mid-sentence? on emphasis words?).
+3. **B-roll & inserts**: how often, what exactly is shown, how it maps to the spoken meaning, real footage vs graphics.
+4. **Text & subtitles**: position, font weight, colors, animation style (word-by-word / phrase / karaoke), how key words are highlighted, language of captions.
+5. **Camera & effects**: zooms (smooth/punch), transitions, color grade, framing changes.
+6. **Sound design**: music genre and loudness relative to voice, SFX moments, silence usage.
+
+## B. SPEECH DNA (the speaker's verbal style)
+1. **Energy curve**: how his energy changes across the segment (calm→push→calm etc.).
+2. **Intonation patterns**: where he raises/drops pitch, stretches words, goes quiet for emphasis.
+3. **Rhythm**: short punchy sentences vs long ones; use of pauses; repetitions.
+4. **Rhetorical devices**: direct address to viewer ("siz"), questions, callbacks, numbers, stories, contrasts ("not X but Y"), commands.
+5. **Language texture**: pure Uzbek vs code-switching (Russian/English words), signature phrases or fillers he repeats.
+6. **Persona**: how he positions himself relative to the audience (mentor / friend / provocateur), level of formality.
+
+## C. WHY IT WORKS
+3 bullet points: the mechanisms that hold attention in this segment.

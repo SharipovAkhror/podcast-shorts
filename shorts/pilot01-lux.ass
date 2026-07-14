@@ -1,0 +1,33 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Running,Montserrat ExtraBold,80,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,3,2,40,40,150,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.01,0:00:00.82,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}Masalan,
+Dialogue: 0,0:00:00.84,0:00:01.98,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}bir call centerga
+Dialogue: 0,0:00:03.25,0:00:04.33,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}yechim qilib beryapmiz
+Dialogue: 0,0:00:04.35,0:00:05.63,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}hozir.
+Dialogue: 0,0:00:05.65,0:00:07.21,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}Oyiga biznes egasi
+Dialogue: 0,0:00:07.23,0:00:08.93,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}{\fnMontserrat Black\fs96\c&H00D4FF&}75{\fnMontserrat ExtraBold\fs80\c&HFFFFFF&} million xarajat
+Dialogue: 0,0:00:08.95,0:00:10.19,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}qiladi oyliklarga.
+Dialogue: 0,0:00:10.21,0:00:11.13,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}To'rtta-beshta call center
+Dialogue: 0,0:00:11.15,0:00:13.11,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}operatori ishlaydi.
+Dialogue: 0,0:00:13.13,0:00:14.15,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}Hozir sun'iy intellektda
+Dialogue: 0,0:00:14.17,0:00:16.13,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}yechim qilib beryapmiz.
+Dialogue: 0,0:00:16.15,0:00:17.19,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}Call center to'liq
+Dialogue: 0,0:00:17.21,0:00:17.88,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}javob beradi.
+Dialogue: 0,0:00:20.71,0:00:22.33,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}Tokenlarga xarajat bir
+Dialogue: 0,0:00:22.35,0:00:23.03,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}oyda {\fnMontserrat Black\fs96\c&H00D4FF&}1500{\fnMontserrat ExtraBold\fs80\c&HFFFFFF&} dollargacha
+Dialogue: 0,0:00:23.05,0:00:23.51,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}boradi.
+Dialogue: 0,0:00:23.53,0:00:25.83,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}Endi borib-borib u
+Dialogue: 0,0:00:25.85,0:00:26.41,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}arzon bo'ladimi,
+Dialogue: 0,0:00:26.43,0:00:27.81,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}qimmat bo'ladimi bu
+Dialogue: 0,0:00:27.83,0:00:29.76,Running,,0,0,0,,{\fscx86\fscy86\t(0,60,\fscx105\fscy105)\t(60,110,\fscx100\fscy100)}elektr energiyaga bog'liq-da.

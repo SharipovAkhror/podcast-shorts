@@ -1,0 +1,18 @@
+# Секреты — НИКОГДА не коммитить
+.env
+
+# Видео, аудио и крупные файлы — в git не заливаем
+*.mp4
+*.webm
+*.mkv
+*.mov
+*.m4a
+*.mp3
+*.wav
+assets/frames/
+tools/
+
+# Python-мусор
+__pycache__/
+*.pyc
+.env.backup-local

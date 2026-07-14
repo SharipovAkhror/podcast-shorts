@@ -1,0 +1,256 @@
+{
+  "language": "uz",
+  "source": "manual+whisper-timing",
+  "words": [
+    {
+      "start": 10.66,
+      "end": 10.92,
+      "word": "Masalan,"
+    },
+    {
+      "start": 11.49,
+      "end": 11.82,
+      "word": "bir"
+    },
+    {
+      "start": 11.82,
+      "end": 11.98,
+      "word": "call"
+    },
+    {
+      "start": 11.98,
+      "end": 12.48,
+      "word": "centerga"
+    },
+    {
+      "start": 13.9,
+      "end": 14.2,
+      "word": "yechim"
+    },
+    {
+      "start": 14.2,
+      "end": 14.58,
+      "word": "qilib"
+    },
+    {
+      "start": 14.58,
+      "end": 14.92,
+      "word": "beryapmiz"
+    },
+    {
+      "start": 15.0,
+      "end": 16.18,
+      "word": "hozir."
+    },
+    {
+      "start": 16.3,
+      "end": 16.6,
+      "word": "Oyiga"
+    },
+    {
+      "start": 16.6,
+      "end": 17.08,
+      "word": "biznes"
+    },
+    {
+      "start": 17.08,
+      "end": 17.54,
+      "word": "egasi"
+    },
+    {
+      "start": 17.88,
+      "end": 18.38,
+      "word": "75"
+    },
+    {
+      "start": 18.38,
+      "end": 19.24,
+      "word": "million"
+    },
+    {
+      "start": 19.24,
+      "end": 19.54,
+      "word": "xarajat"
+    },
+    {
+      "start": 19.6,
+      "end": 20.1,
+      "word": "qiladi"
+    },
+    {
+      "start": 20.28,
+      "end": 20.86,
+      "word": "oyliklarga."
+    },
+    {
+      "start": 20.86,
+      "end": 21.2,
+      "word": "To'rtta-beshta"
+    },
+    {
+      "start": 21.2,
+      "end": 21.42,
+      "word": "call"
+    },
+    {
+      "start": 21.54,
+      "end": 21.8,
+      "word": "center"
+    },
+    {
+      "start": 21.8,
+      "end": 22.26,
+      "word": "operatori"
+    },
+    {
+      "start": 23.12,
+      "end": 23.78,
+      "word": "ishlaydi."
+    },
+    {
+      "start": 23.78,
+      "end": 24.08,
+      "word": "Hozir"
+    },
+    {
+      "start": 24.08,
+      "end": 24.5,
+      "word": "sun'iy"
+    },
+    {
+      "start": 24.5,
+      "end": 24.82,
+      "word": "intellektda"
+    },
+    {
+      "start": 24.82,
+      "end": 25.06,
+      "word": "yechim"
+    },
+    {
+      "start": 25.48,
+      "end": 26.32,
+      "word": "qilib"
+    },
+    {
+      "start": 26.32,
+      "end": 26.8,
+      "word": "beryapmiz."
+    },
+    {
+      "start": 26.8,
+      "end": 27.06,
+      "word": "Call"
+    },
+    {
+      "start": 27.06,
+      "end": 27.56,
+      "word": "center"
+    },
+    {
+      "start": 27.56,
+      "end": 27.86,
+      "word": "to'liq"
+    },
+    {
+      "start": 27.86,
+      "end": 28.1,
+      "word": "javob"
+    },
+    {
+      "start": 28.1,
+      "end": 28.38,
+      "word": "beradi."
+    },
+    {
+      "start": 31.36,
+      "end": 32.0,
+      "word": "Tokenlarga"
+    },
+    {
+      "start": 32.12,
+      "end": 32.54,
+      "word": "xarajat"
+    },
+    {
+      "start": 32.54,
+      "end": 32.88,
+      "word": "bir"
+    },
+    {
+      "start": 33.0,
+      "end": 33.28,
+      "word": "oyda"
+    },
+    {
+      "start": 33.28,
+      "end": 33.56,
+      "word": "1500"
+    },
+    {
+      "start": 33.56,
+      "end": 33.7,
+      "word": "dollargacha"
+    },
+    {
+      "start": 33.7,
+      "end": 33.98,
+      "word": "boradi."
+    },
+    {
+      "start": 34.18,
+      "end": 34.54,
+      "word": "Endi"
+    },
+    {
+      "start": 34.54,
+      "end": 35.5,
+      "word": "borib-borib"
+    },
+    {
+      "start": 35.86,
+      "end": 36.5,
+      "word": "u"
+    },
+    {
+      "start": 36.5,
+      "end": 36.78,
+      "word": "arzon"
+    },
+    {
+      "start": 36.78,
+      "end": 37.08,
+      "word": "bo'ladimi,"
+    },
+    {
+      "start": 37.08,
+      "end": 37.44,
+      "word": "qimmat"
+    },
+    {
+      "start": 37.44,
+      "end": 37.74,
+      "word": "bo'ladimi"
+    },
+    {
+      "start": 38.02,
+      "end": 38.36,
+      "word": "bu"
+    },
+    {
+      "start": 38.48,
+      "end": 39.06,
+      "word": "elektr"
+    },
+    {
+      "start": 39.06,
+      "end": 39.82,
+      "word": "energiyaga"
+    },
+    {
+      "start": 39.82,
+      "end": 40.26,
+      "word": "bog'liq-da."
+    }
+  ]
+}
