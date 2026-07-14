@@ -31,3 +31,13 @@
   → Gemini смотрит ролик целиком и пишет разбор в `style/references/deep-<id>.md`. Скачивание не нужно.
 - **Проверка окружения:** `bash scripts/preflight.sh`
 - **Эталонная сборка шортса (история параметров):** `scripts/make-pilot01-lux.sh`
+
+## Где физически лежат скачанные инструменты (могут пригодиться другим проектам)
+
+| Что | Путь | Размер |
+|---|---|---|
+| ffmpeg 8.1.2 + deno | `<проект>/tools/` | ~400 МБ |
+| pip-пакеты (yt-dlp, faster-whisper, fonttools) | `C:\Users\User\AppData\Roaming\Python\Python314\site-packages` | общесистемно |
+| Модель Whisper large-v3 (кэш, качается 1 раз) | `C:\Users\User\.cache\huggingface\` | ~2.9 ГБ |
+| Шрифты/иконки/звуки/музыка | `<проект>/assets/` | ~10 МБ, в git |
+| Видео/аудио подкаста | `<проект>/podcast/` | не в git |
