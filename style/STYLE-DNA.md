@@ -157,6 +157,14 @@ Rule IDs (`R-XXX-NN`) are stable references — cite them in edit plans.
 - **R-CAM-03** Transitions: hard cuts only. Flash/shake reserved for A3 act-2 payoffs.
 - **R-CAM-04** Grade: warm, saturated, premium. Lit face, darker background. B&W = past/struggle when story-appropriate.
 
+### ⚠️ DIRECTION SHIFT (2026-07-15, owner's verdict on pilots v1–v4)
+
+Our format is **CALMER and more premium** than Hartmann's fast infobiz style. Adapt, don't copy.
+**Text must read as DESIGNED SHAPES, not typed text:** big bold blocks, unusual square/geometric
+forms, distinctive fonts (study what top reelsmakers use) — never "someone typed a caption".
+Pending research (see AGENTS.md §research): calm-philosophy reelsmakers, own text-design system.
+The rules below remain valid as the technical foundation; the visual language on top is being redesigned.
+
 ### 2.5-bis LUX LAYOUT SYSTEM — `R-LUX` ⭐ PRIMARY LAYOUT (v2.0, from owner's reference screenshots)
 *Implemented in `scripts/render_lux.py`; reference build `scripts/make-pilot01-lux.sh`.*
 
