@@ -70,8 +70,11 @@ def main() -> None:
     cmd = [str(FFMPEG), "-y",
            "-ss", str(args.trim_start), "-t", str(dur), "-i", args.video_in]
     input_idx = 1
-    icon_inputs = []   # (idx, icon, text, s, e)
+    icon_inputs = []   # (idx|None, icon, text, s, e); icon="none" -> сцена только с типографикой
     for icon, text, s, e in args.iconplate:
+        if icon.lower() == "none":
+            icon_inputs.append((None, None, text, float(s), float(e)))
+            continue
         cmd += ["-framerate", str(fps), "-loop", "1", "-t", str(dur), "-i", icon]
         icon_inputs.append((input_idx, icon, text, float(s), float(e)))
         input_idx += 1
@@ -126,6 +129,8 @@ def main() -> None:
         )
     icon_overlays = []
     for k, (idx, icon, text, s, e) in enumerate(icon_inputs, 1):
+        if idx is None:
+            continue
         f.append(
             f"[{idx}:v]scale=360:-1,format=yuva420p,"
             f"fade=t=in:st={s}:d=0.15:alpha=1,fade=t=out:st={e-0.15}:d=0.15:alpha=1[ic{k}]"
@@ -139,12 +144,13 @@ def main() -> None:
         f.append(f"[{cur}][{lbl}]overlay=x=(W-w)/2:y=700:enable='between(t,{s},{e})'[io{k}]")
         cur = f"io{k}"
 
-    # Текст сцен (гигантские цифры под иконкой)
+    # Текст сцен: с иконкой — цифра под ней; без иконки — крупнее и по центру окна
     text_filters = []
     for idx, icon, text, s, e in icon_inputs:
+        size, y = (104, 1130) if idx is not None else (100, 910)
         text_filters.append(
-            f"drawtext=text='{esc(text)}':fontfile='{font_bl}':fontsize=104:fontcolor=#FFD400:"
-            f"x=(w-text_w)/2:y=1130:enable='between(t,{s},{e})'"
+            f"drawtext=text='{esc(text)}':fontfile='{font_bl}':fontsize={size}:fontcolor=#FFD400:"
+            f"x=(w-text_w)/2:y={y}:enable='between(t,{s},{e})'"
         )
 
     # Заголовок-липучка
@@ -176,7 +182,8 @@ def main() -> None:
         starts = [s for _, _, _, s, _ in icon_inputs]
         for k, s in enumerate(starts, 1):
             ms = int(s * 1000)
-            f.append(f"[{sfx_idx}:a]adelay={ms}|{ms},volume=0.7[sw{k}]")
+            # Тише (0.35) и короче (первые 0.7 с) — вуш как акцент, не как событие
+            f.append(f"[{sfx_idx}:a]atrim=0:0.7,adelay={ms}|{ms},volume=0.35[sw{k}]")
             a_labels.append(f"[sw{k}]")
     f.append(f"{''.join(a_labels)}amix=inputs={len(a_labels)}:duration=first:normalize=0[aout]")
 
