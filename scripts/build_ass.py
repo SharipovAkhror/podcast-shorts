@@ -60,15 +60,23 @@ def group_bursts(words: list[dict], burst_size: int = 3) -> list[list[dict]]:
     return bursts
 
 
+# Слова-акценты (дизайн-форма): деньги, ИИ, операторы — жёлтый + Black
+ACCENT_RE = re.compile(
+    r"(?i)(\d|million|mln|so['’]?m|dollar|token|operator|call.?center|"
+    r"sun['’]?iy|intellekt|ai|elektr|xarajat|oyiga|oyda)"
+)
+
+
 def render_line(words: list[dict]) -> str:
-    accent = round(FONTSIZE * 1.2)
+    accent = round(FONTSIZE * 1.22)
     parts = []
     for w in words:
         text = w["word"]
-        if NUMBER_RE.search(text):
-            # Акцент: чёрное начертание, +20% размер, жёлтый
+        if NUMBER_RE.search(text) or ACCENT_RE.search(text):
             parts.append(
-                rf"{{\fnMontserrat Black\fs{accent}\c&H00D4FF&}}" + text + rf"{{\fnMontserrat ExtraBold\fs{FONTSIZE}\c&HFFFFFF&}}"
+                rf"{{\fnMontserrat Black\fs{accent}\c&H00D4FF&}}"
+                + text
+                + rf"{{\fnMontserrat ExtraBold\fs{FONTSIZE}\c&HFFFFFF&}}"
             )
         else:
             parts.append(text)
