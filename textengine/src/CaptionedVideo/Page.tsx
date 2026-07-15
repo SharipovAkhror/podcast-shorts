@@ -8,9 +8,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { TheBoldFont } from "../load-font";
-
-const fontFamily = TheBoldFont;
+import { BebasNeue, Anton, Montserrat, Caveat } from "../load-font";
 
 const container: React.CSSProperties = {
   justifyContent: "center",
@@ -21,7 +19,7 @@ const container: React.CSSProperties = {
 };
 
 const DESIRED_FONT_SIZE = 120;
-const HIGHLIGHT_COLOR = "#39E508";
+const HIGHLIGHT_COLOR = "#E8C84A"; // soft gold
 
 export const Page: React.FC<{
   readonly enterProgress: number;
@@ -30,6 +28,19 @@ export const Page: React.FC<{
   const frame = useCurrentFrame();
   const { width, fps } = useVideoConfig();
   const timeInMs = (frame / fps) * 1000;
+  
+  // Decide font based on text content (heuristics for demo)
+  // "ENG KATTA YOLG'ON" -> Bebas
+  // Numbers "50", "100", "2" -> Anton
+  // Normal text -> Montserrat
+  let fontFamily = Montserrat;
+  const lowerText = page.text.toLowerCase();
+  if (lowerText.includes("yolg'on") || lowerText.includes("yolgon") || lowerText.includes("muammo") || lowerText.includes("katta")) {
+    fontFamily = BebasNeue;
+  }
+  if (/\d/.test(lowerText) || lowerText.includes("barobar")) {
+    fontFamily = Anton;
+  }
 
   const fittedText = fitText({
     fontFamily,
@@ -46,7 +57,8 @@ export const Page: React.FC<{
         style={{
           fontSize,
           color: "white",
-          WebkitTextStroke: "20px black",
+          WebkitTextStroke: "10px rgba(0,0,0,0.4)",
+          textShadow: "0px 10px 20px rgba(0,0,0,0.8)",
           paintOrder: "stroke",
           transform: makeTransform([
             scale(interpolate(enterProgress, [0, 1], [0.8, 1])),
@@ -54,6 +66,7 @@ export const Page: React.FC<{
           ]),
           fontFamily,
           textTransform: "uppercase",
+          fontWeight: fontFamily === Montserrat ? 800 : "normal",
         }}
       >
         <span
@@ -72,6 +85,7 @@ export const Page: React.FC<{
               startRelativeToSequence <= timeInMs &&
               endRelativeToSequence > timeInMs;
 
+            // Optional: apply Caveat if a token is very emotional, here we just use highlight color
             return (
               <span
                 key={t.fromMs}
@@ -79,6 +93,9 @@ export const Page: React.FC<{
                   display: "inline",
                   whiteSpace: "pre",
                   color: active ? HIGHLIGHT_COLOR : "white",
+                  transform: active ? "scale(1.1)" : "scale(1)",
+                  display: "inline-block",
+                  transition: "transform 0.1s",
                 }}
               >
                 {t.text}

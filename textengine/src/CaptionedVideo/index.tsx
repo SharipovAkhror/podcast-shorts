@@ -24,6 +24,7 @@ export type SubtitleProp = {
 
 export const captionedVideoSchema = z.object({
   src: z.string(),
+  subtitlesFile: z.string().optional(),
 });
 
 export const calculateCaptionedVideoMetadata: CalculateMetadataFunction<
@@ -38,10 +39,11 @@ export const calculateCaptionedVideoMetadata: CalculateMetadataFunction<
   };
 };
 
-const getFileExists = (file: string) => {
+const getFileExists = (file: string | undefined) => {
+  if (!file) return false;
   const files = getStaticFiles();
   const fileExists = files.find((f) => {
-    return f.src === file;
+    return f.name === file || f.src === file || f.src === '/' + file;
   });
   return Boolean(fileExists);
 };
@@ -54,13 +56,14 @@ const SWITCH_CAPTIONS_EVERY_MS = 1200;
 
 export const CaptionedVideo: React.FC<{
   src: string;
-}> = ({ src }) => {
+  subtitlesFile?: string;
+}> = ({ src, subtitlesFile }) => {
   const [subtitles, setSubtitles] = useState<Caption[]>([]);
   const { delayRender, continueRender } = useDelayRender();
   const [handle] = useState(() => delayRender());
   const { fps } = useVideoConfig();
 
-  const subtitlesFile = src
+  const resolvedSubtitlesFile = subtitlesFile || src
     .replace(/.mp4$/, ".json")
     .replace(/.mkv$/, ".json")
     .replace(/.mov$/, ".json")
@@ -69,9 +72,19 @@ export const CaptionedVideo: React.FC<{
   const fetchSubtitles = useCallback(async () => {
     try {
       await loadFont();
-      const res = await fetch(subtitlesFile);
-      const data = (await res.json()) as Caption[];
-      setSubtitles(data);
+      const res = await fetch(resolvedSubtitlesFile);
+      const data = await res.json();
+      let captions: Caption[] = [];
+      if (Array.isArray(data)) {
+        captions = data;
+      } else if (data && Array.isArray(data.words)) {
+        captions = data.words.map((w: any) => ({
+          text: w.word,
+          startMs: Math.round(w.start * 1000),
+          endMs: Math.round(w.end * 1000),
+        }));
+      }
+      setSubtitles(captions);
       continueRender(handle);
     } catch (e) {
       cancelRender(e);
@@ -81,14 +94,14 @@ export const CaptionedVideo: React.FC<{
   useEffect(() => {
     fetchSubtitles();
 
-    const c = watchStaticFile(subtitlesFile, () => {
+    const c = watchStaticFile(resolvedSubtitlesFile, () => {
       fetchSubtitles();
     });
 
     return () => {
       c.cancel();
     };
-  }, [fetchSubtitles, src, subtitlesFile]);
+  }, [fetchSubtitles, src, resolvedSubtitlesFile]);
 
   const { pages } = useMemo(() => {
     return createTikTokStyleCaptions({
@@ -98,15 +111,7 @@ export const CaptionedVideo: React.FC<{
   }, [subtitles]);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "white" }}>
-      <AbsoluteFill>
-        <OffthreadVideo
-          style={{
-            objectFit: "cover",
-          }}
-          src={src}
-        />
-      </AbsoluteFill>
+    <AbsoluteFill style={{ backgroundColor: "transparent" }}>
       {pages.map((page, index) => {
         const nextPage = pages[index + 1] ?? null;
         const subtitleStartFrame = (page.startMs / 1000) * fps;
