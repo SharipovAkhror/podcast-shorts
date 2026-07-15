@@ -52,8 +52,9 @@
 - Перед ёмкой операцией — план и подтверждение. Фоновые процессы — с видимым статусом.
 - Не опираться на Hormozi / «инфобиз-стены текста» как референс.
 - **Текст как у Оскара по уровню крафта:** огромный читабельный type, design-форма; эффект сборки слова из букв (letter-build) — обязательный уровень, не «маленькие UI-кнопки».
-- **Не всегда один layout.** Не залипать на letterbox-квадрат на весь ролик — играть форматами (full face / letterbox). Rounded card — только если владелец явно просит.
-- **Instagram safe-zone:** нижние субтитры не в зоне описания Reels. ASS MarginV ≈ 280–320 (выше UI).
+- **Нижняя зона ≠ скучные субтитры.** Чёрный низ строится **word-blocks** (блоки из слов, разный size/роль). См. LAYOUT-DNA + TEXT-DESIGN L2.
+- **Не всегда один layout.** Смена 2–3 форматов за ролик: F-CINEMA / F-SQUARE / F-FACE / F-DUAL / F-PLATE (`LAYOUT-DNA.md`). Rounded card — только если явно просят.
+- **Instagram safe-zone:** критичный текст не в зоне описания Reels (~280–300px снизу).
 
 ## Обязательное чтение (по порядку)
 
@@ -124,13 +125,15 @@ Gemini-глаза: `python scripts/ask_gemini.py --url <youtube-url> --prompt-fi
 
 - **Производство ЗАМОРОЖЕНО** решением владельца 2026-07-15: пилоты v1–v4 отклонены
   («идея хорошая, реализация туговатая»), файлы удалены. Скрипты и конвейер рабочие.
-- **Разморозка в процессе** (2026-07-15, сессия ReelArchitect):
-  - [x] `UNFREEZE-PLAN.md` — маршрут и гейты
-  - [x] Research спокойных: `style/research/calm-reelsmakers.md` (DOAC, Modern Wisdom, Sahil, Dan Koe, Clear)
-  - [x] TEXT-DESIGN v1.0: `style/TEXT-DESIGN.md` — **утверждён 2026-07-15**
-  - [x] +4 deep: DOAC kJgWGNGfCqI + ZjvdNKkH-Rw; Hartmann nSBB7LnMbpY; MW HUdqGGK1RFE
-  - [ ] Полное видео `podcast/podcast-full.mp4` (Chrome закрыт + cookies)
-  - [ ] Эталон short-01 после approve TEXT-DESIGN
-- База идей: 6 основных + 3 резервных, №05 исключён (shorts/MOMENTS.md).
-- Gemini free tier flash: дневной лимит 20 исчерпан в сессии; запасная `gemini-3.1-flash-lite-preview` работает.
-- GitHub: github.com/SharipovAkhror/podcast-shorts (приватный, аккаунт владельца).
+- **DNA phase (2026-07-15):** сначала добить монтажный DNA, потом генерация роликов.
+  - [x] Deep-база: **28** файлов (`style/REFERENCE-STATUS.md`)
+  - [x] `LAYOUT-DNA.md` — форматы F-CINEMA / SQUARE / FACE / DUAL / STACK / PLATE
+  - [x] TEXT-DESIGN v1.2 — низ = **word-blocks**, не plain subs
+  - [x] STYLE-DNA R-LUX обновлён под multi-layout
+  - [x] Mocks: `assets/mocks/v5-wordblocks-*.png`
+  - [x] `cloud_decode.py` — YT/IG transcript+analyze
+  - [ ] **Утверждение LAYOUT + word-blocks владельцем**
+  - [ ] Код: build_word_blocks + render F-CINEMA
+  - [ ] Эталон short-01 по новому DNA → производство
+- База идей: 6+3, №05 out (`shorts/MOMENTS.md`).
+- GitHub: github.com/SharipovAkhror/podcast-shorts (private).

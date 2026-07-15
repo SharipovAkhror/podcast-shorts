@@ -165,15 +165,19 @@ forms, distinctive fonts (study what top reelsmakers use) — never "someone typ
 Pending research (see AGENTS.md §research): calm-philosophy reelsmakers, own text-design system.
 The rules below remain valid as the technical foundation; the visual language on top is being redesigned.
 
-### 2.5-bis LUX LAYOUT SYSTEM — `R-LUX` ⭐ PRIMARY LAYOUT (v2.0, from owner's reference screenshots)
-*Implemented in `scripts/render_lux.py`; reference build `scripts/make-pilot01-lux.sh`.*
+### 2.5-bis LUX / MULTI-LAYOUT — `R-LUX` + `F-*` (v2.1 → see `LAYOUT-DNA.md`)
 
-- **R-LUX-01 Letterbox canvas.** Black 1080×1920 canvas; the video lives in a square window 1080×1080 at y=420. Hides weak footage, face can never be cropped, and frees two text zones.
-- **R-LUX-02 Headline zone (top).** Pinned CAPS headline, Montserrat Black: white lines + yellow accent lines, holds up to ~50% of runtime (R-MTG-05).
-- **R-LUX-03 Subtitle zone (bottom).** Running subs live on black below the window — big (80px), lowercase, karaoke-yellow numbers.
-- **R-LUX-04 Graphic scenes.** Window dims to black@0.6 → 3D icon (Fluent emoji set, assets/icons) + giant yellow number (Montserrat Black ~104px) + whoosh SFX. Replaces "boring" stretches entirely.
-- **R-LUX-05 In-window polish.** eq contrast 1.06 / saturation 1.14 + vignette; slow zoompan push-in 1.00→1.07 stays.
-- **R-LUX-06 B-roll fills the window** (not fullscreen), 0.12s alpha fades, align param keeps the subject centered.
+*Primary catalog: `style/LAYOUT-DNA.md`. Renderer `scripts/render_lux.py` = F-SQUARE baseline.*
+
+- **R-LUX-01 Formats (switch 2–3× per short):**  
+  **F-CINEMA** (16:9 band + huge black top/bottom) · **F-SQUARE** (1080 window) · **F-FACE** · **F-DUAL** · **F-STACK** · **F-PLATE**.  
+  Do not lock one layout for full runtime.
+- **R-LUX-02 Headline zone (top).** Pinned CAPS / pill hook; white + yellow accent; up to ~50% runtime (R-MTG-05).
+- **R-LUX-03 Bottom zone = WORD-BLOCKS (not plain subs).** Each word/group is a design block (size hierarchy, money larger, pop per block). Plain ASS line = fallback only. Spec: LAYOUT-DNA §2 + TEXT-DESIGN L2.
+- **R-LUX-04 Graphic / F-PLATE.** Dim → giant letter-build number + optional icon; 1.2–1.5 s.
+- **R-LUX-05 In-window polish.** eq contrast 1.06 / saturation 1.14 + vignette; slow zoompan 1.00→1.07.
+- **R-LUX-06 B-roll** inside active frame only; short (≤0.9–1.2 s); on-topic only.
+- **R-LUX-07 IG-safe.** Critical text above bottom ~280–300px (Reels description UI).
 
 ### 2.6 Montage layer — `R-MTG` *(v1.1 + v2.0 additions from 20 deep analyses)*
 - **R-MTG-01 Scale-pop with overshoot.** Every subtitle burst pops in 0→104%→100% over 3–5 frames (overshoot = the "bounce" that reads as premium motion design).
