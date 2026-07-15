@@ -70,9 +70,22 @@ def letter_karaoke(word: str, duration_s: float, fs: int, color: str) -> str:
     return rf"{{\fnMontserrat Black\fs{fs}\c{color}&}}" + "".join(parts)
 
 
+HOST_SILVER = "&H00D6CFC9"  # прохладное серебро для голоса ведущего
+
+
 def style_word(text: str, is_new: bool, duration_s: float = 0.25) -> str:
     """Style one word; if is_new and KEY/LETTER → letter build or strong."""
-    body_reset = rf"{{\fnMontserrat ExtraBold\fs{FONTSIZE}\c{SOFT_WHITE}&}}"
+    body_reset = rf"{{\fnMontserrat ExtraBold\fs{FONTSIZE}\c{SOFT_WHITE}&\i0}}"
+    if text.startswith("~"):
+        # реплика ВЕДУЩЕГО: мельче, курсив, серебро — другой голос виден глазами
+        clean = text.lstrip("~")
+        small = round(FONTSIZE * 0.86)
+        pop = r"\fscx90\fscy90\t(0,70,\fscx100\fscy100)" if is_new else ""
+        return (
+            rf"{{\fnMontserrat ExtraBold\i1\fs{small}\c{HOST_SILVER}&{pop}}}"
+            + ass_escape(clean)
+            + body_reset
+        )
     clean = text
     if LETTER_RE.search(clean) or NUMBER_RE.search(clean):
         big = round(FONTSIZE * 1.35)
@@ -137,9 +150,24 @@ def main() -> None:
     ap.add_argument("--offset", type=float, default=0.0)
     ap.add_argument("--lead", type=float, default=0.08)
     ap.add_argument("--font-size", type=int, default=76)
-    ap.add_argument("--margin-v", type=int, default=280)
+    ap.add_argument("--margin-v", type=int, default=340)
+    ap.add_argument("--keys-file", default=None,
+                    help="Файл: строки 'LETTER: слова' и 'KEY: слова' — ключи эпизода")
     args = ap.parse_args()
     FONTSIZE = args.font_size
+
+    if args.keys_file:
+        global LETTER_RE, KEY_RE
+        letters, keys = [], []
+        for line in Path(args.keys_file).read_text(encoding="utf-8").splitlines():
+            if line.upper().startswith("LETTER:"):
+                letters += line.split(":", 1)[1].split()
+            elif line.upper().startswith("KEY:"):
+                keys += line.split(":", 1)[1].split()
+        if letters:
+            LETTER_RE = re.compile(r"(?i)^(\d|" + "|".join(map(re.escape, letters)) + r")")
+        if keys:
+            KEY_RE = re.compile(r"(?i)(\d|" + "|".join(map(re.escape, keys + letters)) + r")")
 
     data = json.loads(Path(args.json_in).read_text(encoding="utf-8"))
     words = data["words"]
