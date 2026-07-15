@@ -20,6 +20,7 @@ FONTS = PROJECT / "assets" / "fonts"
 
 W, H = 1080, 1920
 FPS = 30
+CY = 960
 COLORS = {
     "green": (80, 255, 80, 255),
     "gold": (255, 212, 0, 255),
@@ -58,7 +59,7 @@ def render_frame(text: str, n_vis: int, scale_last: float, color: tuple[int, int
     d = ImageDraw.Draw(im)
     base = font(size)
     glyphs = layout(text, base)
-    cy = 960  # center of LUX window-ish
+    cy = CY  # позиция задаётся через --cy
     for i, (ch, x) in enumerate(glyphs):
         if i >= n_vis:
             break
@@ -79,7 +80,10 @@ def main() -> None:
     ap.add_argument("--per-glyph", type=float, default=0.09, help="seconds per glyph pop")
     ap.add_argument("--hold", type=float, default=0.7, help="hold full word after build")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--cy", type=int, default=960, help="вертикальный центр текста")
     args = ap.parse_args()
+    global CY
+    CY = args.cy
 
     text = args.text
     color = COLORS[args.color]

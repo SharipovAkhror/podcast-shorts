@@ -73,13 +73,32 @@ def letter_karaoke(word: str, duration_s: float, fs: int, color: str) -> str:
 HOST_SILVER = "&H00D6CFC9"  # прохладное серебро для голоса ведущего
 
 
-def style_word(text: str, is_new: bool, duration_s: float = 0.25) -> str:
+def word_factor(text: str) -> float:
+    """Множитель кегля слова (для расчёта ширины строки)."""
+    if text.startswith("~"):
+        return 0.86
+    if LETTER_RE.search(text) or NUMBER_RE.search(text):
+        return 1.35
+    if KEY_RE.search(text):
+        return 1.18
+    return 1.0
+
+
+def burst_scale(words: list[dict]) -> float:
+    """Единый масштаб пачки: строка ОБЯЗАНА влезть в 960px одной строкой."""
+    width = sum((len(w["word"].lstrip("~")) + 1) * word_factor(w["word"]) * 0.58 * FONTSIZE
+                for w in words)
+    return min(1.0, 960.0 / max(1.0, width))
+
+
+def style_word(text: str, is_new: bool, duration_s: float = 0.25, scale: float = 1.0) -> str:
     """Style one word; if is_new and KEY/LETTER → letter build or strong."""
-    body_reset = rf"{{\fnMontserrat ExtraBold\fs{FONTSIZE}\c{SOFT_WHITE}&\i0}}"
+    fs = round(FONTSIZE * scale)
+    body_reset = rf"{{\fnMontserrat ExtraBold\fs{fs}\c{SOFT_WHITE}&\i0}}"
     if text.startswith("~"):
         # реплика ВЕДУЩЕГО: мельче, курсив, серебро — другой голос виден глазами
         clean = text.lstrip("~")
-        small = round(FONTSIZE * 0.86)
+        small = round(fs * 0.86)
         pop = r"\fscx90\fscy90\t(0,70,\fscx100\fscy100)" if is_new else ""
         return (
             rf"{{\fnMontserrat ExtraBold\i1\fs{small}\c{HOST_SILVER}&{pop}}}"
@@ -88,12 +107,12 @@ def style_word(text: str, is_new: bool, duration_s: float = 0.25) -> str:
         )
     clean = text
     if LETTER_RE.search(clean) or NUMBER_RE.search(clean):
-        big = round(FONTSIZE * 1.35)
+        big = round(fs * 1.35)
         if is_new:
             return letter_karaoke(clean, max(0.2, duration_s), big, SOFT_GOLD) + body_reset
         return rf"{{\fnMontserrat Black\fs{big}\c{SOFT_GOLD}&}}{ass_escape(clean)}" + body_reset
     if KEY_RE.search(clean):
-        mid = round(FONTSIZE * 1.18)
+        mid = round(fs * 1.18)
         if is_new:
             # word pop scale
             return (
@@ -106,7 +125,7 @@ def style_word(text: str, is_new: bool, duration_s: float = 0.25) -> str:
     # body word: soft pop when new
     if is_new:
         return (
-            rf"{{\fnMontserrat ExtraBold\fs{FONTSIZE}\c{SOFT_WHITE}&"
+            rf"{{\fnMontserrat ExtraBold\fs{fs}\c{SOFT_WHITE}&"
             rf"\fscx88\fscy88\t(0,70,\fscx100\fscy100)}}"
             + ass_escape(clean)
             + body_reset
@@ -115,13 +134,14 @@ def style_word(text: str, is_new: bool, duration_s: float = 0.25) -> str:
 
 
 def render_partial(words: list[dict], new_idx: int) -> str:
-    """Full line with words[0..new_idx] visible; last is 'new'."""
+    """Одна строка (без переносов!), слова 0..new_idx; последнее — «новое»."""
+    sc = burst_scale(words)
     parts = []
     for i, w in enumerate(words[: new_idx + 1]):
         is_new = i == new_idx
         dur = max(0.12, w["end"] - w["start"])
-        parts.append(style_word(w["word"], is_new, dur))
-    return " ".join(parts)
+        parts.append(style_word(w["word"], is_new, dur, sc))
+    return r"{\q2}" + " ".join(parts)
 
 
 HEADER = """[Script Info]

@@ -14,7 +14,7 @@ PROJECT = Path(__file__).resolve().parent.parent
 FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
 PY = sys.executable
 
-TRIM_START, TRIM_END, CROP_X = 6.5, 45.6, 270
+TRIM_START, TRIM_END, CROP_X = 6.5, 45.6, 350  # 350: лицо в центре квадрата
 DUR = TRIM_END - TRIM_START
 
 
@@ -54,7 +54,7 @@ def main() -> None:
          "--keys-file", "shorts/showcase-keys.txt"], "ASS (spk-стили + ключи)")
 
     run([PY, "scripts/make_letterbuild_clip.py", "--text", "2 HAFTA", "--color", "white",
-         "--size", "120", "--per-glyph", "0.07", "--hold", "0.6",
+         "--size", "120", "--per-glyph", "0.07", "--hold", "0.6", "--cy", "720",
          "--out", str(mocks / "sc-hafta.mov")], "плашка 2 HAFTA")
     run([PY, "scripts/make_overlay_fx.py", "--mode", "counter", "--target", "3",
          "--suffix", "DAQIQA", "--size", "170", "--hold", "0.8",
@@ -88,7 +88,9 @@ def main() -> None:
         f"[v1][p2]overlay=0:0:eof_action=pass[v2];"
         f"[v2][ht]overlay=0:0:eof_action=pass[v3];"
         f"[v3][lg]overlay=0:0:shortest=1[vout];"
-        f"[0:a]volume=0.10:enable='between(t,{sil_a},{sil_b})'[a0];"
+        # плавный дакинг перед цифрой: трапеция с рампами 0.2с, дно 35% (не тишина-обрыв)
+        f"[0:a]volume='1-0.65*min(1,max(0,(t-{sil_a})/0.2))*min(1,max(0,({sil_b}-t)/0.2))'"
+        f":eval=frame[a0];"
         f"[5:a]atrim=0:0.12,volume=0.5,adelay={ms1}|{ms1}[c1];"
         f"[5:a]atrim=0:0.12,volume=0.5,adelay={ms2}|{ms2}[c2];"
         f"[6:a]atrim=0:0.9,volume=0.22,adelay={ms1}|{ms1}[t1];"

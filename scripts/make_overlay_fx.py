@@ -61,24 +61,27 @@ def heart_frames(dur: float) -> list[Image.Image]:
 def logoshine_frames(dur: float) -> list[Image.Image]:
     """O·TIZIM вверху справа, раз в цикл — золотой блик слева направо."""
     text = "O·TIZIM"
-    f = font(44)
+    f = font(34, "Montserrat-ExtraBold.ttf")
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     bb = probe.textbbox((0, 0), text, font=f)
     tw = bb[2] - bb[0]
-    x, y = W - 48 - tw, 58
+    x, y = W - 52 - tw, 62
     n = int(dur * FPS)
     frames = []
     for i in range(n):
         t = i / FPS
         im = blank()
         d = ImageDraw.Draw(im)
-        d.text((x, y), text, font=f, fill=(*WHITE, 200))
+        # матовое стекло: едва заметная плашка + тонкий текст-призрак
+        d.rounded_rectangle([x - 18, y - 12, x + tw + 18, y + 44], radius=12,
+                            fill=(255, 255, 255, 16), outline=(255, 255, 255, 34), width=1)
+        d.text((x, y), text, font=f, fill=(*WHITE, 96))
         # блик: полоса 90px проходит по тексту за 1.1с в начале каждого 7с-цикла
-        ph = (t % 7.0) / 1.1
+        ph = (t % 7.0) / 1.4
         if ph <= 1.0:
             band_x = x - 90 + ph * (tw + 180)
             gold_txt = blank()
-            ImageDraw.Draw(gold_txt).text((x, y), text, font=f, fill=(*GOLD, 255))
+            ImageDraw.Draw(gold_txt).text((x, y), text, font=f, fill=(*GOLD, 130))
             mask = Image.new("L", (W, H), 0)
             ImageDraw.Draw(mask).rectangle([band_x, y - 10, band_x + 90, y + 70], fill=255)
             mask = mask.filter(ImageFilter.GaussianBlur(18))
@@ -91,7 +94,7 @@ def counter_frames(target: str, suffix: str, size: int, hold: float) -> list[Ima
     """Цифра крутится 9->target с тиками, суффикс статичен. Центр окна LUX."""
     f_big = font(size)
     f_suf = font(int(size * 0.42))
-    cy = 960
+    cy = 720  # верхняя треть окна LUX — не на лице
     frames = []
     digits = [str(d) for d in range(9, int(target) - 1, -1)]
     seq = []
