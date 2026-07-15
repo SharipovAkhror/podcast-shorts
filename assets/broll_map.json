@@ -1,9 +1,14 @@
-[
-  {
-    "start": 0.0,
-    "word": "mana",
-    "file": "C:\\Users\\User\\Documents\\GitHub\\podcast-shorts\\assets\\broll\\datacenter.mp4",
-    "is_key": false,
-    "end": 54.98
-  }
-]
+{
+  "comment": "short-04 ERP-lie montage plan. Timeline = erp-lie-cut.mp4 clock (15.71s). file=FACE means speaker segment from the cut video itself (inpoint = start, keeps lipsync). Face time 3.19s = 20%.",
+  "plans": [
+    { "start": 0.0,  "end": 1.26,  "file": "assets/broll/promise/handshake-closeup-22977.mp4", "inpoint": 1.0, "label": "Ular aytadiki -> deal handshake (promise)" },
+    { "start": 1.26, "end": 2.76,  "file": "assets/broll/promise/support-smile-24060.mp4",     "inpoint": 2.0, "label": "hech qanday muammo bo'lmaydi -> smiling support (the sweet lie)" },
+    { "start": 2.76, "end": 4.14,  "file": "FACE",                                             "inpoint": 0,   "label": "Bu eng katta yolg'on -> speaker truth to camera" },
+    { "start": 4.14, "end": 5.90,  "file": "assets/broll/typing-modern.mp4",                   "inpoint": 0.5, "label": "ERP kiritish jarayonida -> hands typing, work begins" },
+    { "start": 5.90, "end": 8.10,  "file": "assets/broll/chaos/paperwork-overwhelmed-45922.mp4","inpoint": 0.5, "label": "oldin 50 ta muammangiz -> drowning in paperwork" },
+    { "start": 8.10, "end": 9.94,  "file": "assets/broll/server-dark.mp4",                     "inpoint": 1.0, "label": "(filler audio) -> dark server room, tech complexity" },
+    { "start": 9.94, "end": 12.10, "file": "assets/broll/stress/laptop-dark-tired-5601.mp4",   "inpoint": 1.0, "label": "muammolaringiz 100 taga -> stress at laptop, night" },
+    { "start": 12.10,"end": 13.90, "file": "FACE",                                             "inpoint": 0,   "label": "Yana 2 -> speaker (raw camera on him till ~49s; after that it cuts to the host, so FACE can't go later)" },
+    { "start": 13.90,"end": 15.71, "file": "assets/broll/stress/face-rub-report-5488.mp4",     "inpoint": 1.0, "label": "barobar oshib ketadi -> face-rub despair, emotional full stop" }
+  ]
+}

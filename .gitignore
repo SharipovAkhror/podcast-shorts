@@ -16,3 +16,6 @@ tools/
 __pycache__/
 *.pyc
 .env.backup-local
+
+# Кэш превью кандидатов b-roll (пересоздаётся fetch_broll.py)
+assets/broll/candidates/

@@ -28,7 +28,11 @@ export const Page: React.FC<{
   const frame = useCurrentFrame();
   const { width, fps } = useVideoConfig();
   const timeInMs = (frame / fps) * 1000;
-  
+
+  // Money plate: a page that is a pure number (50, 100, 2) becomes a huge
+  // Anton figure in soft gold, vertically centered (project law).
+  const isMoney = /^\d+$/.test(page.text.trim());
+
   // Decide font based on text content (heuristics for demo)
   // "ENG KATTA YOLG'ON" -> Bebas
   // Numbers "50", "100", "2" -> Anton
@@ -49,14 +53,25 @@ export const Page: React.FC<{
     textTransform: "uppercase",
   });
 
-  const fontSize = Math.min(DESIRED_FONT_SIZE, fittedText.fontSize);
+  const fontSize = Math.min(
+    isMoney ? 420 : DESIRED_FONT_SIZE,
+    fittedText.fontSize,
+  );
+
+  const moneyContainer: React.CSSProperties = {
+    justifyContent: "center",
+    alignItems: "center",
+    top: 0,
+    bottom: 250,
+    height: undefined,
+  };
 
   return (
-    <AbsoluteFill style={container}>
+    <AbsoluteFill style={isMoney ? moneyContainer : container}>
       <div
         style={{
           fontSize,
-          color: "white",
+          color: isMoney ? HIGHLIGHT_COLOR : "white",
           WebkitTextStroke: "10px rgba(0,0,0,0.4)",
           textShadow: "0px 10px 20px rgba(0,0,0,0.8)",
           paintOrder: "stroke",

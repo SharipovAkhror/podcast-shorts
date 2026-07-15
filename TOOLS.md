@@ -25,6 +25,21 @@
 | GitHub (gh CLI) | репозиторий SharipovAkhror/podcast-shorts | — | уже залогинен на машине владельца |
 | Mixkit / Google Fonts / Fluent emoji | бесплатные ассеты | без ключей | — |
 
+## Сток и графика без ключей (проверено 2026-07-16)
+
+| Источник | Что даёт | Как | Статус |
+|---|---|---|---|
+| **Mixkit** | видео-b-roll 720p, free license | `python scripts/fetch_broll.py search/thumbs/get` (curl + браузерный UA; поиск = `/free-stock-video/<query-через-дефис>/`) | ✅ рабочий, основной |
+| **Iconify API** | 200k+ SVG-иконок, сразу в нашем золоте | `api.iconify.design/<set>/<name>.svg?color=%23E8C84A&height=512`, поиск `/search?query=` | ✅ рабочий |
+| **Fluent Emoji 3D** | полноразмерные 3D-иконки PNG (MIT) | `raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/<Name>/3D/<name>_3d.png` | ✅ рабочий, 16 шт скачано |
+| **Openverse API** | CC-фото | `api.openverse.org/v1/images/?q=...` (без ключа) | ✅ отвечает, для Ken Burns-статики |
+| Pexels / Pixabay | видео 4K | API-ключ так и не получен; сайт закрыт Cloudflare (403) | ❌ отложено |
+| Coverr | видео | поиск подсовывает платные iStock-превью | ❌ отбраковано |
+| 3dicons.co | 3D-иконки CC0 | в открытом CDN только 200px превью | ⚠️ только мелкие акценты |
+
+Каждый скачанный клип логируется в `assets/broll-library.json` (источник, лицензия,
+теги, длительность) — библиотека копится, повторно не качаем.
+
 ## Готовые команды-обёртки
 
 - **«Кинул ссылку — получил покадровый разбор»:** `bash scripts/analyze-url.sh <youtube-url>`

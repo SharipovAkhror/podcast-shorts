@@ -1,4 +1,4 @@
-import { Caption, createTikTokStyleCaptions } from "@remotion/captions";
+import { Caption, TikTokPage } from "@remotion/captions";
 import { getVideoMetadata } from "@remotion/media-utils";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -8,6 +8,7 @@ import {
   getStaticFiles,
   OffthreadVideo,
   Sequence,
+  staticFile,
   useDelayRender,
   useVideoConfig,
   watchStaticFile,
@@ -69,27 +70,49 @@ export const CaptionedVideo: React.FC<{
     .replace(/.mov$/, ".json")
     .replace(/.webm$/, ".json");
 
+  // Bare filenames must go through staticFile(): during render the public dir
+  // is served under /static-<hash>/, so a relative fetch 404s.
+  const subtitlesUrl =
+    resolvedSubtitlesFile.startsWith("http") ||
+    resolvedSubtitlesFile.startsWith("/")
+      ? resolvedSubtitlesFile
+      : staticFile(resolvedSubtitlesFile);
+
   const fetchSubtitles = useCallback(async () => {
     try {
       await loadFont();
-      const res = await fetch(resolvedSubtitlesFile);
+      const res = await fetch(subtitlesUrl);
+      if (!res.ok) {
+        throw new Error(
+          `Subtitles fetch failed: ${res.status} ${subtitlesUrl}`,
+        );
+      }
       const data = await res.json();
       let captions: Caption[] = [];
       if (Array.isArray(data)) {
         captions = data;
       } else if (data && Array.isArray(data.words)) {
+        // Leading space + timestampMs are required for
+        // createTikTokStyleCaptions to split tokens into pages.
         captions = data.words.map((w: any) => ({
-          text: w.word,
+          text: " " + w.word,
           startMs: Math.round(w.start * 1000),
           endMs: Math.round(w.end * 1000),
+          timestampMs: Math.round(((w.start + w.end) / 2) * 1000),
+          confidence: 1,
         }));
+      }
+      if (captions.length === 0) {
+        throw new Error(
+          `Subtitles parsed to 0 captions (unknown format?): ${subtitlesUrl}`,
+        );
       }
       setSubtitles(captions);
       continueRender(handle);
     } catch (e) {
       cancelRender(e);
     }
-  }, [continueRender, handle, subtitlesFile]);
+  }, [continueRender, handle, subtitlesUrl]);
 
   useEffect(() => {
     fetchSubtitles();
@@ -104,10 +127,36 @@ export const CaptionedVideo: React.FC<{
   }, [fetchSubtitles, src, resolvedSubtitlesFile]);
 
   const { pages } = useMemo(() => {
-    return createTikTokStyleCaptions({
-      combineTokensWithinMilliseconds: SWITCH_CAPTIONS_EVERY_MS,
-      captions: subtitles ?? [],
-    });
+    // Custom paginator instead of createTikTokStyleCaptions:
+    // money words (pure digits: 50, 100, 2) must live on their OWN page so
+    // Page.tsx can blow them up into a huge Anton plate (project law).
+    const MONEY_RE = /^\d+$/;
+    type Tok = { text: string; fromMs: number; toMs: number };
+    type P = { text: string; startMs: number; tokens: Tok[] };
+    const result: P[] = [];
+    let cur: P | null = null;
+    let curIsMoney = false;
+    let prevEndedSentence = false;
+    for (const c of subtitles ?? []) {
+      const clean = c.text.trim();
+      const isMoney = MONEY_RE.test(clean);
+      const needNew =
+        !cur ||
+        isMoney ||
+        curIsMoney ||
+        prevEndedSentence ||
+        c.startMs - cur.startMs > SWITCH_CAPTIONS_EVERY_MS;
+      prevEndedSentence = /[.:!?]$/.test(clean);
+      if (needNew) {
+        cur = { text: "", startMs: c.startMs, tokens: [] };
+        curIsMoney = isMoney;
+        result.push(cur);
+      }
+      const text = cur!.tokens.length === 0 ? clean : " " + clean;
+      cur!.tokens.push({ text, fromMs: c.startMs, toMs: c.endMs });
+      cur!.text += text;
+    }
+    return { pages: result as unknown as TikTokPage[] };
   }, [subtitles]);
 
   return (
