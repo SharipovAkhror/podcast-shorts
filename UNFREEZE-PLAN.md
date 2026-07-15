@@ -60,12 +60,10 @@ LUX = letterbox + Montserrat + иконка, но текст ещё не «ди�
 
 - [x] 0 План
 - [x] 1 Research спокойных → `style/research/calm-reelsmakers.md`
-- [x] 2 TEXT-DESIGN v1.0 → `style/TEXT-DESIGN.md` **утверждён владельцем 2026-07-15**
-- [x] 3 Deep+ (2026-07-15): +4 разбора
-  - DOAC calm: `deep-kJgWGNGfCqI.md` (Saying Less) — lowercase, dry audio, density 3/10
-  - DOAC stakes: `deep-ZjvdNKkH-Rw.md` (£200M) — white banner, giant yellow number, pauses kept
-  - Hartmann: `deep-nSBB7LnMbpY.md` (выручка) — plates + green $ + tension bed
-  - Modern Wisdom: `deep-HUdqGGK1RFE.md` (Ego) — color accent words, zoom-punches, no B-roll
-- [ ] 4 podcast-full.mp4
-- [ ] 5 Эталон short-01 утверждён
-- [ ] 6 Производство
+- [x] 2 TEXT-DESIGN (+ soft gold, letter/word build) → `style/TEXT-DESIGN.md`, `LAYOUT-DNA.md`
+- [x] 3 Deep: **28** файлов → `style/REFERENCE-STATUS.md`
+- [x] 4 podcast-full.mp4 локально (360p android client; HD optional)
+- [x] 5 short-01 канон `scripts/make_short01_final.py` → `shorts/short-01.mp4` (локально)
+  - **ждёт явного «ок» владельца** (квадрат + letter-build + SFX + buildup)
+- [ ] 6 short-02 тем же каноном (заготовка: short-02-text, short02-words.json)
+- [ ] 7 Производство остальных MOMENTS
