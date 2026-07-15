@@ -72,8 +72,8 @@ def main() -> None:
         "--model", args.model,
         "--out", str(out),
     ]
-    print(f"→ Gemini смотрит: {url}")
-    print(f"→ out: {out}")
+    print(f"-> Gemini смотрит: {url}")
+    print(f"-> out: {out}")
     r = subprocess.run(cmd, cwd=PROJECT)
     if r.returncode != 0:
         sys.exit(r.returncode)

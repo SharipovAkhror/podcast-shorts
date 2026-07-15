@@ -52,7 +52,7 @@ def main() -> None:
             PY, "scripts/build_ass_buildup.py",
             "podcast/pilot01-aligned.json", str(ass),
             "--start", str(TRIM_START), "--end", str(TRIM_END),
-            "--lead", "0.1", "--font-size", "78", "--margin-v", "270",
+            "--lead", "0.1", "--font-size", "78", "--margin-v", "340",
         ],
         "ASS buildup (words + letter karaoke on keys)",
     )
@@ -122,7 +122,8 @@ def main() -> None:
         f"[3:v]format=rgba,setpts=PTS-STARTPTS+{LB_1500_AT}/TB[lb3];"
         # dim square window during number builds
         f"[base]drawbox=x=0:y=420:w=1080:h=1080:color=black@0.55:t=fill:"
-        f"enable='between(t,{LB_75_AT},{LB_75_AT + 1.55})+between(t,{LB_1500_AT},{LB_1500_AT + 1.4})'[dim];"
+        # 2.0s = lb75 (1.53s) и lb-unit, стартующий на +0.55 и живущий 1.4s (до +1.95)
+        f"enable='between(t,{LB_75_AT},{LB_75_AT + 2.0})+between(t,{LB_1500_AT},{LB_1500_AT + 1.4})'[dim];"
         f"[dim][lb1]overlay=0:-50:eof_action=pass[v1];"
         f"[v1][lb2]overlay=0:100:eof_action=pass[v2];"
         f"[v2][lb3]overlay=0:0:eof_action=pass[vout];"

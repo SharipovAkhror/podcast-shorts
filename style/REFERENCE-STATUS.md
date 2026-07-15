@@ -1,11 +1,12 @@
 # Статус базы референсов (DNA)
 
-**Обновлено:** 2026-07-15
+**Обновлено:** 2026-07-15 (вечер)
 
 ## Сколько изучено
 
 | Тип | Кол-во | Где |
 |---|---|---|
+| **Deep v3** (обратная инженерия: маркетинг + почерк команды + рецепт) | **7** | `style/references/deep-*-v3.md` |
 | **Deep v2** (покадровый, жёсткий промпт) | **28** | `style/references/deep-*.md` |
 | Analysis (ранние, v1) | 12 | `style/references/analysis-*.md` |
 | Montage-focused | 4 | `style/references/montage-*.md` |
@@ -23,6 +24,11 @@
 | Isaev (analysis, не всегда deep-v2) | analysis-isaev-* | 4 analysis |
 
 **+4 deep 2026-07-15:** vGYmKj4iDgE, QlZJcB8Dcss, Nw_yiyEhtDo, WhujhYffCJI  
+**+7 deep-v3 2026-07-15 (промпт v3, обратная инженерия):**
+Оскар top-views: c7UAc-STqK0 (99k), bp2P7j0NoG8 (68k), sUP_ieBzffE (50k),
+-00EqWnzLlQ (47k), NyuRLze4JWI (270k, пересмотр v2→v3);
+Исаев: OZ5sjuN9WGs, vZfHizOFHDg.
+**Следующий шаг: синтез v3 → «почерк команды» в DNA-доки.**
 
 **Вердикт coverage:** достаточно для **freeze LAYOUT + TEXT DNA**.  
 Опционально позже: 1–2 Isaev short v2. Массовые ~55 без deep — не блокер.

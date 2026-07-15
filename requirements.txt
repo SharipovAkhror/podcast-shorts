@@ -1,0 +1,8 @@
+# pip-зависимости конвейера (pip install -r requirements.txt)
+yt-dlp
+faster-whisper
+fonttools
+Pillow
+# --- ждут решения владельца (тяжёлые / нужны ключи), см. research/TOOLING-2026.md ---
+# whisperx        # диаризация: + HF_TOKEN в .env, принять условия pyannote на huggingface.co
+# librosa         # энергия слова (интонация) — лёгкая альтернатива: numpy+scipy по RMS
