@@ -77,9 +77,9 @@
 
 Перед ЛЮБОЙ работой: `bash scripts/preflight.sh` — проверка всех локальных инструментов и ассетов.
 Сначала почини ✗, потом работай. Список инструментов с источниками: `TOOLS.md`.
-Быстрый разбор любого YouTube-ролика: `python scripts/analyze_url.py <url>`  
-  (или `bash scripts/analyze-url.sh <url>`). Gemini смотрит по ссылке, скачивать не нужно.  
-  **Другое устройство (только анализ, без монтажа):** см. `ANALYZE-REMOTE.md`.
+Облачная расшифровка + разбор (YouTube / Instagram / файл):  
+  `python scripts/cloud_decode.py --url <url> --mode both`  
+  (см. `ANALYZE-REMOTE.md`). YouTube — по ссылке; Instagram — yt-dlp → Gemini Files.
 
 ## Первый запуск на новой машине (bootstrap)
 
