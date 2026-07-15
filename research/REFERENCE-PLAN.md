@@ -26,6 +26,9 @@
 
 ## Очередь (следующие сессии, по 6–10 в день)
 
+0. **ПЕРВЫМ ДЕЛОМ — 2 упавших DOAC (503 сервер, 2 попытки 2026-07-15):**
+   NhbCBo1KuU8 (1.7M «Sell your stocks»), QiZnos-JLt8 (409k «Jobs will disappear»).
+   Если 503 повторится — попробовать `--model gemini-3.1-flash-lite-preview`.
 1. **DOAC ещё 3–4:** maUz94PYgRI (727k), YnLupU8Y7zw (661k), WzGw_GiCLn4 (433k),
    IO1CyhHZtGM (399k) — смотреть именно БИЗНЕС/деньги-темы.
 2. **Modern Wisdom ещё 2–3:** 7kdo07ngR5Q (342k), POj2j5tt9OU (165k), umBKM9iGAUs (179k).
