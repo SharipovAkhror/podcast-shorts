@@ -48,5 +48,25 @@
     ],
     "duration": 30.07,
     "query": "stressed businessman"
+  },
+  {
+    "file": "assets/broll/promise/dashboard-pitch-42649.mp4",
+    "source": "https://mixkit.co/free-stock-video/dashboard-pitch-42649/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "promise"
+    ],
+    "duration": 9.09,
+    "query": "business meeting presentation"
+  },
+  {
+    "file": "assets/broll/promise/meeting-room-42643.mp4",
+    "source": "https://mixkit.co/free-stock-video/meeting-room-42643/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "promise"
+    ],
+    "duration": 9.01,
+    "query": "business meeting presentation"
   }
 ]

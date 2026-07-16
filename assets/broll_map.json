@@ -1,14 +1,16 @@
 {
-  "comment": "short-04 ERP-lie montage plan. Timeline = erp-lie-cut.mp4 clock (15.71s). file=FACE means speaker segment from the cut video itself (inpoint = start, keeps lipsync). Face time 3.19s = 20%.",
+  "comment": "short-04 v3 ERP-lie montage. Timeline = erp-lie-cut.mp4 clock (~43.2s). FACE = native square card of Eldor from the cut (crisp, lipsync). Face plans total 8.3s = 19%. Opens on face (owner ask). Money plates: 50@34.3, 100@37.8, 2@40.4.",
   "plans": [
-    { "start": 0.0,  "end": 1.26,  "file": "assets/broll/promise/handshake-closeup-22977.mp4", "inpoint": 1.0, "label": "Ular aytadiki -> deal handshake (promise)" },
-    { "start": 1.26, "end": 2.76,  "file": "assets/broll/promise/support-smile-24060.mp4",     "inpoint": 2.0, "label": "hech qanday muammo bo'lmaydi -> smiling support (the sweet lie)" },
-    { "start": 2.76, "end": 4.14,  "file": "FACE",                                             "inpoint": 0,   "label": "Bu eng katta yolg'on -> speaker truth to camera" },
-    { "start": 4.14, "end": 5.90,  "file": "assets/broll/typing-modern.mp4",                   "inpoint": 0.5, "label": "ERP kiritish jarayonida -> hands typing, work begins" },
-    { "start": 5.90, "end": 8.10,  "file": "assets/broll/chaos/paperwork-overwhelmed-45922.mp4","inpoint": 0.5, "label": "oldin 50 ta muammangiz -> drowning in paperwork" },
-    { "start": 8.10, "end": 9.94,  "file": "assets/broll/server-dark.mp4",                     "inpoint": 1.0, "label": "(filler audio) -> dark server room, tech complexity" },
-    { "start": 9.94, "end": 12.10, "file": "assets/broll/stress/laptop-dark-tired-5601.mp4",   "inpoint": 1.0, "label": "muammolaringiz 100 taga -> stress at laptop, night" },
-    { "start": 12.10,"end": 13.90, "file": "FACE",                                             "inpoint": 0,   "label": "Yana 2 -> speaker (raw camera on him till ~49s; after that it cuts to the host, so FACE can't go later)" },
-    { "start": 13.90,"end": 15.71, "file": "assets/broll/stress/face-rub-report-5488.mp4",     "inpoint": 1.0, "label": "barobar oshib ketadi -> face-rub despair, emotional full stop" }
+    { "start": 0.0,  "end": 3.6,  "file": "FACE",                                              "inpoint": 0,   "label": "Mana, biz bu sohada -> establish Eldor (owner: start on face)" },
+    { "start": 3.6,  "end": 7.0,  "file": "assets/broll/promise/meeting-room-42643.mp4",       "inpoint": 1.0, "label": "ERPchilar keladi -> sellers arrive, meeting room" },
+    { "start": 7.0,  "end": 10.2, "file": "assets/broll/promise/dashboard-pitch-42649.mp4",    "inpoint": 1.0, "label": "aka o'ylamang, tez bitadi -> ERP dashboard pitch" },
+    { "start": 10.2, "end": 13.4, "file": "assets/broll/smartphone.mp4",                       "inpoint": 0.5, "label": "telefoningizdan nazorat qilasiz -> phone control" },
+    { "start": 13.4, "end": 16.8, "file": "assets/broll/promise/support-smile-24060.mp4",      "inpoint": 2.0, "label": "shunaqa gaplar aytishadi -> reassuring smile" },
+    { "start": 16.8, "end": 20.5, "file": "assets/broll/typing-modern.mp4",                    "inpoint": 0.5, "label": "avtomatlashtirib beramiz -> hands typing, automation promise" },
+    { "start": 20.5, "end": 26.5, "file": "assets/broll/promise/handshake-closeup-22977.mp4",  "inpoint": 0.5, "label": "hech qanday muammoyingiz bo'lmaydi -> handshake, the sweet lie" },
+    { "start": 26.5, "end": 31.2, "file": "FACE",                                              "inpoint": 26.5,"label": "BU ENG KATTA YOLG'ON -> Eldor truth to camera + Bebas plate" },
+    { "start": 31.2, "end": 35.0, "file": "assets/broll/chaos/paperwork-overwhelmed-45922.mp4","inpoint": 0.5, "label": "oldin 50 ta muammoyingiz -> drowning in paperwork (50 plate @34.3)" },
+    { "start": 35.0, "end": 38.5, "file": "assets/broll/stress/laptop-dark-tired-5601.mp4",    "inpoint": 1.0, "label": "100 taga chiqib ketadi -> night stress (100 plate @37.8)" },
+    { "start": 38.5, "end": 43.2, "file": "assets/broll/stress/face-rub-report-5488.mp4",      "inpoint": 1.0, "label": "yana 2 barobar oshib ketadi -> despair full stop (2 plate @40.4)" }
   ]
 }
