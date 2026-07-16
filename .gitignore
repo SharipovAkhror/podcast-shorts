@@ -19,3 +19,6 @@ __pycache__/
 
 # Кэш превью кандидатов b-roll (пересоздаётся fetch_broll.py)
 assets/broll/candidates/
+
+# Промежуточные файлы сборки (пересоздаются make_short.py)
+build/

@@ -36,6 +36,7 @@ PROJECT = Path(__file__).resolve().parent.parent
 FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
 TEXTENGINE = PROJECT / "textengine"
 SHORTS = PROJECT / "shorts"
+BUILD = PROJECT / "build"          # intermediates (gitignored, rebuildable)
 VTT = PROJECT / "podcast" / "podcast.uz.vtt"
 
 
@@ -58,8 +59,9 @@ class Short:
         self.cfg = json.loads((SHORTS / "configs" / f"{sid}.json").read_text(encoding="utf-8"))
         self.source = PROJECT / self.cfg["source"]
         self.segments = [tuple(s) for s in self.cfg["segments_full"]]
-        self.cut = PROJECT / "podcast" / f"{sid}-cut.mp4"
-        self.words = PROJECT / "podcast" / f"{sid}-words.json"
+        BUILD.mkdir(exist_ok=True)
+        self.cut = BUILD / f"{sid}-cut.mp4"
+        self.words = BUILD / f"{sid}-words.json"
         self.music = PROJECT / "assets" / "music" / self.cfg.get("music", "tension-candidate.mp3")
         self.music_vol = self.cfg.get("music_vol", 0.18)
         self.face_x = self.cfg.get("face_crop_x", 460)
@@ -95,7 +97,7 @@ class Short:
         pub = TEXTENGINE / "public"
         shutil.copy(self.words, pub / f"{self.sid}-words.json")
         shutil.copy(self.cut, pub / "sample-video.mp4")
-        out = SHORTS / f"{self.sid}-layer.webm"
+        out = BUILD / f"{self.sid}-layer.webm"
         run(["npx.cmd", "remotion", "render", "CaptionedVideo", out,
              "--props", json.dumps({"subtitlesFile": f"{self.sid}-words.json"}),
              "--gl=angle", "--codec=vp8",
@@ -141,7 +143,7 @@ class Short:
                f"[{n+2}:a]volume={self.music_vol},"
                f"afade=t=out:st={self.total-1.2}:d=1.2[music];"
                "[voice][music]amix=inputs=2:duration=first:normalize=0[aout]")
-        cmd += ["-c:v", "libvpx", "-i", SHORTS / f"{self.sid}-layer.webm"]
+        cmd += ["-c:v", "libvpx", "-i", BUILD / f"{self.sid}-layer.webm"]
         cmd += ["-i", self.cut, "-i", self.music]
         cmd += ["-filter_complex", fc, "-map", "[vout]", "-map", "[aout]",
                 "-t", f"{self.total:.2f}",
@@ -161,7 +163,7 @@ def main():
     if not s.cut.exists() or "--force-cut" in sys.argv:
         s.build_cut()
     s.gen_words()
-    if not ("--skip-text" in sys.argv and (SHORTS / f"{sid}-layer.webm").exists()):
+    if not ("--skip-text" in sys.argv and (BUILD / f"{sid}-layer.webm").exists()):
         s.render_text()
     s.composite()
 

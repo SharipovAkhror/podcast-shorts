@@ -1,0 +1,20 @@
+{
+  "_comment": "short-03 vibe coding. segment A = anecdote 2057-2077.5 (GPT app, buttons work, 'bazasi yo'q' punch); segment B = moral 2040-2045.5 moved to the end. total ~26s. No digit plates. Eldor close-up throughout.",
+  "source": "podcast/podcast-full-1080.mp4",
+  "segments_full": [[2057.0, 2077.5], [2040.0, 2045.5]],
+  "music": "motivational-2.mp3",
+  "music_vol": 0.14,
+  "face_crop_x": 450,
+  "fixups": {},
+  "drop": [],
+  "money": [],
+  "overrides": [],
+  "broll_map": [
+    { "start": 0.0,  "end": 5.0,  "file": "FACE",                                   "inpoint": 0,    "label": "tadbirkor kelyapti: men o'zim mobil ilova yasadim -> Eldor hook" },
+    { "start": 5.0,  "end": 8.6,  "file": "assets/broll/smartphone.mp4",            "inpoint": 0.5,  "label": "chiqarib beringlar... GPTda yozilgan -> phone/app" },
+    { "start": 8.6,  "end": 12.7, "file": "FACE",                                   "inpoint": 8.6,  "label": "GPga aytgan mobil ilova qilib ber -> Eldor irony" },
+    { "start": 12.7, "end": 17.6, "file": "assets/broll/ai/code-screen-10325.mp4",  "inpoint": 2.0,  "label": "knopkalarni bossangiz bo'ladi -> app screen/code" },
+    { "start": 17.6, "end": 20.5, "file": "assets/broll/server-dark.mp4",           "inpoint": 1.0,  "label": "orqa tarafi yo'q, BAZASI YO'Q -> empty server (no backend)" },
+    { "start": 20.5, "end": 26.0, "file": "FACE",                                   "inpoint": 20.5, "label": "vibe codingni o'zini ilmi bor, yo'nalishi bor -> Eldor moral" }
+  ]
+}
