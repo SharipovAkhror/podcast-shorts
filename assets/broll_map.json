@@ -1,16 +1,15 @@
 {
-  "comment": "short-04 v3 ERP-lie montage. Timeline = erp-lie-cut.mp4 clock (~43.2s). FACE = native square card of Eldor from the cut (crisp, lipsync). Face plans total 8.3s = 19%. Opens on face (owner ask). Money plates: 50@34.3, 100@37.8, 2@40.4.",
+  "comment": "short-04 v4. Owner: fewer stock clips, especially at the start -> face-forward. First ~31s leans on Eldor (crisp cards) with brief stock punctuation; stock concentrated in the 50/100/2 stress finale (metaphor). Face plans total ~22s. FACE inpoint on FACE plans = cut-clock start (lipsync). Plates from vtt: 50@34.4, 100@38.1, 2@41.3.",
   "plans": [
-    { "start": 0.0,  "end": 3.6,  "file": "FACE",                                              "inpoint": 0,   "label": "Mana, biz bu sohada -> establish Eldor (owner: start on face)" },
-    { "start": 3.6,  "end": 7.0,  "file": "assets/broll/promise/meeting-room-42643.mp4",       "inpoint": 1.0, "label": "ERPchilar keladi -> sellers arrive, meeting room" },
-    { "start": 7.0,  "end": 10.2, "file": "assets/broll/promise/dashboard-pitch-42649.mp4",    "inpoint": 1.0, "label": "aka o'ylamang, tez bitadi -> ERP dashboard pitch" },
-    { "start": 10.2, "end": 13.4, "file": "assets/broll/smartphone.mp4",                       "inpoint": 0.5, "label": "telefoningizdan nazorat qilasiz -> phone control" },
-    { "start": 13.4, "end": 16.8, "file": "assets/broll/promise/support-smile-24060.mp4",      "inpoint": 2.0, "label": "shunaqa gaplar aytishadi -> reassuring smile" },
-    { "start": 16.8, "end": 20.5, "file": "assets/broll/typing-modern.mp4",                    "inpoint": 0.5, "label": "avtomatlashtirib beramiz -> hands typing, automation promise" },
-    { "start": 20.5, "end": 26.5, "file": "assets/broll/promise/handshake-closeup-22977.mp4",  "inpoint": 0.5, "label": "hech qanday muammoyingiz bo'lmaydi -> handshake, the sweet lie" },
-    { "start": 26.5, "end": 31.2, "file": "FACE",                                              "inpoint": 26.5,"label": "BU ENG KATTA YOLG'ON -> Eldor truth to camera + Bebas plate" },
-    { "start": 31.2, "end": 35.0, "file": "assets/broll/chaos/paperwork-overwhelmed-45922.mp4","inpoint": 0.5, "label": "oldin 50 ta muammoyingiz -> drowning in paperwork (50 plate @34.3)" },
-    { "start": 35.0, "end": 38.5, "file": "assets/broll/stress/laptop-dark-tired-5601.mp4",    "inpoint": 1.0, "label": "100 taga chiqib ketadi -> night stress (100 plate @37.8)" },
-    { "start": 38.5, "end": 43.2, "file": "assets/broll/stress/face-rub-report-5488.mp4",      "inpoint": 1.0, "label": "yana 2 barobar oshib ketadi -> despair full stop (2 plate @40.4)" }
+    { "start": 0.0,  "end": 7.5,  "file": "FACE",                                              "inpoint": 0,    "label": "Mana bizni sohada... ERP o'rnatishda tez bo'ladi deyish -> establish Eldor" },
+    { "start": 7.5,  "end": 10.0, "file": "assets/broll/promise/dashboard-pitch-42649.mp4",    "inpoint": 1.0,  "label": "Ya'ni ERPchilar -> ERP sellers / dashboard pitch" },
+    { "start": 10.0, "end": 14.5, "file": "FACE",                                              "inpoint": 10.0, "label": "aka o'ylamaysiz ishingiz tez bitib ketadi -> Eldor" },
+    { "start": 14.5, "end": 17.5, "file": "assets/broll/smartphone.mp4",                       "inpoint": 0.5,  "label": "telefoningizdan nazorat qilasiz -> phone control (literal)" },
+    { "start": 17.5, "end": 22.5, "file": "FACE",                                              "inpoint": 17.5, "label": "kelib o'tirmasangiz ham mayli, yolg'on gaplar aytadi -> Eldor" },
+    { "start": 22.5, "end": 25.5, "file": "assets/broll/typing-modern.mp4",                    "inpoint": 0.5,  "label": "avtomatizatsiya bilan muammosini -> automation typing" },
+    { "start": 25.5, "end": 31.2, "file": "FACE",                                              "inpoint": 25.5, "label": "Ular aytadi hech qanday muammongiz bo'lmaydi. BU ENG KATTA YOLG'ON -> Eldor punch" },
+    { "start": 31.2, "end": 35.0, "file": "assets/broll/chaos/paperwork-overwhelmed-45922.mp4","inpoint": 0.5,  "label": "ERP kiritish jarayonida oldin 50 ta -> paperwork (50 plate @34.4)" },
+    { "start": 35.0, "end": 38.6, "file": "assets/broll/stress/laptop-dark-tired-5601.mp4",    "inpoint": 1.0,  "label": "muammolaringiz 100 -> night stress (100 plate @38.1)" },
+    { "start": 38.6, "end": 43.2, "file": "assets/broll/stress/face-rub-report-5488.mp4",      "inpoint": 1.0,  "label": "yana 2 barobar oshib ketadi -> despair full stop (2 plate @41.3)" }
   ]
 }

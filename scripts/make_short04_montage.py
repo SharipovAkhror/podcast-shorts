@@ -23,11 +23,13 @@ quotes in shorts/short-04-erp-lie.md. A native Uzbek speaker (owner) should
 sanity-check the wording glasses-on. SEG_B (50->100->2) is verified.
 """
 import json
-import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vtt_words
 
 PROJECT = Path(__file__).resolve().parent.parent
 FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
@@ -37,7 +39,7 @@ PODCAST = PROJECT / "podcast"
 
 RAW = PODCAST / "erp-lie-raw.mp4"
 CUT = PODCAST / "erp-lie-cut.mp4"
-WHISPER = PODCAST / "erp-lie-words.json"        # raw-clock whisper timings
+VTT = PODCAST / "podcast.uz.vtt"                # podcast's own captions (truth)
 WORDS = PODCAST / "erp-lie-cut-words.json"      # generated, cut-clock
 MAP = PROJECT / "assets" / "broll_map.json"
 MUSIC = PROJECT / "assets" / "music" / "tension-candidate.mp3"
@@ -45,22 +47,17 @@ MUSIC = PROJECT / "assets" / "music" / "tension-candidate.mp3"
 MUSIC_VOL = 0.18  # ~ -15 dB under voice (DNA duck -12..-15 dB)
 FACE_CROP_X = 460  # native 1080x1080 window x-offset that frames Eldor
 
-# (raw_start, raw_end, whisper_idx_start, whisper_idx_end, clean_text)
-SEGMENTS = [
-    (0.0, 31.2, 0, 66,
-     "Mana, biz bu sohada ishlaymiz. ERP o'rnatish oson, tez bo'ladi deyishadi. "
-     "ERPchilar keladi, aytadi: aka, o'ylamang, ishingiz tez bitib ketadi. "
-     "Telefoningizdan nazorat qilasiz, shunaqa gaplar aytishadi. "
-     "Aytishadi: bitta muammoyingiz bor, uni avtomatlashtirib beramiz. "
-     "Ular aytadi: hech qanday muammoyingiz bo'lmaydi. Bu eng katta yolg'on."),
-    (39.0, 51.0, 81, 103,
-     "ERP kiritish jarayonida, oldin 50 ta muammoyingiz bo'lsa, "
-     "u muammolaringiz 100 taga chiqib ketadi. Yana 2 barobar oshib ketadi."),
-]
+# erp-lie-raw.mp4 was cut from the full podcast starting here (pinned by matching
+# vtt "mana"/"yolg'on"/"50" to whisper acoustic anchors, drift < 0.1s).
+RAW_TO_FULL = 504.96
+# cut = two raw spans concatenated; captions come from the vtt on the same clock.
+SEGMENTS = [(0.0, 31.2), (39.0, 51.0)]          # raw-clock spans for the cut
+VTT_FIXUPS = {"ARP": "ERP", "2xga": "2", "2x": "2"}
+MONEY = {"50", "100", "2"}
 
-# money word -> exact cut-clock start (snapped to whisper acoustic anchors)
-MONEY_SNAP = {"50": 34.32, "100": 37.80, "2": 40.38}
-MONEY_DUR = 0.6
+
+def total_dur():
+    return sum(b - a for a, b in SEGMENTS)
 
 
 def run(cmd, label, cwd=PROJECT):
@@ -76,13 +73,9 @@ def check_output(path, min_bytes=10_000):
         sys.exit(f"FAIL: output missing/too small: {path}")
 
 
-def total_dur():
-    return sum(s[1] - s[0] for s in SEGMENTS)
-
-
 def build_cut():
     parts, maps_v, maps_a = [], "", ""
-    for i, (a, b, *_ ) in enumerate(SEGMENTS):
+    for i, (a, b) in enumerate(SEGMENTS):
         parts.append(f"[0:v]trim={a}:{b},setpts=PTS-STARTPTS[v{i}];"
                      f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS[a{i}];")
         maps_v += f"[v{i}][a{i}]"
@@ -95,42 +88,16 @@ def build_cut():
 
 
 def gen_cut_words():
-    whisper = json.loads(WHISPER.read_text(encoding="utf-8"))["words"]
-    out = []
-    cut_offset = 0.0
-    for (a, b, i0, i1, text) in SEGMENTS:
-        wl = whisper[i0:i1 + 1]
-        cw = text.split()
-        nw, nc = len(wl), len(cw)
-        for j, word in enumerate(cw):
-            k = min(round(j * (nw - 1) / max(1, nc - 1)), nw - 1)
-            st = wl[k]["start"] - a + cut_offset
-            en = wl[k]["end"] - a + cut_offset
-            out.append({"start": round(st, 3), "end": round(en, 3), "word": word})
-        cut_offset += (b - a)
-    # snap money words to acoustic anchors so the huge plate hits on-beat
-    for w in out:
-        key = w["word"].strip(".,")
-        if key in MONEY_SNAP:
-            w["word"] = key
-            w["start"] = MONEY_SNAP[key]
-            w["end"] = MONEY_SNAP[key] + MONEY_DUR
-    # monotonic repair: every word keeps a min duration and the next word never
-    # starts before this one ends. Critical for money words: the plate PAGE lasts
-    # until the next word's start, so the next word must begin at money.end (not
-    # money.start), otherwise the huge plate flashes for one frame.
-    for i in range(len(out)):
-        if out[i]["end"] < out[i]["start"] + 0.08:
-            out[i]["end"] = round(out[i]["start"] + 0.08, 3)
-    for i in range(1, len(out)):
-        if out[i]["start"] < out[i - 1]["end"]:
-            out[i]["start"] = out[i - 1]["end"]
-            if out[i]["end"] < out[i]["start"] + 0.08:
-                out[i]["end"] = round(out[i]["start"] + 0.08, 3)
+    # captions straight from the podcast's own YouTube captions (correct Uzbek
+    # spelling + real per-word timing), sliced to the cut's raw spans mapped to
+    # full-podcast time. No whisper guesswork.
+    segs_full = [(a + RAW_TO_FULL, b + RAW_TO_FULL) for (a, b) in SEGMENTS]
+    out = vtt_words.build_cut_words(VTT, segs_full, fixups=VTT_FIXUPS, money=MONEY)
     WORDS.write_text(json.dumps(
-        {"language": "uz", "source": "manual text + whisper timing (v3 cut)",
+        {"language": "uz", "source": "podcast.uz.vtt (real captions) sliced to cut",
          "words": out}, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"cut words: {len(out)} over {total_dur():.1f}s -> {WORDS.name}")
+    plates = [w["word"] for w in out if w["word"] in MONEY]
+    print(f"cut words: {len(out)} over {total_dur():.1f}s, plates={plates} -> {WORDS.name}")
 
 
 def render_text_layer():

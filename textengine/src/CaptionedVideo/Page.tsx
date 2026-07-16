@@ -101,19 +101,21 @@ export const Page: React.FC<{
               endRelativeToSequence > timeInMs;
 
             // Optional: apply Caveat if a token is very emotional, here we just use highlight color
+            // inline-block leading whitespace collapses in Chrome, so words ran
+            // together ("YA'NIERPCHILAR"). Use an explicit word gap instead.
+            // No per-word scale: it grew from centre into the neighbour and broke
+            // the gap. Colour alone marks the active word; the page enter handles
+            // motion. Keeps the "quiet premium" look.
             return (
               <span
                 key={t.fromMs}
                 style={{
-                  display: "inline",
-                  whiteSpace: "pre",
-                  color: active ? HIGHLIGHT_COLOR : "white",
-                  transform: active ? "scale(1.1)" : "scale(1)",
                   display: "inline-block",
-                  transition: "transform 0.1s",
+                  marginRight: "0.3em",
+                  color: active ? HIGHLIGHT_COLOR : "white",
                 }}
               >
-                {t.text}
+                {t.text.trim()}
               </span>
             );
           })}
