@@ -68,5 +68,35 @@
     ],
     "duration": 9.01,
     "query": "business meeting presentation"
+  },
+  {
+    "file": "assets/broll/money/counting-bills-18296.mp4",
+    "source": "https://mixkit.co/free-stock-video/counting-bills-18296/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "money"
+    ],
+    "duration": 10.33,
+    "query": "counting money"
+  },
+  {
+    "file": "assets/broll/ai/robot-eyes-20961.mp4",
+    "source": "https://mixkit.co/free-stock-video/robot-eyes-20961/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "ai"
+    ],
+    "duration": 10.68,
+    "query": "robot"
+  },
+  {
+    "file": "assets/broll/ai/code-screen-10325.mp4",
+    "source": "https://mixkit.co/free-stock-video/code-screen-10325/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "ai"
+    ],
+    "duration": 12.0,
+    "query": "computer code"
   }
 ]

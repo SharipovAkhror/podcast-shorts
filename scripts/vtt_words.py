@@ -70,12 +70,17 @@ def words_in_window(vtt_path, t0, t1):
     return [(t, w) for (t, w) in parse_words(vtt_path) if t0 <= t < t1]
 
 
-def build_cut_words(vtt_path, segments, fixups=None, money=None):
+def build_cut_words(vtt_path, segments, fixups=None, money=None, drop=None,
+                    overrides=None):
     """segments = [(full_start, full_end), ...] concatenated on the cut clock.
     fixups: dict of literal word replacements (e.g. {'ARP':'ERP'}).
-    money: set of words rendered as digit plates (kept as-is, punctuation stripped)."""
+    money: set of words rendered as digit plates (kept as-is, punct stripped).
+    drop: list of exact vtt words to delete (YouTube mis-hears, filler).
+    overrides: [{start,end,text,money?}] on CUT clock -> replace words whose
+    start falls in [start,end) with a single token (for plates the vtt garbled)."""
     fixups = fixups or {}
     money = money or set()
+    dropset = set(drop or [])
     allw = parse_words(vtt_path)
     out = []
     cut_off = 0.0
@@ -90,6 +95,8 @@ def build_cut_words(vtt_path, segments, fixups=None, money=None):
                 clean = clean.replace(src, dst)
             if re.fullmatch(r'(&gt;|&lt;|&amp;|>|<|-)+', clean):
                 continue
+            if clean in dropset or clean.strip(".,!?:;") in dropset:
+                continue
             if clean.strip(".,!?:;") in money:
                 clean = clean.strip(".,!?:;")
             # drop consecutive duplicate (YouTube rolling repeats, e.g. "2 2")
@@ -102,6 +109,12 @@ def build_cut_words(vtt_path, segments, fixups=None, money=None):
             out.append({"start": round(st, 3), "end": round(min(nxt, st + 1.2), 3),
                         "word": clean})
         cut_off += (b - a)
+    # overrides: replace a cut-clock range with a single token (plate fixes)
+    for ov in (overrides or []):
+        out = [w for w in out if not (ov["start"] <= w["start"] < ov["end"])]
+        out.append({"start": round(ov["start"], 3), "end": round(ov["end"], 3),
+                    "word": ov["text"]})
+    out.sort(key=lambda w: w["start"])
     # monotonic repair
     for k in range(len(out)):
         if out[k]["end"] < out[k]["start"] + 0.08:
