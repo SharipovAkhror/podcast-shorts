@@ -120,3 +120,36 @@ v4.x), проигрывает **Lottie-анимации (JSON, вектор)** �
 4. Инженерная задача (Sonnet 5): `@remotion/lottie` в текст-слой — по §0.
 
 Учёт времени/стоимости сборки ролика — `VIDEO-COST-LOG.md` (пополнять на каждом).
+
+---
+
+## 5. Проверенные базы (research 2026-07-17 v3) — ВСЕ человеческие, НЕ генеративные
+
+> Напоминание закона: генеративные ассеты ЗАПРЕЩЕНЫ. Всё ниже — рисовали дизайнеры.
+
+### Иконки (SVG, free commercial)
+| Набор | Кол-во | Лицензия | Чем ценен для нас |
+|---|---|---|---|
+| **Phosphor** | 9000+ | MIT | **6 весов** (Thin…Bold, Fill, **Duotone**) — премиум-контроль толщины под тон |
+| **Tabler** | 5900+ | MIT | сетка 24px, штрих 2px — чисто/современно, outline+filled |
+| **Lucide** | 1500+ | ISC/MIT | базовый, чистый, лучшая экосистема |
+| **Heroicons** | ~300 | MIT | от авторов Tailwind, аккуратные |
+| Iconify API | агрегатор всех | по набору | тянуть любой из выше: `api.iconify.design/<set>/<name>.svg?color=%23E8C84A` |
+
+Для бренда премиум: **Phosphor Duotone/Thin** в soft gold — тоньше и дороже, чем
+жирные иконки. Тянуть через Iconify (`ph:<name>`, `tabler:<name>`, `lucide:<name>`).
+
+### Анимации (Lottie JSON — вектор, human-made)
+- **LottieFiles** (`lottiefiles.com`) — **Lottie Simple License: free commercial БЕЗ
+  атрибуции** (нельзя перепродавать сам ассет). ✅ наш основной источник анимаций.
+  Есть категории: checkmark, arrow, success, business, finance.
+- **IconScout** — тоже Lottie, но free-tier **требует атрибуцию** → менее удобно для
+  Reels. Брать только если на LottieFiles нет аналога, и помнить про атрибуцию.
+- Формат: скачивать **Lottie JSON** (не GIF/MP4) → `textengine/public/lottie/` →
+  `@remotion/lottie` (см. §0). Перекрас в gold где слои позволяют.
+- Дозировка (анти-slop): 1–3 акцента на ролик (галочка на «да», стрелка ведёт к
+  цифре, крест на «нет»), не «анимация ради анимации».
+
+### Что скачать первым (базовый набор, gold):
+checkmark ✓, cross ✗, arrow-right/up, trending-up (рост), lightbulb (идея),
+warning, loading-dots. Лог — `assets/lottie-library.json` (name+url+license+tags).
