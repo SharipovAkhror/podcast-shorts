@@ -127,7 +127,49 @@ def build_cut_words(vtt_path, segments, fixups=None, money=None, drop=None,
     return out
 
 
+SPEAKER_MARK = re.compile(r'^(&gt;|&lt;|>|<)+$')
+
+
+def speaker_turns(vtt_path, t0=0.0, t1=1e9, min_turn=0.6):
+    """Split [t0,t1) into speaker TURNS using the '>>' change-markers YouTube
+    puts in the captions at every speaker switch. Returns
+    [{'start','end','turn','spk'}] where 'turn' increments at each marker and
+    'spk' alternates A/B as a HINT (who is really A vs B is eye-assigned).
+
+    Basis for multi-format (MULTI-FORMAT-PLAN.md): a free, keyless first draft
+    of "who is speaking when", refined by eye / later by pyannote.
+    """
+    words = [(t, w) for (t, w) in parse_words(vtt_path) if t0 <= t < t1]
+    turns = []
+    cur_start = None
+    last_t = t0
+    idx = 0
+    for (t, w) in words:
+        if SPEAKER_MARK.match(w):
+            if cur_start is not None and last_t - cur_start >= min_turn:
+                turns.append({"start": round(cur_start, 2), "end": round(last_t, 2),
+                              "turn": idx})
+                idx += 1
+            cur_start = t
+        else:
+            if cur_start is None:
+                cur_start = t
+            last_t = t
+    if cur_start is not None and last_t - cur_start >= min_turn:
+        turns.append({"start": round(cur_start, 2), "end": round(last_t, 2), "turn": idx})
+    for k, tn in enumerate(turns):
+        tn["spk"] = "A" if k % 2 == 0 else "B"  # alternation hint only
+    return turns
+
+
 if __name__ == "__main__":
-    vtt, t0, t1 = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
-    for t, w in words_in_window(vtt, t0, t1):
-        print(f"{t:7.2f}  {w}")
+    if len(sys.argv) >= 3 and sys.argv[1] == "turns":
+        vtt = sys.argv[2]
+        a = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
+        b = float(sys.argv[4]) if len(sys.argv) > 4 else 1e9
+        for tn in speaker_turns(vtt, a, b):
+            print(f"{tn['start']:8.2f} - {tn['end']:8.2f}  turn {tn['turn']}  ~{tn['spk']}")
+    else:
+        vtt, t0, t1 = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+        for t, w in words_in_window(vtt, t0, t1):
+            print(f"{t:7.2f}  {w}")

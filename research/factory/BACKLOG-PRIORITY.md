@@ -5,13 +5,19 @@
 
 ## Сейчас · база (без рендера)
 
+**Детальный план + research:** `research/factory/BASE-NEXT.md`
+
 | ID | Задача | Статус |
 |---|---|---|
 | BASE-1 | Синк AGENTS / PROCESS / README / backlog / moments | ✅ 2026-07-17 base |
 | BASE-2 | `memory/` уроки (music blind-spot, delivery prefs) | ✅ |
-| BASE-3 | Music shelf: дефолт drama-156 + теги в library | ✅ tags; слух владельца — open |
+| BASE-3 | Music shelf: дефолт drama-156 + теги в library | ✅ tags; **LIB-1 ухо** — open |
 | MF-1 | MULTI-FORMAT-PLAN дизайн | ✅ дизайн готов |
-| MF-2 | Реализация speaker_spans / per-crop | ⏸ Sonnet 5 + «готово» |
+| MF-2 | Реализация speaker_spans / per-crop | ⏸ код на Sonnet; **MF-2a parser** можно сейчас |
+| PUSH | push на GitHub (commit 54cc229) | ✅ 2026-07-17 v2 |
+| CTX-1 | Slim context pack для агентов | 📝 next |
+| TG-1a | Спека progress `editMessageText` | 📝 next |
+| PORT-1 | `assets/MANIFEST.md` | 📝 next |
 
 ## Очередь видео (по ИМЕНАМ, не номерам)
 
