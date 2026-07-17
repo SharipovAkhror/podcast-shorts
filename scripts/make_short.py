@@ -50,6 +50,7 @@ class Short:
         self.segments = [tuple(s) for s in self.cfg["segments_full"]]
         BUILD.mkdir(exist_ok=True)
         self.cut = BUILD / f"{sid}-cut.mp4"
+        self.cut_meta = BUILD / f"{sid}-cut.segments.json"
         self.words = BUILD / f"{sid}-words.json"
         self.music = PROJECT / "assets" / "music" / self.cfg.get("music", "tension-candidate.mp3")
         self.music_vol = self.cfg.get("music_vol", 0.18)
@@ -74,6 +75,22 @@ class Short:
              "-c:v", "libx264", "-crf", "18", "-preset", "medium",
              "-c:a", "aac", "-b:a", "192k", self.cut], f"[{self.sid}] cut")
         check_output(self.cut, 300_000)
+        self.cut_meta.write_text(json.dumps(self.segments), encoding="utf-8")
+
+    def cut_is_stale(self):
+        """True if build/NN-cut.mp4 was cut with different segments_full than
+        the current config (e.g. leftover from an earlier session/pilot) —
+        reusing it silently desyncs self.total from the real cut length and
+        breaks the outro crossfade offset (found on short-03, 2026-07-17)."""
+        if not self.cut.exists():
+            return True
+        if not self.cut_meta.exists():
+            return True  # pre-existing cut with no recorded segments -> can't trust it
+        try:
+            saved = json.loads(self.cut_meta.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            return True
+        return [tuple(s) for s in saved] != self.segments
 
     def gen_words(self):
         out = vtt_words.build_cut_words(
@@ -285,7 +302,7 @@ class Short:
 def main():
     sid = sys.argv[1]
     s = Short(sid)
-    if not s.cut.exists() or "--force-cut" in sys.argv:
+    if s.cut_is_stale() or "--force-cut" in sys.argv:
         s.build_cut()
     s.gen_words()
     if not ("--skip-text" in sys.argv and (BUILD / f"{sid}-layer.webm").exists()):

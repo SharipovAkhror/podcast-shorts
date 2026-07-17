@@ -239,53 +239,87 @@
     },
     {
       "start": 20.48,
-      "end": 20.56,
+      "end": 20.76,
       "word": "Qayaga"
     },
     {
-      "start": 20.62,
-      "end": 20.98,
+      "start": 20.76,
+      "end": 21.2,
+      "word": "ulanganda"
+    },
+    {
+      "start": 21.2,
+      "end": 21.399,
+      "word": "hech"
+    },
+    {
+      "start": 21.399,
+      "end": 21.72,
+      "word": "kimni"
+    },
+    {
+      "start": 21.72,
+      "end": 22.399,
+      "word": "juda"
+    },
+    {
+      "start": 22.399,
+      "end": 22.679,
+      "word": "ko'p"
+    },
+    {
+      "start": 22.679,
+      "end": 23.3,
+      "word": "chalanaliklari"
+    },
+    {
+      "start": 23.42,
+      "end": 23.78,
       "word": "Vib"
     },
     {
-      "start": 20.98,
-      "end": 21.58,
+      "start": 23.78,
+      "end": 24.38,
       "word": "codingni"
     },
     {
-      "start": 21.58,
-      "end": 22.22,
+      "start": 24.38,
+      "end": 25.02,
       "word": "ham"
     },
     {
-      "start": 22.22,
-      "end": 23.42,
+      "start": 25.02,
+      "end": 26.22,
       "word": "oʻzini"
     },
     {
-      "start": 23.94,
-      "end": 24.26,
+      "start": 26.74,
+      "end": 27.06,
       "word": "ilmi"
     },
     {
-      "start": 24.26,
-      "end": 24.659,
+      "start": 27.06,
+      "end": 27.459,
       "word": "bor,"
     },
     {
-      "start": 24.659,
-      "end": 25.299,
+      "start": 27.459,
+      "end": 28.099,
       "word": "o'zini"
     },
     {
-      "start": 25.299,
-      "end": 25.899,
+      "start": 28.099,
+      "end": 28.699,
       "word": "yo'nalishi"
     },
     {
-      "start": 25.899,
-      "end": 26.0,
+      "start": 28.699,
+      "end": 28.8,
       "word": "bor."
     }
+  ],
+  "segment_starts_ms": [
+    0,
+    23300
   ]
 }
