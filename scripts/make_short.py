@@ -151,6 +151,20 @@ class Short:
         for f, c in seen.items():
             if c > 1:
                 print(f"[{self.sid}] WARN b-roll repeated {c}x: {f}")
+        # Cross-video repeat guard (owner law 2026-07-17 v3): a clip already used
+        # in ANOTHER short reads as "recycled/сыро". Scan sibling configs and warn
+        # so each video keeps a distinct visual footprint. Systemic, not per-file.
+        mine = {p["file"] for p in plans if p["file"] != "FACE"}
+        for other in sorted((SHORTS / "configs").glob("*.json")):
+            if other.stem == self.sid:
+                continue
+            try:
+                ocfg = json.loads(other.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                continue
+            oused = {p.get("file") for p in ocfg.get("broll_map", [])}
+            for f in sorted(mine & oused):
+                print(f"[{self.sid}] WARN b-roll reused from short-{other.stem}: {f}")
         out = SHORTS / f"short-{self.sid}.mp4"
         sheet = SHORTS / f"short-{self.sid}-sheet.jpg"
         click = PROJECT / "assets" / "sfx" / "click.mp3"

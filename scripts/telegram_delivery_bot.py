@@ -1,24 +1,29 @@
-"""Minimal Telegram delivery bot for O·TIZIM shorts packs.
+"""Telegram delivery bot for O·TIZIM shorts — clean per-podcast workspaces.
 
-Sends so files OPEN correctly in Telegram:
-  - video  -> sendVideo  (plays inline)
-  - cover  -> sendPhoto
-  - texts  -> messages (copy-paste)
-
-ZIP is optional second message (archive for download).
+Owner model (2026-07-17 v3):
+  - Delivery = the video + ONE tidy info block: Instagram tips/instructions in
+    RUSSIAN, the IG caption itself in the PODCAST's language (Uzbek). Nothing else.
+  - The chat must stay tidy. A "podcast workspace" groups a podcast's shorts.
+    Switching to another podcast HIDES the current one (deletes its messages from
+    the chat) and SHOWS the target (re-sends its shorts). Nothing is lost — the
+    workspace is remembered in delivery/tg-state.json and re-sent on return.
+  - Security: ONLY the owner's chat (TELEGRAM_CHAT_ID) can control the bot. Every
+    message and button press from any other chat is ignored. No shell is ever run
+    from message text; the bot only sends files that already exist in the repo.
 
 Setup (owner):
-  1. @BotFather -> /newbot -> copy token
-  2. Put in .env:
-       TELEGRAM_BOT_TOKEN=...
-       TELEGRAM_CHAT_ID=...   # your user id or group id
-  3. Write /start to the bot once (so it can message you)
-  4. Run locally (no cloud host needed for v1):
-       PYTHONUTF8=1 python scripts/telegram_delivery_bot.py send 01
-       PYTHONUTF8=1 python scripts/telegram_delivery_bot.py listen
+  1. @BotFather -> /newbot -> copy token   (rotate if it ever leaked!)
+  2. .env:  TELEGRAM_BOT_TOKEN=...   TELEGRAM_CHAT_ID=...
+  3. Message the bot /start once so it can write to you.
 
-Chat id: python scripts/telegram_delivery_bot.py whoami
-  (after you messaged the bot, lists recent updates with chat ids)
+CLI:
+  PYTHONUTF8=1 python scripts/telegram_delivery_bot.py whoami         # find chat id
+  PYTHONUTF8=1 python scripts/telegram_delivery_bot.py clear          # wipe bot msgs
+  PYTHONUTF8=1 python scripts/telegram_delivery_bot.py send 03        # add+send a short
+  PYTHONUTF8=1 python scripts/telegram_delivery_bot.py show uch-avlod 01 02 04
+  PYTHONUTF8=1 python scripts/telegram_delivery_bot.py switch uch-avlod
+  PYTHONUTF8=1 python scripts/telegram_delivery_bot.py listen         # interactive
+  PYTHONUTF8=1 python scripts/telegram_delivery_bot.py send 03 --full # legacy bundle
 """
 from __future__ import annotations
 
@@ -31,9 +36,16 @@ import urllib.request
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
+SHORTS = PROJECT / "shorts"
 API = "https://api.telegram.org/bot{token}/{method}"
+STATE_PATH = PROJECT / "delivery" / "tg-state.json"
+
+# Podcast identity for the default workspace (memory: podcast-source-identity).
+DEFAULT_KEY = "uch-avlod"
+DEFAULT_TITLE = "Uch Avlod · AI/ERP epizod"
 
 
+# ------------------------------------------------------------------ env / api
 def load_env() -> dict[str, str]:
     env: dict[str, str] = {}
     p = PROJECT / ".env"
@@ -51,10 +63,9 @@ def load_env() -> dict[str, str]:
 def api(token: str, method: str, data: dict | None = None, files: dict | None = None):
     url = API.format(token=token, method=method)
     if files:
-        # multipart
         import uuid
 
-        boundary = "----GrokBoundary" + uuid.uuid4().hex
+        boundary = "----OTizimBoundary" + uuid.uuid4().hex
         body = bytearray()
         if data:
             for k, v in data.items():
@@ -72,8 +83,7 @@ def api(token: str, method: str, data: dict | None = None, files: dict | None = 
             body.extend(b"\r\n")
         body.extend(f"--{boundary}--\r\n".encode())
         req = urllib.request.Request(
-            url,
-            data=bytes(body),
+            url, data=bytes(body),
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
             method="POST",
         )
@@ -85,14 +95,218 @@ def api(token: str, method: str, data: dict | None = None, files: dict | None = 
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         err = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Telegram API {method} {e.code}: {err[:500]}") from e
+        raise RuntimeError(f"Telegram API {method} {e.code}: {err[:300]}") from e
 
 
+# ------------------------------------------------------------------ state
+def load_state() -> dict:
+    if STATE_PATH.exists():
+        try:
+            return json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            pass
+    return {"active": None, "podcasts": {}}
+
+
+def save_state(st: dict) -> None:
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STATE_PATH.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def ensure_podcast(st: dict, key: str, title: str | None = None) -> dict:
+    p = st["podcasts"].setdefault(key, {"title": title or key, "shorts": [], "msg_ids": []})
+    if title:
+        p["title"] = title
+    return p
+
+
+# ------------------------------------------------------------------ security
+def authorized(cid, auth_chat) -> bool:
+    """Only the owner's configured chat may control the bot (private-chat gate)."""
+    return auth_chat is not None and str(cid) == str(auth_chat)
+
+
+# ------------------------------------------------------------------ content
+def _md2(s: str) -> str:
+    """Escape text for Telegram MarkdownV2 (everything outside code fences).
+    Backslash MUST be escaped FIRST, else it re-escapes the slashes we add."""
+    s = s.replace("\\", "\\\\")
+    for ch in "_*[]()~`>#+-=|{}.!":
+        s = s.replace(ch, "\\" + ch)
+    return s
+
+
+def _uz_caption(sid: str) -> str:
+    """Clean Uzbek IG caption from shorts/short-NN-publish.md (reuse pack logic)."""
+    pub = SHORTS / f"short-{sid}-publish.md"
+    if not pub.exists():
+        return f"short-{sid}"
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import pack_delivery
+        return pack_delivery._extract_post(pub.read_text(encoding="utf-8")).strip()
+    except Exception:
+        return pub.read_text(encoding="utf-8").strip()
+
+
+def _ru_tips(sid: str) -> list[str]:
+    """Short Russian how-to for Instagram (instructions in RU, per owner rule)."""
+    return [
+        "Музыка уже в файле (Mixkit free) — авторских проблем нет.",
+        "Хочешь тренд-звук: Нота → В тренде → спокойный → Camera 100 / Music 1–5.",
+        "Обложка: кадр из ролика или отдельное фото (если приложено).",
+        "Время: Вт–Чт 12–14 или 20–22 (Ташкент).",
+        "Текст уже в safe-zone — не перекрыт кнопками.",
+    ]
+
+
+def send_info(token: str, chat_id: str, sid: str) -> int | None:
+    """One tidy info message: RU tips + UZ caption (1-tap copy code block)."""
+    caption = _uz_caption(sid)
+    tips = _ru_tips(sid)
+    head = _md2(f"🎬 short-{sid} · O·TIZIM — Instagram")
+    ru_block = _md2("📌 Maslahat (RU):\n" + "\n".join("• " + t for t in tips))
+    cap_hdr = _md2("📝 Tavsif (UZ) — 1 tap = nusxa:")
+    safe_cap = caption.replace("\\", "\\\\").replace("`", "\\`")
+    text = f"*{head}*\n\n{ru_block}\n\n{cap_hdr}\n```\n{safe_cap}\n```"
+    try:
+        r = api(token, "sendMessage",
+                {"chat_id": chat_id, "text": text, "parse_mode": "MarkdownV2",
+                 "disable_web_page_preview": True})
+    except Exception as e:
+        print(f"info MarkdownV2 failed ({e}); plain fallback")
+        plain = ("🎬 short-%s · O·TIZIM\n\nInstagram (RU):\n%s\n\nTavsif (UZ):\n%s"
+                 % (sid, "\n".join("• " + t for t in tips), caption))
+        r = api(token, "sendMessage", {"chat_id": chat_id, "text": plain})
+    return (r.get("result") or {}).get("message_id")
+
+
+def send_short_clean(token: str, chat_id: str, sid: str, st: dict, key: str) -> None:
+    """Send one short into workspace `key`: video + info. Track message ids."""
+    p = ensure_podcast(st, key)
+    if sid not in p["shorts"]:
+        p["shorts"].append(sid)
+    video = PROJECT / "delivery" / f"short-{sid}" / "01-video.mp4"
+    if not video.exists():
+        video = SHORTS / f"short-{sid}.mp4"
+    if not video.exists():
+        print(f"skip short-{sid}: no video")
+        return
+    size_mb = video.stat().st_size / 1e6
+    print(f"sendVideo short-{sid} {size_mb:.1f} MB ...")
+    raw = video.read_bytes()
+    if size_mb > 49:
+        r = api(token, "sendDocument",
+                {"chat_id": chat_id, "caption": f"short-{sid}.mp4"},
+                files={"document": (video.name, raw, "video/mp4")})
+    else:
+        r = api(token, "sendVideo",
+                {"chat_id": chat_id, "caption": f"🎬 short-{sid}"},
+                files={"video": (video.name, raw, "video/mp4")})
+    mid = (r.get("result") or {}).get("message_id")
+    if mid:
+        p["msg_ids"].append(mid)
+    time.sleep(0.4)
+    imid = send_info(token, chat_id, sid)
+    if imid:
+        p["msg_ids"].append(imid)
+    time.sleep(0.3)
+
+
+# ------------------------------------------------------------------ clear / switch
+def delete_messages(token: str, chat_id: str, ids) -> int:
+    n = 0
+    for mid in ids:
+        try:
+            api(token, "deleteMessage", {"chat_id": chat_id, "message_id": mid})
+            n += 1
+        except Exception:
+            pass  # already gone / too old / not ours — fine
+        time.sleep(0.03)
+    return n
+
+
+def clear_chat(token: str, chat_id: str, st: dict, sweep: int = 200) -> None:
+    """Delete the bot's messages from the chat. Tracked ids first, then a
+    downward sweep of recent message ids to catch untracked older sends.
+    (A bot can delete only its own messages in a private chat; the user's own
+    typed messages remain — Telegram does not allow the bot to remove those.)"""
+    tracked = []
+    for p in st["podcasts"].values():
+        tracked += p.get("msg_ids", [])
+    if tracked:
+        print(f"deleting {len(tracked)} tracked messages ...")
+        delete_messages(token, chat_id, sorted(set(tracked), reverse=True))
+    # sweep: learn current max id via a probe, delete downward
+    r = api(token, "sendMessage", {"chat_id": chat_id, "text": "🧹"})
+    top = (r.get("result") or {}).get("message_id")
+    if top:
+        print(f"sweeping ids {top}..{max(top - sweep, 1)} ...")
+        delete_messages(token, chat_id, range(top, max(top - sweep, 0), -1))
+    for p in st["podcasts"].values():
+        p["msg_ids"] = []
+    save_state(st)
+    print("chat cleared (bot messages).")
+
+
+def show_podcast(token: str, chat_id: str, key: str, sids: list[str], st: dict,
+                 title: str | None = None) -> None:
+    """Make `key` the active workspace and (re)send its shorts."""
+    active = st.get("active")
+    if active and active in st["podcasts"] and active != key:
+        delete_messages(token, chat_id, sorted(set(st["podcasts"][active]["msg_ids"]), reverse=True))
+        st["podcasts"][active]["msg_ids"] = []
+    p = ensure_podcast(st, key, title or (DEFAULT_TITLE if key == DEFAULT_KEY else key))
+    if sids:
+        p["shorts"] = sids
+    p["msg_ids"] = []
+    st["active"] = key
+    hr = api(token, "sendMessage",
+             {"chat_id": chat_id, "text": f"📁 {p['title']}"})
+    hmid = (hr.get("result") or {}).get("message_id")
+    if hmid:
+        p["msg_ids"].append(hmid)
+    for sid in p["shorts"]:
+        send_short_clean(token, chat_id, sid, st, key)
+    save_state(st)
+    print(f"shown workspace '{key}' with shorts {p['shorts']}")
+
+
+def switch_podcast(token: str, chat_id: str, key: str, st: dict) -> None:
+    if key not in st["podcasts"]:
+        api(token, "sendMessage", {"chat_id": chat_id, "text": f"Нет подкаста '{key}'."})
+        return
+    show_podcast(token, chat_id, key, st["podcasts"][key].get("shorts", []), st)
+
+
+# ------------------------------------------------------------------ legacy full bundle
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+
+
+def send_pack(token: str, chat_id: str, sid: str) -> None:
+    """Legacy 5-message bundle (behind --full). Default path is the clean one."""
+    import subprocess
+    d = PROJECT / "delivery" / f"short-{sid}"
+    if not d.exists():
+        subprocess.run([sys.executable, str(PROJECT / "scripts" / "pack_delivery.py"), sid],
+                       check=True, cwd=PROJECT)
+    for name, cap, mime, key in [
+        ("01-video.mp4", f"🎬 short-{sid}", "video/mp4", "video"),
+        ("02-cover.jpg", f"🖼 short-{sid}", "image/jpeg", "photo"),
+    ]:
+        f = d / name
+        if f.exists():
+            method = "sendVideo" if key == "video" else "sendPhoto"
+            api(token, method, {"chat_id": chat_id, "caption": cap},
+                files={key: (f.name, f.read_bytes(), mime)})
+            time.sleep(0.3)
+    print(f"DONE full bundle short-{sid}")
+
+
+# ------------------------------------------------------------------ commands
 def cmd_whoami(token: str) -> None:
     r = api(token, "getUpdates", {"limit": 20})
-    if not r.get("ok"):
-        print(r)
-        return
     seen = set()
     for u in r.get("result", []):
         chat = (u.get("message") or u.get("edited_message") or {}).get("chat") or {}
@@ -100,168 +314,75 @@ def cmd_whoami(token: str) -> None:
         if cid is None or cid in seen:
             continue
         seen.add(cid)
-        print(f"chat_id={cid}  type={chat.get('type')}  title/name={chat.get('title') or chat.get('username') or chat.get('first_name')}")
+        print(f"chat_id={cid}  type={chat.get('type')}  "
+              f"name={chat.get('title') or chat.get('username') or chat.get('first_name')}")
     if not seen:
-        print("No updates. Open the bot in Telegram and send /start, then run whoami again.")
+        print("No updates. Send /start to the bot, then run whoami again.")
 
 
-def _read(path: Path) -> str:
-    return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+def _keyboard(st: dict) -> dict:
+    rows = [[{"text": ("▶ " if k == st.get("active") else "") + p.get("title", k),
+              "callback_data": f"sw:{k}"}]
+            for k, p in st["podcasts"].items()]
+    rows.append([{"text": "🧹 Tozalash", "callback_data": "clear"}])
+    return {"inline_keyboard": rows}
 
 
-def send_copyblock(token: str, chat_id: str, title: str, body: str) -> None:
-    """Send `body` as a Telegram code block — one tap copies the whole thing.
-
-    Telegram renders ``` fenced blocks with a copy button. Owner 2026-07-17:
-    the Instagram description must be one-tap-copyable. Falls back to plain
-    text if MarkdownV2 is rejected, so delivery never breaks.
-    """
-    def esc_cap(s: str) -> str:  # MarkdownV2 escaping for the caption line
-        for ch in r"_*[]()~`>#+-=|{}.!":
-            s = s.replace(ch, "\\" + ch)
-        return s
-
-    safe_body = body.replace("\\", "\\\\").replace("`", "\\`")
-    text = f"*{esc_cap(title)}*\n```\n{safe_body}\n```"
-    try:
-        api(token, "sendMessage",
-            {"chat_id": chat_id, "text": text, "parse_mode": "MarkdownV2"})
-    except Exception as e:
-        print(f"copyblock MarkdownV2 failed ({e}); plain fallback")
-        api(token, "sendMessage", {"chat_id": chat_id, "text": f"{title}\n\n{body}"})
-
-
-def send_pack(token: str, chat_id: str, sid: str) -> None:
-    """Send a clean, low-noise pack that is ALSO a full cloud backup.
-
-    Owner rule 2026-07-17: fewer messages, no spam, and EVERYTHING lands in
-    Telegram (zip = complete backup) so the PC copy can be cleaned safely.
-
-    Layout (5 msgs, down from 8):
-      1) video  (plays inline; caption = short id)
-      2) cover  (photo)
-      3) POST   (own message — one-tap copy into Instagram)
-      4) INFO   (music + how-to + links combined, structured)
-      5) zip    (full delivery archive — cloud backup)
-    """
-    d = PROJECT / "delivery" / f"short-{sid}"
-    if not d.exists():
-        import subprocess
-
-        subprocess.run(
-            [sys.executable, str(PROJECT / "scripts" / "pack_delivery.py"), sid],
-            check=True, cwd=PROJECT,
-        )
-    video = d / "01-video.mp4"
-    cover = d / "02-cover.jpg"
-    post = d / "03-POST.txt"
-    music = d / "04-MUSIC.txt"
-    howto = d / "05-HOW-TO.txt"
-    links = d / "06-LINKS.txt"
-    zpath = PROJECT / "delivery" / f"short-{sid}.zip"
-
-    sent = 0
-
-    # 1) video (plays inline). Fold the intro into the caption -> no extra msg.
-    if video.exists():
-        size_mb = video.stat().st_size / 1e6
-        print(f"sendVideo {size_mb:.1f} MB ...")
-        raw = video.read_bytes()
-        if size_mb > 49:
-            print("WARN: >49MB — cloud Bot API may reject; sending as document")
-            api(token, "sendDocument",
-                {"chat_id": chat_id, "caption": f"short-{sid}.mp4"},
-                files={"document": (video.name, raw, "video/mp4")})
-        else:
-            api(token, "sendVideo",
-                {"chat_id": chat_id, "caption": f"🎬 short-{sid} · O·TIZIM Reels"},
-                files={"video": (video.name, raw, "video/mp4")})
-        sent += 1
-        time.sleep(0.4)
-
-    # 2) cover
-    if cover.exists():
-        api(token, "sendPhoto",
-            {"chat_id": chat_id, "caption": f"🖼 обложка short-{sid}"},
-            files={"photo": (cover.name, cover.read_bytes(), "image/jpeg")})
-        sent += 1
-        time.sleep(0.3)
-
-    # 3) POST — one-tap copy block (Telegram ``` -> copy button) into IG
-    post_txt = _read(post)
-    if post_txt:
-        send_copyblock(token, chat_id, "Instagram tavsifi · 1 tap = nusxa", post_txt)
-        sent += 1
-        time.sleep(0.25)
-
-    # 4) INFO — music + how-to + links combined into ONE structured message
-    parts = []
-    if _read(music):
-        parts.append("🎵 МУЗЫКА\n" + _read(music))
-    if _read(howto):
-        parts.append("📲 КАК ЗАЛИТЬ\n" + _read(howto))
-    if _read(links):
-        parts.append("🔗 ССЫЛКИ\n" + _read(links))
-    if parts:
-        info = "\n\n———\n\n".join(parts)
-        if len(info) > 4000:
-            info = info[:3990] + "\n…"
-        api(token, "sendMessage", {"chat_id": chat_id, "text": info})
-        sent += 1
-        time.sleep(0.25)
-
-    # 5) zip — full backup so nothing lives only on the PC
-    if zpath.exists() and zpath.stat().st_size < 49_000_000:
-        print("sendDocument zip ...")
-        api(token, "sendDocument",
-            {"chat_id": chat_id,
-             "caption": f"📦 short-{sid}.zip · полный пакет (бэкап в облаке)"},
-            files={"document": (zpath.name, zpath.read_bytes(), "application/zip")})
-        sent += 1
-    elif zpath.exists():
-        print("WARN: zip >49MB, cloud Bot API can't send it (use local Bot API later)")
-
-    print(f"DONE send pack {sid} — {sent} messages. Всё в Telegram, "
-          f"локальную копию delivery/short-{sid} можно чистить.")
-
-
-def cmd_listen(token: str, chat_id: str | None) -> None:
-    """Simple long-poll: /pack 01  -> send pack."""
+def cmd_listen(token: str, auth_chat: str | None) -> None:
+    """Interactive: only the authorized owner chat is served; others ignored."""
+    if not auth_chat:
+        sys.exit("Set TELEGRAM_CHAT_ID in .env before listen (security).")
     offset = 0
-    print("Listening… commands: /pack 01   /start   (Ctrl+C stop)")
+    print("Listening (owner-only)… Ctrl+C to stop")
     while True:
-        r = api(token, "getUpdates", {"timeout": 50, "offset": offset})
+        try:
+            r = api(token, "getUpdates", {"timeout": 50, "offset": offset})
+        except Exception as e:
+            print(f"poll error: {e}")
+            time.sleep(2)
+            continue
         for u in r.get("result", []):
             offset = max(offset, u["update_id"] + 1)
+            cb = u.get("callback_query")
+            if cb:
+                cid = ((cb.get("message") or {}).get("chat") or {}).get("id")
+                if not authorized(cid, auth_chat):
+                    api(token, "answerCallbackQuery", {"callback_query_id": cb["id"]})
+                    continue
+                data = cb.get("data", "")
+                st = load_state()
+                if data.startswith("sw:"):
+                    switch_podcast(token, str(cid), data[3:], st)
+                elif data == "clear":
+                    clear_chat(token, str(cid), st)
+                api(token, "answerCallbackQuery", {"callback_query_id": cb["id"]})
+                continue
             msg = u.get("message") or {}
-            text = (msg.get("text") or "").strip()
             chat = msg.get("chat") or {}
-            cid = str(chat.get("id", ""))
+            cid = chat.get("id")
+            text = (msg.get("text") or "").strip()
+            if not authorized(cid, auth_chat):
+                # Security: never act for anyone but the owner. Stay silent.
+                continue
             if not text:
                 continue
-            print(f"<{cid}> {text}")
-            if text.startswith("/start"):
-                api(
-                    token,
-                    "sendMessage",
-                    {
-                        "chat_id": cid,
-                        "text": "O·TIZIM delivery bot.\nКоманды:\n/pack 01 — отправить пакет short-01\n(видео откроется для просмотра)",
-                    },
-                )
-            elif text.startswith("/pack"):
+            print(f"<owner> {text}")
+            st = load_state()
+            if text.startswith("/start") or text.startswith("/menu"):
+                api(token, "sendMessage",
+                    {"chat_id": cid,
+                     "text": "O·TIZIM bot. Подкасты:",
+                     "reply_markup": json.dumps(_keyboard(st))})
+            elif text.startswith("/clear"):
+                clear_chat(token, str(cid), st)
+            elif text.startswith("/switch"):
                 parts = text.split()
-                sid = parts[1] if len(parts) > 1 else "01"
-                if chat_id and cid != str(chat_id):
-                    api(token, "sendMessage", {"chat_id": cid, "text": "Unauthorized chat."})
-                    continue
-                try:
-                    send_pack(token, cid, sid.zfill(2))
-                except Exception as e:
-                    api(token, "sendMessage", {"chat_id": cid, "text": f"Error: {e}"})
+                if len(parts) > 1:
+                    switch_podcast(token, str(cid), parts[1], st)
         time.sleep(0.2)
 
 
+# ------------------------------------------------------------------ main
 def main() -> None:
     env = load_env()
     token = env.get("TELEGRAM_BOT_TOKEN") or env.get("TG_BOT_TOKEN")
@@ -274,15 +395,36 @@ def main() -> None:
         sys.exit("Set TELEGRAM_BOT_TOKEN in .env (from @BotFather)")
     if cmd == "whoami":
         cmd_whoami(token)
-    elif cmd == "send":
-        sid = sys.argv[2] if len(sys.argv) > 2 else "01"
-        if not chat_id:
-            sys.exit("Set TELEGRAM_CHAT_ID in .env (run: whoami after /start)")
-        send_pack(token, chat_id, sid.zfill(2))
-    elif cmd == "listen":
+        return
+    if cmd == "listen":
         cmd_listen(token, chat_id)
+        return
+    if not chat_id:
+        sys.exit("Set TELEGRAM_CHAT_ID in .env (run: whoami after /start)")
+    st = load_state()
+    if cmd == "clear":
+        clear_chat(token, chat_id, st)
+    elif cmd == "send":
+        sid = sys.argv[2].zfill(2) if len(sys.argv) > 2 else "01"
+        if "--full" in sys.argv:
+            send_pack(token, chat_id, sid)
+        else:
+            key = st.get("active") or DEFAULT_KEY
+            ensure_podcast(st, key, DEFAULT_TITLE if key == DEFAULT_KEY else None)
+            st["active"] = key
+            send_short_clean(token, chat_id, sid, st, key)
+            save_state(st)
+            print(f"DONE send short-{sid} (workspace '{key}').")
+    elif cmd == "show":
+        # show KEY sid1 sid2 ...   (rebuild a workspace cleanly)
+        key = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_KEY
+        sids = [a.zfill(2) for a in sys.argv[3:] if a.isdigit() or len(a) == 2]
+        show_podcast(token, chat_id, key, sids, st)
+    elif cmd == "switch":
+        key = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_KEY
+        switch_podcast(token, chat_id, key, st)
     else:
-        sys.exit("commands: whoami | send NN | listen")
+        sys.exit("commands: whoami | clear | send NN [--full] | show KEY NN.. | switch KEY | listen")
 
 
 if __name__ == "__main__":

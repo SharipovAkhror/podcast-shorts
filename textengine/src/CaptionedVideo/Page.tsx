@@ -23,11 +23,16 @@ const READABLE_SHADOW =
   "0 4px 12px rgba(0,0,0,0.75), " +
   "0 0 20px rgba(0,0,0,0.5)";
 
-// IG safe: bottom 350, right 144, left 56, top 220
-const PAD_L = 64;
-const PAD_R = 160;
+// IG safe: bottom 350, right 144 (button column), left 56, top 220.
+// Symmetric horizontal padding = the button-column width so the caption block's
+// visual centre sits at TRUE frame centre (x=540), not shifted left. With
+// asymmetric padding (was 64/160) the centre landed at x=492 -> captions read
+// off-centre (owner note 2026-07-17, seen on "UNI ORQA"). Right edge now lands
+// at 1080-144=936 = the button-column boundary: centred AND safe at once.
+const PAD_L = 144;
+const PAD_R = 144;
 const PAD_B = 320;
-const MAX_TEXT_W = 1080 - PAD_L - PAD_R; // ~856
+const MAX_TEXT_W = 1080 - PAD_L - PAD_R; // 792
 
 // D-STACK (owner pick 2026-07-17): speech = quiet lead line (Montserrat) +
 // big Anton punch on the payload word. Lines ending in a function word stay

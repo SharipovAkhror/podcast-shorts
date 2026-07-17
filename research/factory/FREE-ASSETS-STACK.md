@@ -16,7 +16,8 @@
 | Тип | Источник (стабильный) | Метод | Лицензия | Библиотека |
 |---|---|---|---|---|
 | **B-roll видео** | **Mixkit** | `scripts/fetch_broll.py search/thumbs/get` (curl+UA, `/free-stock-video/<query-через-дефис>/`, 720p) | Mixkit Free | `assets/broll-library.json` |
-| **Музыка** | **Mixkit** (+ вручную: YT Audio Library, Pixabay Music, Uppbeat) | mp3 из библиотеки; новую — ухо владельца (агент не слышит) | Mixkit Free | `assets/music-library.json` |
+| **Анимации (вектор)** | **LottieFiles** → `@remotion/lottie` | JSON в `textengine/public/lottie/`, staticFile; см. `ASSET-DATAPACK-2026.md` §0 | Lottie Free (бейдж) | `assets/lottie-library.json` |
+| **Музыка** | **Mixkit** (+ вручную: YT Audio Library, Pixabay Music, Uppbeat) | mp3 из библиотеки; новую — разовый ухо-чек владельца батчем (агент не слышит) | Mixkit Free | `assets/music-library.json` |
 | **Иконки** | **Iconify API** + Fluent 3D | `api.iconify.design/<set>/<name>.svg?color=%23E8C84A&height=512`; Fluent: `raw.githubusercontent.com/microsoft/fluentui-emoji` | CC0/MIT | `assets/icons-library.json` |
 | **Шрифты** | **ЗАФИКСИРОВАНЫ (бренд)** | уже в `assets/fonts/` — НЕ подбирать новые per-подкаст | OFL/Google | — |
 | **Фото (редко)** | Openverse | `fetch_broll.py photos` | CC commercial | — |
@@ -33,8 +34,11 @@
    ответил → взять ближайший по смыслу из библиотеки, отметить в заметке, продолжить.
 2. **Шрифты и палитра — не трогать** (бренд: Bebas/Anton/Montserrat/Caveat, soft gold
    #E8C84A). «Новый шрифт под подкаст» = нарушение бренда.
-3. **Музыка по умолчанию** — `beds/drama-156.mp3` (спокойный, одобрен). Другую — только
-   из размеченной по слуху полки (когда владелец разметит), не наугад.
+3. **Музыка — СВОЙ трек на каждый ролик** (закон 2026-07-17 v3: не повторять бед между
+   роликами — заметно как «сыро»). Выбор из размеченной по слуху полки по метке
+   `drive`/`mood`; тон «чуть драйва на спокойной базе» (не крик). Нет метки → DEFAULT
+   `beds/drama-156.mp3` + пометить «нужен ухо-чек». Разметка полки — разовый батч-чек
+   владельца, НЕ per-video. Наугад ре-рендерами — запрещено (blind-spot).
 4. **Растить библиотеку:** каждая удачная докачка остаётся с тегами → в след. раз уже
    library-first. Со временем внешние источники почти не нужны.
 
