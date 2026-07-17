@@ -16,6 +16,16 @@
 - `music-library.json` — drama-156 = DEFAULT_OTIZIM; 127 = short-01 locked
 - Артефакт: `research/factory/BASE-AUDIT-2026-07-17.md`
 
+**Главная цель (владелец 2026-07-17): рутинную сборку — на ДЕШЁВЫХ моделях,
+качественно и под бренд.** Opus СЕЙЧАС оттачивает этот навык. Бюджет 0 (только
+бесплатное) → своя тегированная библиотека + Mixkit. Сделано:
+- `research/factory/CHEAP-MODEL-RUNBOOK.md` — устав слабой модели (library-first,
+  правила вместо вкуса, честность из vtt, guard'ы, глаза).
+- `research/factory/FREE-ASSETS-STACK.md` — стабильные бесплатные источники.
+- `vtt_words.py turns` — детектор «кто говорит» (для мульти-формата).
+Дальше на Opus (без рендера): растить/чистить полку b-roll+music, усилить guard'ы,
+план фикса short-02.
+
 ## Ролики
 
 | Имя | Статус |
@@ -38,6 +48,8 @@ D-Stack · G0 styles · drama-156 default · relaxation-127 на 01 ·
 | | |
 |---|---|
 | Base audit | `research/factory/BASE-AUDIT-2026-07-17.md` |
+| Cheap-model runbook | `research/factory/CHEAP-MODEL-RUNBOOK.md` |
+| Free assets stack | `research/factory/FREE-ASSETS-STACK.md` |
 | Multi-format | `research/factory/MULTI-FORMAT-PLAN.md` |
 | Session v2 | `research/factory/SESSION-2026-07-17-v2.md` |
 | Models | `MODELS.md` |
