@@ -1,0 +1,200 @@
+[
+  {
+    "dur": 0.2,
+    "file": "assets/sfx/ui/click-1124.mp3",
+    "bytes": 3285,
+    "folder": "ui"
+  },
+  {
+    "dur": 0.22,
+    "file": "assets/sfx/ui/click-1125.mp3",
+    "bytes": 3441,
+    "folder": "ui"
+  },
+  {
+    "dur": 0.24,
+    "file": "assets/sfx/ui/click-1120.mp3",
+    "bytes": 5008,
+    "folder": "ui"
+  },
+  {
+    "dur": 0.29,
+    "file": "assets/sfx/ui/click-1117.mp3",
+    "bytes": 7200,
+    "folder": "ui"
+  },
+  {
+    "dur": 0.33,
+    "file": "assets/sfx/ui/click-1119.mp3",
+    "bytes": 8244,
+    "folder": "ui"
+  },
+  {
+    "dur": 0.35,
+    "file": "assets/sfx/ui/click-1133.mp3",
+    "bytes": 14406,
+    "folder": "ui"
+  },
+  {
+    "dur": 0.45,
+    "file": "assets/sfx/foley/paper-1104.mp3",
+    "bytes": 18060,
+    "folder": "foley"
+  },
+  {
+    "dur": 0.46,
+    "file": "assets/sfx/ui/click-1137.mp3",
+    "bytes": 6572,
+    "folder": "ui"
+  },
+  {
+    "dur": 0.48,
+    "file": "assets/sfx/trans/whoosh-1485.mp3",
+    "bytes": 17955,
+    "folder": "trans"
+  },
+  {
+    "dur": 0.83,
+    "file": "assets/sfx/foley/paper-1105.mp3",
+    "bytes": 30379,
+    "folder": "foley"
+  },
+  {
+    "dur": 1.09,
+    "file": "assets/sfx/foley/paper-1530.mp3",
+    "bytes": 37161,
+    "folder": "foley"
+  },
+  {
+    "dur": 1.1,
+    "file": "assets/sfx/click.mp3",
+    "bytes": 35602,
+    "folder": "sfx"
+  },
+  {
+    "dur": 1.1,
+    "file": "assets/sfx/trans/whoosh-1491.mp3",
+    "bytes": 36954,
+    "folder": "trans"
+  },
+  {
+    "dur": 1.1,
+    "file": "assets/sfx/ui/click-1109.mp3",
+    "bytes": 35602,
+    "folder": "ui"
+  },
+  {
+    "dur": 1.11,
+    "file": "assets/sfx/ui/click-1110.mp3",
+    "bytes": 35915,
+    "folder": "ui"
+  },
+  {
+    "dur": 1.11,
+    "file": "assets/sfx/ui/click-1114.mp3",
+    "bytes": 36282,
+    "folder": "ui"
+  },
+  {
+    "dur": 1.23,
+    "file": "assets/sfx/ui/click-1111.mp3",
+    "bytes": 39100,
+    "folder": "ui"
+  },
+  {
+    "dur": 1.33,
+    "file": "assets/sfx/trans/whoosh-1492.mp3",
+    "bytes": 44574,
+    "folder": "trans"
+  },
+  {
+    "dur": 1.38,
+    "file": "assets/sfx/ui/click-1113.mp3",
+    "bytes": 42442,
+    "folder": "ui"
+  },
+  {
+    "dur": 1.69,
+    "file": "assets/sfx/foley/paper-1107.mp3",
+    "bytes": 54909,
+    "folder": "foley"
+  },
+  {
+    "dur": 1.76,
+    "file": "assets/sfx/trans/whoosh-1490.mp3",
+    "bytes": 57624,
+    "folder": "trans"
+  },
+  {
+    "dur": 2.15,
+    "file": "assets/sfx/foley/paper-1108.mp3",
+    "bytes": 68483,
+    "folder": "foley"
+  },
+  {
+    "dur": 2.32,
+    "file": "assets/sfx/trans/whoosh-1489.mp3",
+    "bytes": 71724,
+    "folder": "trans"
+  },
+  {
+    "dur": 2.32,
+    "file": "assets/sfx/whoosh.mp3",
+    "bytes": 71724,
+    "folder": "sfx"
+  },
+  {
+    "dur": 2.49,
+    "file": "assets/sfx/trans/whoosh-1493.mp3",
+    "bytes": 79754,
+    "folder": "trans"
+  },
+  {
+    "dur": 2.61,
+    "file": "assets/sfx/foley/paper-1101.mp3",
+    "bytes": 83309,
+    "folder": "foley"
+  },
+  {
+    "dur": 5.6,
+    "file": "assets/sfx/foley/paper-1103.mp3",
+    "bytes": 200540,
+    "folder": "foley"
+  },
+  {
+    "dur": 6.34,
+    "file": "assets/sfx/foley/paper-1100.mp3",
+    "bytes": 214011,
+    "folder": "foley"
+  },
+  {
+    "dur": 6.75,
+    "file": "assets/sfx/trans/whoosh-1486.mp3",
+    "bytes": 201481,
+    "folder": "trans"
+  },
+  {
+    "dur": 8.67,
+    "file": "assets/sfx/foley/paper-1099.mp3",
+    "bytes": 282480,
+    "folder": "foley"
+  },
+  {
+    "dur": 9.28,
+    "file": "assets/sfx/foley/paper-1102.mp3",
+    "bytes": 306286,
+    "folder": "foley"
+  },
+  {
+    "dur": 9.41,
+    "file": "assets/sfx/foley/paper-1097.mp3",
+    "bytes": 310358,
+    "folder": "foley"
+  },
+  {
+    "dur": 26.31,
+    "file": "assets/sfx/typing.mp3",
+    "bytes": 908333,
+    "folder": "sfx"
+  }
+]

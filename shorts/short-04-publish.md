@@ -1,30 +1,62 @@
-# short-04 («самая большая ложь про ERP») — карточка публикации
+# short-04 — карточка публикации
 
-- **Хук-описание (1-я строка):**
-  `"Hech qanday muammongiz bo'lmaydi" — ERP haqidagi ENG KATTA YOLG'ON.`
-- **Продолжение описания (после пустой строки):**
-  `50 ta muammoyingiz bormidi? ERP kiritish paytida ular 100 taga chiqadi — bu normal. Sizga "hammasi oson bo'ladi" degan odam yolg'on gapiryapti. Biz — O·TIZIM — 4 yil, 70+ loyiha. Boshlashdan oldin aniq smeta va audit qilamiz, oxirigacha olib boramiz. Savol bo'lsa — Direct'ga yozing.`
-- **Хэштеги:** `#erp #odoo #biznes #avtomatlashtirish #ishlabchiqarish #uzbiznes #tadbirkor #oTizim`
-  (5 узких по теме + 3 широких; НЕ ставить #reels #viral — мусорные)
-- **Обложка:** кадр на **~28с** (Элдор в лицо + «BU ENG KATTA YOLG'ON») — честный
-  взгляд героя. Альтернатива: 37.9с (плата «100» над уставшим человеком).
-- **Трендовый звук:** выбрать в IG из вкладки «В тренде» спокойный
-  минорный/напряжённый бит (НЕ фонк-крик); громкость **1–5**, «Камера» = 100.
-  В файле уже есть лицензионный tension-инструментал на −15 dB — он останется двигателем ритма.
-- **Время поста:** Вт–Чт 12:00–14:00 или 20:00–22:00 по Ташкенту
-  (владельцы бизнеса листают в обед и после работы).
-- **Safe-zone:** проверено — субтитры на 350px от низа, платы в центре ✅
-- **Длительность:** 43.2с — полная арка «обещание → ложь → цифры».
+**Файл:** `shorts/short-04.mp4` (~44.4 с, D-Stack субтитры + честная арка + YouTube-концовка)
+**Обложка:** `shorts/short-04-cover.jpg` (дизайн-карточка sample-B: ENG KATTA / YOLG'ON)
 
-## Что в ролике (для контекста, v3)
-Открывается на лице Элдора (резкая карточка, размытый фон) → продавцы приходят,
-показывают ERP-дашборд, обещают «с телефона всё под контролем» → улыбка поддержки,
-рукопожатие («никаких проблем не будет») → Элдор в лицо: **«BU ENG KATTA YOLG'ON»** →
-гора бумаг + плата **50** → ночной стресс + плата **100** → отчаяние + плата **2**.
-Голос Элдора = саундтрек, 11 планов, лицо 19%, все ключи золотом #E8C84A.
+---
 
-## ⚠️ Перед публикацией
-Субтитры теперь берутся из **родных субтитров подкаста** (podcast.uz.vtt) — с
-правильным написанием и точным пословным таймингом. Но это авто-субтитры YouTube,
-пара слов может быть распознана неточно (напр. «Eli» ≈ «Endi», «yog'on» ≈ «yolg'on»).
-**Глянь текст глазами** — если что, поправь строки в podcast.uz.vtt или скажи мне.
+## Описание (вставить в IG)
+
+**1-я строка (хук):**
+```
+ERP haqida eng katta yolg'on: «hammasi oson bo'ladi».
+```
+
+**Дальше:**
+```
+ERP sotuvchilar: «tez bo'ladi, telefondan nazorat qilasiz, hech qanday muammo bo'lmaydi» deydi.
+Aslida — bu eng katta yolg'on.
+
+Haqiqatda: oldingi 50 ta muammo 100 ga chiqadi, jamoa qarshilik qiladi,
+6 oy–1 yil mehnat va rahbardan qat'iyat talab qilinadi.
+
+Shuning uchun kerak — rostini aytadigan, aniq smeta beradigan va
+oxirigacha olib boradigan sherik.
+
+O·TIZIM — avtomatlashtirish va ERP. Savol bo'lsa — Direct.
+```
+
+**Хэштеги:**
+```
+#erp #avtomatlashtirish #biznes #tadbirkor #uzbiznes #odoo #oTizim #raqamlashtirish
+```
+
+---
+
+## Музыка
+
+| | |
+|---|---|
+| В файле | **Да** — Mixkit free `drama-156` (без авторских, Mixkit Free License) |
+| Громкость bed | ~0.15 + duck под VO |
+| Если в IG хочешь тренд | Выключи звук оригинала → трендовый calm bed, громкость 1–5, «Камера» 100 |
+| Имя для ручной замены (опц.) | не нужно (free bed уже в mp4) |
+
+**Закон:** free bed → оставляем. Не free → вырезаем bed + пишем IG-название трека сюда.
+
+---
+
+## Обложка
+Дизайн-карточка (не кадр): `ENG KATTA / YOLG'ON` (золото) + «hammasi **oson** bo'ladi» +
+рукописное «...rostmi?». Собирается `scripts/factory_covers.py 04 --final=A`
+(copy в `shorts/configs/04.json` → блок `cover`).
+
+---
+
+## Время поста
+Вт–Чт 12:00–14:00 или 20:00–22:00 (Ташкент).
+
+---
+
+## Safe-zone
+Низ ≥350 · право ≥144 · проверено кадрами (платы/панч/финал).

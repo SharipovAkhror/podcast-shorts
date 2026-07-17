@@ -1,9 +1,9 @@
 # Podcast Shorts — ReelArchitect
 
-> 🤖 **Агентам (Claude/Gemini/GPT/любой): порядок чтения ДО первого действия:**
-> **1) [AGENTS.md](AGENTS.md) — системный промпт · 2) [METHODOLOGY.md](METHODOLOGY.md) —
-> закон производства · 3) [STATUS.md](STATUS.md) — где мы и что дальше.**
-> В AGENTS.md внизу — раздел «ПЕРЕДАЧА АГЕНТУ»: что сделано, что не закончено, как продолжить.
+> 🤖 **Агентам: порядок чтения ДО первого действия:**
+> **0) [HANDOFF-NEXT-CHAT.md](HANDOFF-NEXT-CHAT.md) — если есть (актуальная передача)**
+> **1) [AGENTS.md](AGENTS.md) · 2) [METHODOLOGY.md](METHODOLOGY.md) · 3) [STATUS.md](STATUS.md)**
+> short-01 v3 отклонён — детали и очередь задач в HANDOFF.
 
 Превращаем узбекский подкаст (~45 мин) в Instagram Reels / YouTube Shorts
 премиум-качества (монтаж-первый формат: голос = саундтрек, «тише и дороже»).

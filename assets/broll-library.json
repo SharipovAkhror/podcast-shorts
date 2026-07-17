@@ -98,5 +98,147 @@
     ],
     "duration": 12.0,
     "query": "computer code"
+  },
+  {
+    "file": "assets/broll/callcenter/people-working-in-a-call-center-22987.mp4",
+    "source": "https://mixkit.co/free-stock-video/people-working-in-a-call-center-22987/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "callcenter",
+      "multi-person"
+    ],
+    "duration": 18.56,
+    "query": "factory-pull multi",
+    "mixkit_id": "22987",
+    "review_sheet": "assets/broll/candidates/review-22987.jpg",
+    "bytes": 5666488
+  },
+  {
+    "file": "assets/broll/callcenter/group-of-people-working-on-a-call-center-23064.mp4",
+    "source": "https://mixkit.co/free-stock-video/group-of-people-working-on-a-call-center-23064/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "callcenter",
+      "multi-person"
+    ],
+    "duration": 15.76,
+    "query": "factory-pull multi",
+    "mixkit_id": "23064",
+    "review_sheet": "assets/broll/candidates/review-23064.jpg",
+    "bytes": 4892634
+  },
+  {
+    "file": "assets/broll/callcenter/man-and-woman-working-in-a-call-center-4658.mp4",
+    "source": "https://mixkit.co/free-stock-video/man-and-woman-working-in-a-call-center-4658/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "callcenter",
+      "multi-person"
+    ],
+    "duration": 16.16,
+    "query": "factory-pull multi",
+    "mixkit_id": "4658",
+    "review_sheet": "assets/broll/candidates/review-4658.jpg",
+    "bytes": 4982634
+  },
+  {
+    "file": "assets/broll/callcenter/a-pair-of-employees-working-in-a-call-center-4603.mp4",
+    "source": "https://mixkit.co/free-stock-video/a-pair-of-employees-working-in-a-call-center-4603/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "callcenter",
+      "multi-person"
+    ],
+    "duration": 13.16,
+    "query": "factory-pull multi",
+    "mixkit_id": "4603",
+    "review_sheet": "assets/broll/candidates/review-4603.jpg",
+    "bytes": 3963144
+  },
+  {
+    "file": "assets/broll/callcenter/woman-and-man-working-at-a-call-center-4610.mp4",
+    "source": "https://mixkit.co/free-stock-video/woman-and-man-working-at-a-call-center-4610/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "callcenter",
+      "multi-person"
+    ],
+    "duration": 14.64,
+    "query": "factory-pull multi",
+    "mixkit_id": "4610",
+    "review_sheet": "assets/broll/candidates/review-4610.jpg",
+    "bytes": 4366634
+  },
+  {
+    "file": "assets/broll/office/work-team-analyzing-graphs-in-office-34690.mp4",
+    "source": "https://mixkit.co/free-stock-video/work-team-analyzing-graphs-in-office-34690/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "office",
+      "multi-person"
+    ],
+    "duration": 11.92,
+    "query": "factory-pull multi",
+    "mixkit_id": "34690",
+    "review_sheet": "assets/broll/candidates/review-34690.jpg",
+    "bytes": 3557289
+  },
+  {
+    "file": "assets/broll/office/work-team-working-hard-in-the-office-33429.mp4",
+    "source": "https://mixkit.co/free-stock-video/work-team-working-hard-in-the-office-33429/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "office",
+      "multi-person"
+    ],
+    "duration": 16.04,
+    "query": "factory-pull multi",
+    "mixkit_id": "33429",
+    "review_sheet": "assets/broll/candidates/review-33429.jpg",
+    "bytes": 4894559
+  },
+  {
+    "file": "assets/broll/office/work-team-planning-a-project-in-the-office-13231.mp4",
+    "source": "https://mixkit.co/free-stock-video/work-team-planning-a-project-in-the-office-13231/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "office",
+      "multi-person"
+    ],
+    "duration": 15.4,
+    "query": "factory-pull multi",
+    "mixkit_id": "13231",
+    "review_sheet": "assets/broll/candidates/review-13231.jpg",
+    "bytes": 4777417
+  },
+  {
+    "file": "assets/broll/kitchen/knife-chopping-garlic-43055.mp4",
+    "source": "https://mixkit.co/free-stock-video/knife-chopping-garlic-43055/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "kitchen"
+    ],
+    "duration": 13.39,
+    "query": "AI-experts knife metaphor"
+  },
+  {
+    "file": "assets/broll/kitchen/professional-chef-cooking-39535.mp4",
+    "source": "https://mixkit.co/free-stock-video/professional-chef-cooking-39535/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "kitchen"
+    ],
+    "duration": 14.12,
+    "query": "AI-experts cook metaphor"
+  },
+  {
+    "file": "assets/broll/kitchen/pro-chefs-brigade-15875.mp4",
+    "source": "https://mixkit.co/free-stock-video/pro-chefs-brigade-15875/",
+    "license": "Mixkit Free Video License",
+    "tags": [
+      "kitchen"
+    ],
+    "duration": 5.14,
+    "query": "AI-experts real specialists"
   }
 ]

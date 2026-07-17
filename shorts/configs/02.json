@@ -1,0 +1,42 @@
+{
+  "_comment": "short-02 AI-experts (knife/cook metaphor), D-Stack. Arc: hook Q (who's a real specialist vs GPT-user) -> trend 'everyone's an AI expert now' -> METAPHOR knife!=chef -> close 'can't tell real from fake'. Words verbatim from podcast.uz.vtt. Kitchen b-roll fetched 2026-07-17.",
+  "source": "podcast/podcast-full-1080.mp4",
+  "segments_full": [[287.40, 293.90], [294.04, 298.30], [305.88, 307.85], [328.16, 333.25], [340.44, 344.95]],
+  "music": "beds/drama-156.mp3",
+  "music_vol": 0.15,
+  "face_crop_x": 460,
+  "outro_style": "youtube_card",
+  "yt_channel": "Uch Avlod",
+  "yt_handle": "@uchavlod_uz",
+  "yt_title": "Tizimchilar moshenikmi?",
+  "yt_duration": "41:36",
+  "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/PIPnRIrjKBM",
+  "outro_thumb": "podcast/episode-thumb.jpg",
+  "cover": {
+    "head1": "GPT ISHLATGAN",
+    "head2": "EKSPERT EMAS",
+    "quote": "«pichoq ushlagan oshpaz emas»",
+    "quote_key": "oshpaz",
+    "caveat": "...shundaymi?",
+    "caveat_c": "SHUNDAYMI?"
+  },
+  "fixups": {
+    "suniy": "sun'iy",
+    "shunchaga": "shunchaki",
+    "oshpas": "oshpaz"
+  },
+  "drop": ["Bilasiz", "sizningcha", "char"],
+  "money": [],
+  "overrides": [],
+  "broll_map": [
+    { "start": 0.0,   "end": 2.5,   "file": "FACE", "inpoint": 0,    "label": "hook FACE: sun'iy intellekt haqida hamma gapiryapti" },
+    { "start": 2.5,   "end": 6.5,   "file": "assets/broll/ai/robot-eyes-20961.mp4", "inpoint": 0.5, "label": "nechta odam haqiqiy mutaxassis -> AI" },
+    { "start": 6.5,   "end": 10.76, "file": "FACE", "inpoint": 6.5,  "label": "GPT ishlatib o'zini ekspert deb yuribdi -> FACE punch" },
+    { "start": 10.76, "end": 12.73, "file": "assets/broll/smartphone.mp4", "inpoint": 0.5, "label": "hammasi AI ekspert bo'lib ketgan -> Instagram scroll" },
+    { "start": 12.73, "end": 15.30, "file": "assets/broll/kitchen/knife-chopping-garlic-43055.mp4", "inpoint": 2.0, "label": "oshxona pichog'i bilan zo'r -> skillful knife" },
+    { "start": 15.30, "end": 17.82, "file": "assets/broll/kitchen/professional-chef-cooking-39535.mp4", "inpoint": 2.0, "label": "o'zimizni OSHPAZ deb ayta olmaymiz -> real chef" },
+    { "start": 17.82, "end": 20.0,  "file": "assets/broll/kitchen/pro-chefs-brigade-15875.mp4", "inpoint": 0.3, "label": "asl mutaxassislar -> pro kitchen brigade" },
+    { "start": 20.0,  "end": 22.33, "file": "FACE", "inpoint": 20.0, "label": "qaysi asl, qaysi yo'q -> FACE close" }
+  ]
+}

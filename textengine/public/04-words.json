@@ -64,333 +64,318 @@
     },
     {
       "start": 7.519,
-      "end": 8.719,
+      "end": 7.94,
       "word": "ERPchilar"
     },
     {
-      "start": 11.72,
-      "end": 11.999,
+      "start": 7.94,
+      "end": 8.219,
       "word": "aka"
     },
     {
-      "start": 11.999,
-      "end": 13.079,
+      "start": 8.219,
+      "end": 9.299,
       "word": "o'ylamaysiz"
     },
     {
-      "start": 13.079,
-      "end": 13.4,
+      "start": 9.299,
+      "end": 9.62,
       "word": "ishingiz"
     },
     {
-      "start": 13.4,
-      "end": 13.639,
+      "start": 9.62,
+      "end": 9.859,
       "word": "tez"
     },
     {
-      "start": 13.639,
-      "end": 13.8,
+      "start": 9.859,
+      "end": 10.02,
       "word": "bitib"
     },
     {
-      "start": 13.8,
-      "end": 14.84,
+      "start": 10.02,
+      "end": 11.06,
       "word": "ketadi."
     },
     {
-      "start": 14.84,
-      "end": 15.759,
+      "start": 11.06,
+      "end": 11.979,
       "word": "Biznesingizni"
     },
     {
-      "start": 15.759,
-      "end": 16.4,
+      "start": 11.979,
+      "end": 12.62,
       "word": "telefoningizdan"
     },
     {
-      "start": 16.4,
-      "end": 16.84,
+      "start": 12.62,
+      "end": 13.06,
       "word": "nazorat"
     },
     {
-      "start": 16.84,
-      "end": 17.4,
+      "start": 13.06,
+      "end": 13.62,
       "word": "qilasiz."
     },
     {
-      "start": 17.4,
-      "end": 17.639,
+      "start": 13.62,
+      "end": 13.859,
       "word": "Kelib"
     },
     {
-      "start": 17.639,
-      "end": 18.16,
+      "start": 13.859,
+      "end": 14.38,
       "word": "o'tirmasangiz"
     },
     {
-      "start": 18.16,
-      "end": 18.28,
+      "start": 14.38,
+      "end": 14.5,
       "word": "ham"
     },
     {
-      "start": 18.28,
-      "end": 18.759,
+      "start": 14.5,
+      "end": 15.7,
       "word": "mayli."
     },
     {
-      "start": 18.759,
-      "end": 19.16,
-      "word": "nimadir,"
-    },
-    {
-      "start": 19.16,
-      "end": 19.559,
-      "word": "nimadir"
-    },
-    {
-      "start": 19.559,
-      "end": 19.92,
-      "word": "yog'on"
-    },
-    {
-      "start": 19.92,
-      "end": 20.2,
-      "word": "gaplar"
-    },
-    {
-      "start": 20.2,
-      "end": 20.68,
-      "word": "aytadi."
-    },
-    {
-      "start": 20.68,
-      "end": 20.92,
-      "word": "Eli"
-    },
-    {
-      "start": 20.92,
-      "end": 22.12,
-      "word": "aytadiki,"
-    },
-    {
-      "start": 22.52,
-      "end": 23.12,
-      "word": "tadbirkorni"
-    },
-    {
-      "start": 23.12,
-      "end": 23.559,
-      "word": "muammosi"
-    },
-    {
-      "start": 23.559,
-      "end": 23.76,
-      "word": "bor."
-    },
-    {
-      "start": 23.76,
-      "end": 24.04,
-      "word": "U"
-    },
-    {
-      "start": 24.04,
-      "end": 24.76,
-      "word": "avtomatizatsiya"
-    },
-    {
-      "start": 24.76,
-      "end": 24.92,
-      "word": "bilan"
-    },
-    {
-      "start": 24.92,
-      "end": 25.08,
-      "word": "bir"
-    },
-    {
-      "start": 25.08,
-      "end": 26.28,
-      "word": "muammosini"
-    },
-    {
-      "start": 27.64,
-      "end": 27.92,
-      "word": "Ular"
-    },
-    {
-      "start": 27.92,
-      "end": 28.4,
-      "word": "aytadiki,"
-    },
-    {
-      "start": 28.4,
-      "end": 28.64,
-      "word": "hech"
-    },
-    {
-      "start": 28.64,
-      "end": 28.92,
-      "word": "qanday"
-    },
-    {
-      "start": 28.92,
-      "end": 29.36,
-      "word": "muammongiz"
-    },
-    {
-      "start": 29.36,
-      "end": 29.68,
-      "word": "bo'lmaydi"
-    },
-    {
-      "start": 29.68,
-      "end": 30.04,
-      "word": "deydi."
-    },
-    {
-      "start": 30.04,
-      "end": 30.16,
-      "word": "Bu"
-    },
-    {
-      "start": 30.16,
-      "end": 30.319,
-      "word": "eng"
-    },
-    {
-      "start": 30.319,
-      "end": 30.559,
-      "word": "katta"
-    },
-    {
-      "start": 30.559,
-      "end": 30.96,
+      "start": 15.779,
+      "end": 16.14,
       "word": "yolg'on"
     },
     {
-      "start": 30.96,
-      "end": 31.2,
-      "word": "bo'ladi."
+      "start": 16.14,
+      "end": 16.42,
+      "word": "gaplar"
     },
     {
-      "start": 31.96,
-      "end": 32.4,
-      "word": "ERP"
+      "start": 16.42,
+      "end": 16.96,
+      "word": "aytadi."
     },
     {
-      "start": 32.4,
-      "end": 32.84,
-      "word": "kiritish"
+      "start": 16.96,
+      "end": 17.24,
+      "word": "Ular"
     },
     {
-      "start": 32.84,
-      "end": 33.8,
-      "word": "jarayonida"
+      "start": 17.24,
+      "end": 17.72,
+      "word": "aytadiki,"
     },
     {
-      "start": 33.8,
-      "end": 34.04,
+      "start": 17.72,
+      "end": 17.96,
+      "word": "hech"
+    },
+    {
+      "start": 17.96,
+      "end": 18.24,
+      "word": "qanday"
+    },
+    {
+      "start": 18.24,
+      "end": 18.68,
+      "word": "muammongiz"
+    },
+    {
+      "start": 18.68,
+      "end": 19.0,
+      "word": "bo'lmaydi"
+    },
+    {
+      "start": 19.0,
+      "end": 19.36,
+      "word": "deydi."
+    },
+    {
+      "start": 19.36,
+      "end": 19.48,
+      "word": "Bu"
+    },
+    {
+      "start": 19.48,
+      "end": 19.639,
+      "word": "eng"
+    },
+    {
+      "start": 19.639,
+      "end": 19.879,
+      "word": "katta"
+    },
+    {
+      "start": 19.879,
+      "end": 20.28,
+      "word": "yolg'on"
+    },
+    {
+      "start": 20.28,
+      "end": 20.56,
+      "word": ""
+    },
+    {
+      "start": 20.82,
+      "end": 21.06,
       "word": "mana"
     },
     {
-      "start": 34.04,
-      "end": 34.4,
+      "start": 21.06,
+      "end": 21.42,
       "word": "oldin"
     },
     {
-      "start": 34.4,
-      "end": 34.639,
+      "start": 21.42,
+      "end": 21.659,
       "word": "50"
     },
     {
-      "start": 34.639,
-      "end": 34.8,
+      "start": 21.659,
+      "end": 21.82,
       "word": "ta"
     },
     {
-      "start": 34.8,
-      "end": 35.319,
-      "word": "muammangiz"
+      "start": 21.82,
+      "end": 22.339,
+      "word": "muammongiz"
     },
     {
-      "start": 35.319,
-      "end": 35.639,
+      "start": 22.339,
+      "end": 22.659,
       "word": "bo'lsa,"
     },
     {
-      "start": 35.639,
-      "end": 36.04,
+      "start": 22.659,
+      "end": 23.06,
       "word": "ERP"
     },
     {
-      "start": 36.04,
-      "end": 36.56,
+      "start": 23.06,
+      "end": 23.58,
       "word": "kiritadigan"
     },
     {
-      "start": 36.56,
-      "end": 37.24,
+      "start": 23.58,
+      "end": 24.26,
       "word": "jarayoningiz,"
     },
     {
-      "start": 37.24,
-      "end": 37.4,
+      "start": 24.26,
+      "end": 24.42,
       "word": "u"
     },
     {
-      "start": 37.4,
-      "end": 38.079,
+      "start": 24.42,
+      "end": 25.099,
       "word": "muammolaringiz"
     },
     {
-      "start": 38.079,
-      "end": 38.8,
+      "start": 25.099,
+      "end": 26.18,
       "word": "100"
     },
     {
-      "start": 38.8,
-      "end": 39.16,
-      "word": "yuzga"
-    },
-    {
-      "start": 39.16,
-      "end": 39.36,
+      "start": 26.18,
+      "end": 26.38,
       "word": "chiqib"
     },
     {
-      "start": 39.36,
-      "end": 40.04,
+      "start": 26.38,
+      "end": 27.06,
       "word": "ketadi."
     },
     {
-      "start": 40.04,
-      "end": 40.28,
+      "start": 27.06,
+      "end": 27.3,
       "word": "Yana"
     },
     {
-      "start": 40.28,
-      "end": 41.199,
+      "start": 27.3,
+      "end": 28.219,
       "word": "ham"
     },
     {
-      "start": 41.199,
-      "end": 42.399,
-      "word": "2"
+      "start": 28.219,
+      "end": 29.419,
+      "word": "2x"
     },
     {
-      "start": 42.48,
-      "end": 42.759,
+      "start": 29.5,
+      "end": 29.779,
       "word": "oshib"
     },
     {
-      "start": 42.759,
-      "end": 43.16,
+      "start": 29.779,
+      "end": 30.21,
       "word": "ketadi."
     },
     {
-      "start": 43.16,
-      "end": 43.24,
-      "word": "Nima"
+      "start": 30.269,
+      "end": 31.149,
+      "word": "Yo'q,"
+    },
+    {
+      "start": 31.149,
+      "end": 31.55,
+      "word": "aslida"
+    },
+    {
+      "start": 31.55,
+      "end": 31.79,
+      "word": "oson"
+    },
+    {
+      "start": 31.79,
+      "end": 32.31,
+      "word": "bo'lmaydi."
+    },
+    {
+      "start": 32.31,
+      "end": 32.829,
+      "word": "Aslida"
+    },
+    {
+      "start": 32.829,
+      "end": 33.709,
+      "word": "mashaqqat,"
+    },
+    {
+      "start": 33.709,
+      "end": 34.11,
+      "word": "katta"
+    },
+    {
+      "start": 34.11,
+      "end": 34.55,
+      "word": "mehnat"
+    },
+    {
+      "start": 34.55,
+      "end": 35.389,
+      "word": "yotibdi."
+    },
+    {
+      "start": 35.389,
+      "end": 35.589,
+      "word": "Bir"
+    },
+    {
+      "start": 35.589,
+      "end": 36.269,
+      "word": "shu"
+    },
+    {
+      "start": 36.269,
+      "end": 36.829,
+      "word": "ERPga"
+    },
+    {
+      "start": 36.829,
+      "end": 37.11,
+      "word": "o'tib"
+    },
+    {
+      "start": 37.11,
+      "end": 41.61,
+      "word": "6 OY-1 YIL"
     }
   ]
 }

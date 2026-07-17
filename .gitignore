@@ -22,3 +22,11 @@ assets/broll/candidates/
 
 # Промежуточные файлы сборки (пересоздаются make_short.py)
 build/
+
+# Delivery packs (генерируются pack_delivery.py; внутри медиа)
+delivery/
+*.zip
+assets/mocks/_tmp_broll_frame.jpg
+
+# Личные scratch-скрипты (underscore-prefix); один содержал токен бота
+scripts/_*.py

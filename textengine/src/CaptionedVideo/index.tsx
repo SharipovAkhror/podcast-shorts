@@ -6,7 +6,6 @@ import {
   CalculateMetadataFunction,
   cancelRender,
   getStaticFiles,
-  OffthreadVideo,
   Sequence,
   staticFile,
   useDelayRender,
@@ -44,16 +43,23 @@ const getFileExists = (file: string | undefined) => {
   if (!file) return false;
   const files = getStaticFiles();
   const fileExists = files.find((f) => {
-    return f.name === file || f.src === file || f.src === '/' + file;
+    return f.name === file || f.src === file || f.src === "/" + file;
   });
   return Boolean(fileExists);
 };
 
-// How many captions should be displayed at a time?
-// Try out:
-// - 1500 to display a lot of words at a time
-// - 200 to only display 1 word at a time
-const SWITCH_CAPTIONS_EVERY_MS = 1200;
+// D-Stack (owner 2026-07-17): short pages so lead+punch split reads clean.
+const SWITCH_CAPTIONS_EVERY_MS = 1600;
+const MAX_WORDS_PER_PAGE = 4;
+// Money letter-build needs room: ~0.1s/glyph + hold.
+const moneyHoldMs = (raw: string) => {
+  // display lengths match Page.tsx moneySpec
+  let glyphs = raw.length;
+  if (raw === "1500") glyphs = "$1500".length;
+  if (raw === "75") glyphs = "75M".length;
+  // build (~90ms/glyph) + long hold so the finished number can be read
+  return Math.max(glyphs * 90 + 900, 1700);
+};
 
 export const CaptionedVideo: React.FC<{
   src: string;
@@ -64,14 +70,14 @@ export const CaptionedVideo: React.FC<{
   const [handle] = useState(() => delayRender());
   const { fps } = useVideoConfig();
 
-  const resolvedSubtitlesFile = subtitlesFile || src
-    .replace(/.mp4$/, ".json")
-    .replace(/.mkv$/, ".json")
-    .replace(/.mov$/, ".json")
-    .replace(/.webm$/, ".json");
+  const resolvedSubtitlesFile =
+    subtitlesFile ||
+    src
+      .replace(/.mp4$/, ".json")
+      .replace(/.mkv$/, ".json")
+      .replace(/.mov$/, ".json")
+      .replace(/.webm$/, ".json");
 
-  // Bare filenames must go through staticFile(): during render the public dir
-  // is served under /static-<hash>/, so a relative fetch 404s.
   const subtitlesUrl =
     resolvedSubtitlesFile.startsWith("http") ||
     resolvedSubtitlesFile.startsWith("/")
@@ -92,8 +98,6 @@ export const CaptionedVideo: React.FC<{
       if (Array.isArray(data)) {
         captions = data;
       } else if (data && Array.isArray(data.words)) {
-        // Leading space + timestampMs are required for
-        // createTikTokStyleCaptions to split tokens into pages.
         captions = data.words.map((w: any) => ({
           text: " " + w.word,
           startMs: Math.round(w.start * 1000),
@@ -127,10 +131,7 @@ export const CaptionedVideo: React.FC<{
   }, [fetchSubtitles, src, resolvedSubtitlesFile]);
 
   const { pages } = useMemo(() => {
-    // Custom paginator instead of createTikTokStyleCaptions:
-    // money words (pure digits: 50, 100, 2) must live on their OWN page so
-    // Page.tsx can blow them up into a huge Anton plate (project law).
-    const MONEY_RE = /^\d+$/;
+    const MONEY_RE = /^\d+[x×]?$/i;
     type Tok = { text: string; fromMs: number; toMs: number };
     type P = { text: string; startMs: number; tokens: Tok[] };
     const result: P[] = [];
@@ -140,12 +141,16 @@ export const CaptionedVideo: React.FC<{
     for (const c of subtitles ?? []) {
       const clean = c.text.trim();
       const isMoney = MONEY_RE.test(clean);
+      // Dense pages (3–5 words). Split on money / sentence / max words / age.
+      const pageAge = cur ? c.startMs - cur.startMs : 0;
+      const tooManyWords = cur ? cur.tokens.length >= MAX_WORDS_PER_PAGE : false;
       const needNew =
         !cur ||
         isMoney ||
         curIsMoney ||
         prevEndedSentence ||
-        c.startMs - cur.startMs > SWITCH_CAPTIONS_EVERY_MS;
+        tooManyWords ||
+        pageAge > SWITCH_CAPTIONS_EVERY_MS;
       prevEndedSentence = /[.:!?]$/.test(clean);
       if (needNew) {
         cur = { text: "", startMs: c.startMs, tokens: [] };
@@ -159,17 +164,72 @@ export const CaptionedVideo: React.FC<{
     return { pages: result as unknown as TikTokPage[] };
   }, [subtitles]);
 
+  // Money plates own exclusive screen time (letter-build). Speech pages that
+  // would start inside a money window are delayed until the plate finishes.
+  const moneyWindows = useMemo(() => {
+    return pages
+      .filter((p) => /^\d+[x×]?$/i.test(p.text.trim()))
+      .map((p) => {
+        const start = p.startMs;
+        const hold = moneyHoldMs(p.text.trim());
+        return { start, end: start + hold };
+      });
+  }, [pages]);
+
   return (
     <AbsoluteFill style={{ backgroundColor: "transparent" }}>
+      {/*
+        CONSTANT bottom feather — always on for full video duration.
+        Does NOT toggle with captions (owner: flashing dim hurts eyes).
+      */}
+      <AbsoluteFill
+        style={{
+          background:
+            "linear-gradient(to top, " +
+            "rgba(0,0,0,0.58) 0%, " +
+            "rgba(0,0,0,0.32) 16%, " +
+            "rgba(0,0,0,0.12) 32%, " +
+            "rgba(0,0,0,0) 48%)",
+          pointerEvents: "none",
+        }}
+      />
       {pages.map((page, index) => {
         const nextPage = pages[index + 1] ?? null;
-        const subtitleStartFrame = (page.startMs / 1000) * fps;
-        const subtitleEndFrame = Math.min(
-          nextPage ? (nextPage.startMs / 1000) * fps : Infinity,
-          subtitleStartFrame + SWITCH_CAPTIONS_EVERY_MS,
+        const isMoney = /^\d+[x×]?$/i.test(page.text.trim());
+        let startMs = page.startMs;
+
+        if (!isMoney) {
+          for (const w of moneyWindows) {
+            if (startMs >= w.start && startMs < w.end) {
+              startMs = w.end;
+            }
+          }
+        }
+
+        const subtitleStartFrame = (startMs / 1000) * fps;
+        const minHoldMs = isMoney
+          ? moneyHoldMs(page.text.trim())
+          : SWITCH_CAPTIONS_EVERY_MS;
+        let endMs = isMoney
+          ? startMs + minHoldMs
+          : Math.min(
+              nextPage ? nextPage.startMs : startMs + minHoldMs,
+              startMs + minHoldMs,
+            );
+        // Speech must not re-enter a later money window.
+        if (!isMoney) {
+          for (const w of moneyWindows) {
+            if (endMs > w.start && startMs < w.start) {
+              endMs = w.start;
+            }
+          }
+        }
+
+        const durationInFrames = Math.max(
+          1,
+          Math.floor(((endMs - startMs) / 1000) * fps),
         );
-        const durationInFrames = subtitleEndFrame - subtitleStartFrame;
-        if (durationInFrames <= 0) {
+        if (!isMoney && startMs >= (nextPage?.startMs ?? Infinity)) {
           return null;
         }
 
@@ -179,7 +239,7 @@ export const CaptionedVideo: React.FC<{
             from={subtitleStartFrame}
             durationInFrames={durationInFrames}
           >
-            <SubtitlePage key={index} page={page} />;
+            <SubtitlePage key={index} page={page} />
           </Sequence>
         );
       })}

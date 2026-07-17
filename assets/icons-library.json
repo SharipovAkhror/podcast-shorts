@@ -1,0 +1,272 @@
+[
+  {
+    "slug": "factory",
+    "set": "lucide",
+    "icon": "factory",
+    "file": "assets/icons/flat/factory.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/factory.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 404
+  },
+  {
+    "slug": "warehouse",
+    "set": "lucide",
+    "icon": "warehouse",
+    "file": "assets/icons/flat/warehouse.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/warehouse.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 390
+  },
+  {
+    "slug": "handshake",
+    "set": "lucide",
+    "icon": "handshake",
+    "file": "assets/icons/flat/handshake.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/handshake.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 444
+  },
+  {
+    "slug": "chart-line",
+    "set": "lucide",
+    "icon": "chart-line",
+    "file": "assets/icons/flat/chart-line.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/chart-line.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 259
+  },
+  {
+    "slug": "money",
+    "set": "lucide",
+    "icon": "badge-dollar-sign",
+    "file": "assets/icons/flat/money.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/badge-dollar-sign.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 419
+  },
+  {
+    "slug": "warning",
+    "set": "lucide",
+    "icon": "triangle-alert",
+    "file": "assets/icons/flat/warning.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/triangle-alert.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 284
+  },
+  {
+    "slug": "check",
+    "set": "lucide",
+    "icon": "circle-check",
+    "file": "assets/icons/flat/check.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/circle-check.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 248
+  },
+  {
+    "slug": "clock",
+    "set": "lucide",
+    "icon": "clock",
+    "file": "assets/icons/flat/clock.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/clock.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 246
+  },
+  {
+    "slug": "users",
+    "set": "lucide",
+    "icon": "users",
+    "file": "assets/icons/flat/users.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/users.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 326
+  },
+  {
+    "slug": "phone",
+    "set": "lucide",
+    "icon": "phone",
+    "file": "assets/icons/flat/phone.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/phone.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 409
+  },
+  {
+    "slug": "shield",
+    "set": "lucide",
+    "icon": "shield",
+    "file": "assets/icons/flat/shield.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/shield.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 358
+  },
+  {
+    "slug": "file-text",
+    "set": "lucide",
+    "icon": "file-text",
+    "file": "assets/icons/flat/file-text.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/file-text.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 367
+  },
+  {
+    "slug": "gear",
+    "set": "lucide",
+    "icon": "settings",
+    "file": "assets/icons/flat/gear.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/settings.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 561
+  },
+  {
+    "slug": "building",
+    "set": "lucide",
+    "icon": "building-2",
+    "file": "assets/icons/flat/building.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/building-2.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 379
+  },
+  {
+    "slug": "bot",
+    "set": "lucide",
+    "icon": "bot",
+    "file": "assets/icons/flat/bot.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/bot.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 301
+  },
+  {
+    "slug": "headset",
+    "set": "lucide",
+    "icon": "headset",
+    "file": "assets/icons/flat/headset.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/headset.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 368
+  },
+  {
+    "slug": "server",
+    "set": "lucide",
+    "icon": "server",
+    "file": "assets/icons/flat/server.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/server.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 331
+  },
+  {
+    "slug": "sparkles",
+    "set": "lucide",
+    "icon": "sparkles",
+    "file": "assets/icons/flat/sparkles.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/lucide/sparkles.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / lucide open license",
+    "bytes": 509
+  },
+  {
+    "slug": "ph-factory",
+    "set": "ph",
+    "icon": "factory",
+    "file": "assets/icons/flat/ph-factory.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/factory.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / ph open license",
+    "bytes": 576
+  },
+  {
+    "slug": "ph-handshake",
+    "set": "ph",
+    "icon": "handshake",
+    "file": "assets/icons/flat/ph-handshake.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/handshake.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / ph open license",
+    "bytes": 905
+  },
+  {
+    "slug": "ph-dollar",
+    "set": "ph",
+    "icon": "currency-dollar",
+    "file": "assets/icons/flat/ph-dollar.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/currency-dollar.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / ph open license",
+    "bytes": 412
+  },
+  {
+    "slug": "ph-warning",
+    "set": "ph",
+    "icon": "warning",
+    "file": "assets/icons/flat/ph-warning.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/warning.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / ph open license",
+    "bytes": 548
+  },
+  {
+    "slug": "ph-chart",
+    "set": "ph",
+    "icon": "chart-line-up",
+    "file": "assets/icons/flat/ph-chart.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/chart-line-up.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / ph open license",
+    "bytes": 365
+  },
+  {
+    "slug": "ph-buildings",
+    "set": "ph",
+    "icon": "buildings",
+    "file": "assets/icons/flat/ph-buildings.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/buildings.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / ph open license",
+    "bytes": 470
+  },
+  {
+    "slug": "ms-ai",
+    "set": "material-symbols",
+    "icon": "smart-toy",
+    "file": "assets/icons/flat/ms-ai.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/material-symbols/smart-toy.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / material-symbols open license",
+    "bytes": 544
+  },
+  {
+    "slug": "ms-payments",
+    "set": "material-symbols",
+    "icon": "payments",
+    "file": "assets/icons/flat/ms-payments.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/material-symbols/payments.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / material-symbols open license",
+    "bytes": 468
+  },
+  {
+    "slug": "ms-bank",
+    "set": "material-symbols",
+    "icon": "account-balance",
+    "file": "assets/icons/flat/ms-bank.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/material-symbols/account-balance.svg?color=%23E8C84A&height=512",
+    "license": "Iconify / material-symbols open license",
+    "bytes": 189
+  }
+]

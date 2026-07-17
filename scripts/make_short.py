@@ -2,26 +2,10 @@
 
 Usage:  python scripts/make_short.py 01 [--skip-text]
 
-Reads shorts/configs/<id>.json:
-{
-  "source": "podcast/podcast-full-1080.mp4",   # 1080p full podcast
-  "segments_full": [[a, b], ...],               # windows in FULL-podcast seconds
-  "music": "tension-candidate.mp3",
-  "music_vol": 0.18,
-  "face_crop_x": 460,                            # native 1080x1080 window x
-  "fixups": {"ARP": "ERP"},                      # per-word literal replaces
-  "drop": ["yaring"],                            # vtt words to delete
-  "money": ["75", "1500"],                       # digit plates
-  "overrides": [ {"start": 27.5,"end":28.7,"text":"1500","money":true} ],
-  "broll_map": [ {"start":0,"end":6,"file":"FACE","inpoint":0,"label":"..."}, ... ]
-}
-
-Design (same laws as short-04):
-  - captions from podcast.uz.vtt (real Uzbek + word timing), sliced to the cut.
-  - FACE plans: native 1080x1080 card (no upscale) over a blurred cover of the
-    same frame -> crisp face. B-roll: full-bleed lanczos.
-  - alpha text webm decoded with -c:v libvpx (else black wall).
-  - filter-graph concat (not concat demuxer -> preserves timing).
+Design:
+  - captions from podcast.uz.vtt; FACE no-upscale; b-roll lanczos.
+  - alpha text webm: -c:v libvpx; filter-graph concat (not demuxer).
+  - outro: DAVOMI -> YouTube (2.8s) appended after cut.
 """
 import json
 import shutil
@@ -31,13 +15,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vtt_words
+from outro_card import build_youtube_outro
 
 PROJECT = Path(__file__).resolve().parent.parent
 FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
 TEXTENGINE = PROJECT / "textengine"
 SHORTS = PROJECT / "shorts"
-BUILD = PROJECT / "build"          # intermediates (gitignored, rebuildable)
+BUILD = PROJECT / "build"
 VTT = PROJECT / "podcast" / "podcast.uz.vtt"
+FONTS = PROJECT / "assets" / "fonts"
+OUTRO_DUR = 2.8
+OUTRO_FADE = 0.5  # 15f @ 30fps, in the 12-20f owner-required range
+OUTRO_HOP_SFX = PROJECT / "assets" / "sfx" / "trans" / "whoosh-1486.mp3"
 
 
 def run(cmd, label, cwd=PROJECT):
@@ -64,6 +53,12 @@ class Short:
         self.words = BUILD / f"{sid}-words.json"
         self.music = PROJECT / "assets" / "music" / self.cfg.get("music", "tension-candidate.mp3")
         self.music_vol = self.cfg.get("music_vol", 0.18)
+        # Optional 2nd bed: tone change at a turning point (owner note 2026-07-17).
+        # music2 crossfades in at music_switch with a whoosh impact ("smooth but felt").
+        self.music2 = self.cfg.get("music2")
+        self.music_switch = self.cfg.get("music_switch")
+        self.music2_vol = self.cfg.get("music2_vol", self.music_vol)
+        self.music_switch_xf = self.cfg.get("music_switch_xf", 0.8)
         self.face_x = self.cfg.get("face_crop_x", 460)
         self.total = sum(b - a for a, b in self.segments)
 
@@ -105,12 +100,37 @@ class Short:
             f"[{self.sid}] remotion text layer", cwd=TEXTENGINE)
         check_output(out, 30_000)
 
+    def _money_times(self):
+        """Cut-clock starts of digit plates (for SFX)."""
+        money = set(self.cfg.get("money", []))
+        if not money or not self.words.exists():
+            return []
+        data = json.loads(self.words.read_text(encoding="utf-8"))
+        return [w["start"] for w in data.get("words", []) if w.get("word") in money]
+
     def composite(self):
         plans = self.cfg["broll_map"]
         if abs(plans[-1]["end"] - self.total) > 0.25:
             sys.exit(f"FAIL: broll end {plans[-1]['end']} != cut total {self.total:.2f}")
+        # b-roll variety guard (owner law 2026-07-17): warn on repeats / long holds
+        seen = {}
+        for p in plans:
+            if p["file"] == "FACE":
+                continue
+            if p["end"] - p["start"] > 3.5:
+                print(f"[{self.sid}] WARN b-roll hold {p['end']-p['start']:.1f}s >3.5s: "
+                      f"{p.get('label', p['file'])}")
+            seen[p["file"]] = seen.get(p["file"], 0) + 1
+        for f, c in seen.items():
+            if c > 1:
+                print(f"[{self.sid}] WARN b-roll repeated {c}x: {f}")
         out = SHORTS / f"short-{self.sid}.mp4"
         sheet = SHORTS / f"short-{self.sid}-sheet.jpg"
+        click = PROJECT / "assets" / "sfx" / "click.mp3"
+        typing = PROJECT / "assets" / "sfx" / "typing.mp3"
+        whoosh = PROJECT / "assets" / "sfx" / "whoosh.mp3"
+        money_at = self._money_times()
+
         cmd = [FFMPEG, "-y", "-v", "error"]
         parts = []
         for i, p in enumerate(plans):
@@ -128,33 +148,128 @@ class Short:
                     f"[b{i}]scale=1080:1920:force_original_aspect_ratio=increase,"
                     f"crop=1080:1920,boxblur=24:3,eq=brightness=-0.06[bb{i}];"
                     f"[g{i}]crop=1080:1080:{self.face_x}:0[gg{i}];"
-                    f"[bb{i}][gg{i}]overlay=(W-w)/2:320,fps=30,"
+                    f"[bb{i}][gg{i}]overlay=(W-w)/2:320,fps=30,setsar=1,"
                     f"setpts=PTS-STARTPTS[p{i}];")
             else:
                 parts.append(
                     f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase:"
-                    f"flags=lanczos,crop=1080:1920,fps=30,setpts=PTS-STARTPTS[p{i}];")
+                    f"flags=lanczos,crop=1080:1920,fps=30,setsar=1,"
+                    f"setpts=PTS-STARTPTS[p{i}];")
         n = len(plans)
+        two_beds = bool(self.music_switch and self.music2
+                        and (PROJECT / "assets" / "music" / self.music2).exists())
+        use_sfx = bool(money_at and click.exists() and typing.exists() and whoosh.exists())
+
+        # Input indices after video planes (0..n-1): layer, cut, music1, [music2],
+        # [click, typing, whoosh], [switch-whoosh]. Order must match the -i appends.
+        LAYER, CUT, MUS1 = n, n + 1, n + 2
+        idx = n + 3
+        MUS2 = CI = TI = WI = SW = None
+        if two_beds:
+            MUS2 = idx; idx += 1
+        if use_sfx:
+            CI, TI, WI = idx, idx + 1, idx + 2; idx += 3
+        if two_beds:
+            SW = idx; idx += 1
+
         fc = "".join(parts)
         fc += "".join(f"[p{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[bv];"
-        fc += (f"[{n}:v]setpts=PTS-STARTPTS[txt];"
+        fc += (f"[{LAYER}:v]setpts=PTS-STARTPTS[txt];"
                "[bv][txt]overlay=0:0:eof_action=pass[vout];"
-               f"[{n+1}:a]volume=1.0[voice];"
-               f"[{n+2}:a]volume={self.music_vol},"
-               f"afade=t=out:st={self.total-1.2}:d=1.2[music];"
-               "[voice][music]amix=inputs=2:duration=first:normalize=0[aout]")
+               f"[{CUT}:a]volume=1.0[voice];")
+        if two_beds:
+            sw, xf = self.music_switch, self.music_switch_xf
+            # dream bed 0->switch, crossfades into reality bed which runs to the end
+            fc += (f"[{MUS1}:a]atrim=0:{sw + xf:.3f},volume={self.music_vol},"
+                   f"afade=t=in:st=0:d=1.0[m1];"
+                   f"[{MUS2}:a]atrim=0:{self.total - sw + 0.3:.3f},"
+                   f"volume={self.music2_vol}[m2];"
+                   f"[m1][m2]acrossfade=d={xf}:c1=tri:c2=tri[mbed];"
+                   f"[mbed]afade=t=out:st={self.total - 1.2:.3f}:d=1.2[music];")
+        else:
+            fc += (f"[{MUS1}:a]volume={self.music_vol},"
+                   f"afade=t=out:st={self.total - 1.2:.3f}:d=1.2[music];")
+        amix = ["[voice]", "[music]"]
+        if use_sfx:
+            for k, t in enumerate(money_at):
+                ms = int(t * 1000)
+                fc += (f"[{CI}:a]atrim=0:0.12,volume=0.55,adelay={ms}|{ms}[c{k}];")
+                fc += (f"[{TI}:a]atrim=0:0.9,volume=0.22,adelay={ms}|{ms}[t{k}];")
+                fc += (f"[{WI}:a]atrim=0:0.5,volume=0.3,adelay={ms}|{ms}[w{k}];")
+                amix += [f"[c{k}]", f"[t{k}]", f"[w{k}]"]
+        if two_beds:
+            sw_ms = int(self.music_switch * 1000)
+            # felt-but-smooth transition impact right on the "biggest lie" reveal
+            fc += (f"[{SW}:a]atrim=0:0.6,volume=0.5,adelay={sw_ms}|{sw_ms}[swf];")
+            amix += ["[swf]"]
+        fc += ("".join(amix) +
+               f"amix=inputs={len(amix)}:duration=first:normalize=0[aout]")
         cmd += ["-c:v", "libvpx", "-i", BUILD / f"{self.sid}-layer.webm"]
         cmd += ["-i", self.cut, "-i", self.music]
+        if two_beds:
+            cmd += ["-i", PROJECT / "assets" / "music" / self.music2]
+        if use_sfx:
+            cmd += ["-i", click, "-i", typing, "-i", whoosh]
+        if two_beds:
+            cmd += ["-i", whoosh]
         cmd += ["-filter_complex", fc, "-map", "[vout]", "-map", "[aout]",
                 "-t", f"{self.total:.2f}",
                 "-c:v", "libx264", "-crf", "18", "-preset", "medium",
                 "-c:a", "aac", "-b:a", "192k", "-pix_fmt", "yuv420p", out]
         run(cmd, f"[{self.sid}] composite")
         check_output(out, 800_000)
-        run([FFMPEG, "-y", "-v", "error", "-i", out,
+        # append unified outro
+        final = self.append_outro(out)
+        run([FFMPEG, "-y", "-v", "error", "-i", final,
              "-vf", "fps=0.45,scale=216:-1,tile=5x4", "-frames:v", "1", sheet],
             f"[{self.sid}] contact sheet")
-        print(f"\n[{self.sid}] READY {out}\n  sheet: {sheet}  dur~{self.total:.1f}s")
+        print(f"\n[{self.sid}] READY {final}\n  sheet: {sheet}  "
+              f"dur~{self.total + OUTRO_DUR:.1f}s  money_sfx={money_at}")
+
+    def _make_outro_png(self) -> Path:
+        """Outro = YouTube card (play button, channel, title, red CTA)."""
+        path = BUILD / f"{self.sid}-outro.png"
+        thumb = PROJECT / self.cfg.get("outro_thumb", "podcast/episode-thumb.jpg")
+        return build_youtube_outro(self.cfg, FONTS, thumb, path)
+
+    def append_outro(self, main_mp4: Path) -> Path:
+        """Crossfade (not hard cut) into the outro card, with a soft hop SFX."""
+        png = self._make_outro_png()
+        outro_vid = BUILD / f"{self.sid}-outro.mp4"
+        tmp = BUILD / f"{self.sid}-with-outro.mp4"
+        # silent outro video from still
+        run([FFMPEG, "-y", "-v", "error",
+             "-loop", "1", "-i", png,
+             "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+             "-t", f"{OUTRO_DUR + OUTRO_FADE}",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+             "-c:a", "aac", "-b:a", "128k", "-shortest", outro_vid],
+            f"[{self.sid}] outro clip")
+        offset = self.total - OUTRO_FADE
+        use_hop = OUTRO_HOP_SFX.exists()
+        fc = (
+            "[0:v]format=yuv420p,setsar=1,fps=30[v0];"
+            "[1:v]format=yuv420p,setsar=1,fps=30[v1];"
+            f"[v0][v1]xfade=transition=fade:duration={OUTRO_FADE}:offset={offset:.3f}[v];"
+            "[0:a]aformat=sample_rates=44100:channel_layouts=stereo[a0];"
+            "[1:a]aformat=sample_rates=44100:channel_layouts=stereo[a1];"
+            f"[a0][a1]acrossfade=d={OUTRO_FADE}:c1=tri:c2=tri[am];"
+        )
+        cmd = [FFMPEG, "-y", "-v", "error", "-i", main_mp4, "-i", outro_vid]
+        if use_hop:
+            cmd += ["-i", OUTRO_HOP_SFX]
+            hop_ms = int(offset * 1000)
+            fc += (f"[2:a]atrim=0:0.7,volume=0.22,adelay={hop_ms}|{hop_ms}[hop];"
+                   "[am][hop]amix=inputs=2:duration=first:normalize=0[a]")
+        else:
+            fc += "[am]anull[a]"
+        cmd += ["-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+                "-t", f"{self.total + OUTRO_DUR:.2f}",
+                "-c:v", "libx264", "-crf", "18", "-preset", "medium",
+                "-c:a", "aac", "-b:a", "192k", tmp]
+        run(cmd, f"[{self.sid}] crossfade outro")
+        shutil.move(str(tmp), str(main_mp4))
+        return main_mp4
 
 
 def main():
