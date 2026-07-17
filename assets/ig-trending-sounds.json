@@ -1,0 +1,12 @@
+{
+  "_comment": "Realistic IG trending-sound catalog (owner 2026-07-17 v3). NO official IG API for trending audio, so this is a MANUAL + assisted catalog: the bot sends a periodic checklist reminder, owner saves 3-5 calm trending sounds inside Instagram, then their names/links are logged here. These are picked IN Instagram at upload (NOT embedded in the master). See research/factory/MUSIC-SYSTEM-2026.md.",
+  "schema": {
+    "name": "sound title as shown in Instagram",
+    "ig_link": "share link / reel URL where the sound was found",
+    "mood": "calm | uplift | cinematic | neutral",
+    "energy": "0-2 (0 quiet .. 2 driving)",
+    "trending_seen": "YYYY-MM-DD when spotted trending",
+    "note": "when it fits (e.g. money moment, outro)"
+  },
+  "sounds": []
+}

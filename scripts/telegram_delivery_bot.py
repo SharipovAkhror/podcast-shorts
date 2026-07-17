@@ -169,11 +169,15 @@ def send_info(token: str, chat_id: str, sid: str) -> int | None:
     """One tidy info message: RU tips + UZ caption (1-tap copy code block)."""
     caption = _uz_caption(sid)
     tips = _ru_tips(sid)
-    head = _md2(f"🎬 short-{sid} · O·TIZIM — Instagram")
-    ru_block = _md2("📌 Maslahat (RU):\n" + "\n".join("• " + t for t in tips))
-    cap_hdr = _md2("📝 Tavsif (UZ) — 1 tap = nusxa:")
+    # Prettier layout (owner 2026-07-17 v3): title, RU tips as an EXPANDABLE
+    # blockquote (compact by default, tap to open), UZ caption in a copy block.
+    title = "🎬 *" + _md2(f"short-{sid}") + "*" + _md2(" · O·TIZIM")
+    ru_hdr = "*" + _md2("📌 Instagram — maslahat (RU) ▾") + "*"
+    esc_tips = [_md2("• " + t) for t in tips]
+    quote = "\n".join(["**>" + esc_tips[0]] + [">" + e for e in esc_tips[1:]]) + "||"
+    uz_hdr = "*" + _md2("📝 Tavsif (UZ) — 1 tap = nusxa") + "*"
     safe_cap = caption.replace("\\", "\\\\").replace("`", "\\`")
-    text = f"*{head}*\n\n{ru_block}\n\n{cap_hdr}\n```\n{safe_cap}\n```"
+    text = f"{title}\n\n{ru_hdr}\n{quote}\n\n{uz_hdr}\n```\n{safe_cap}\n```"
     try:
         r = api(token, "sendMessage",
                 {"chat_id": chat_id, "text": text, "parse_mode": "MarkdownV2",
@@ -354,6 +358,32 @@ def switch_podcast(token: str, chat_id: str, key: str, st: dict) -> None:
     show_podcast(token, chat_id, key, st["podcasts"][key].get("shorts", []), st)
 
 
+def cmd_remind(token: str, chat_id: str) -> None:
+    """Realistic IG-trending helper (owner 2026-07-17 v3): there is NO official
+    API for trending audio, so instead of a fragile scraper we send a short
+    checklist the owner runs inside Instagram. Saved sounds go to
+    assets/ig-trending-sounds.json for later picks. Run weekly/monthly (cron)."""
+    tips = [
+        "Instagram → Reels lentasi → yoqqan CALM ovozni bos.",
+        "Ovoz nomiga bos → 🔖 Saqlash (kolleksiyaga).",
+        "↑ o'q (yuksalayotgan) belgisi bor 3–5 ta sokin ovozni saqla.",
+        "Nomini/havolasini menga tashla — katalogga qo'shaman.",
+    ]
+    esc = [_md2("• " + t) for t in tips]
+    quote = "\n".join(["**>" + esc[0]] + [">" + e for e in esc[1:]]) + "||"
+    text = ("*" + _md2("🎵 Trend ovozlar — haftalik tekshiruv ▾") + "*\n" + quote
+            + "\n\n" + _md2("Sabab: trend ovoz Instagram'da qo'yiladi, faylga "
+                            "kirmaydi (mualliflik + trendlar tez o'chadi)."))
+    try:
+        api(token, "sendMessage",
+            {"chat_id": chat_id, "text": text, "parse_mode": "MarkdownV2"})
+    except Exception:
+        api(token, "sendMessage",
+            {"chat_id": chat_id, "text": "🎵 Trend ovozlar tekshiruvi:\n" +
+             "\n".join("• " + t for t in tips)})
+    print("reminder sent.")
+
+
 # ------------------------------------------------------------------ legacy full bundle
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8").strip() if path.exists() else ""
@@ -479,6 +509,8 @@ def main() -> None:
     st = load_state()
     if cmd == "clear":
         clear_chat(token, chat_id, st)
+    elif cmd == "remind":
+        cmd_remind(token, chat_id)
     elif cmd == "send":
         sid = sys.argv[2].zfill(2) if len(sys.argv) > 2 else "01"
         if "--full" in sys.argv:
@@ -499,7 +531,7 @@ def main() -> None:
         key = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_KEY
         switch_podcast(token, chat_id, key, st)
     else:
-        sys.exit("commands: whoami | clear | send NN [--full] | show KEY NN.. | switch KEY | listen")
+        sys.exit("commands: whoami | clear | remind | send NN [--full] | show KEY NN.. | switch KEY | listen")
 
 
 if __name__ == "__main__":
