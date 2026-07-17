@@ -261,6 +261,141 @@
       "start": 22.019,
       "end": 22.33,
       "word": "yo'q."
+    },
+    {
+      "start": 22.39,
+      "end": 23.15,
+      "word": "Masalan,"
+    },
+    {
+      "start": 23.15,
+      "end": 23.43,
+      "word": "mana"
+    },
+    {
+      "start": 23.43,
+      "end": 23.749,
+      "word": "bizda"
+    },
+    {
+      "start": 23.749,
+      "end": 24.39,
+      "word": "programmistlar"
+    },
+    {
+      "start": 24.39,
+      "end": 25.35,
+      "word": "ham"
+    },
+    {
+      "start": 25.35,
+      "end": 25.71,
+      "word": "koʻp"
+    },
+    {
+      "start": 25.71,
+      "end": 26.029,
+      "word": "hozir"
+    },
+    {
+      "start": 26.029,
+      "end": 26.909,
+      "word": "programmistlar"
+    },
+    {
+      "start": 26.909,
+      "end": 28.109,
+      "word": "kodda"
+    },
+    {
+      "start": 28.15,
+      "end": 29.35,
+      "word": "deyarli"
+    },
+    {
+      "start": 29.39,
+      "end": 30.23,
+      "word": "95%"
+    },
+    {
+      "start": 30.23,
+      "end": 30.79,
+      "word": "programmistlar"
+    },
+    {
+      "start": 30.79,
+      "end": 31.39,
+      "word": "kodlarni"
+    },
+    {
+      "start": 31.39,
+      "end": 31.589,
+      "word": "sun'iy"
+    },
+    {
+      "start": 31.589,
+      "end": 31.95,
+      "word": "intellektlar"
+    },
+    {
+      "start": 31.95,
+      "end": 32.03,
+      "word": "asosida."
+    },
+    {
+      "start": 32.33,
+      "end": 32.97,
+      "word": "Ko'plari"
+    },
+    {
+      "start": 32.97,
+      "end": 33.529,
+      "word": "depressiyaga"
+    },
+    {
+      "start": 33.529,
+      "end": 34.05,
+      "word": "tushib"
+    },
+    {
+      "start": 34.05,
+      "end": 34.49,
+      "word": "sohadan"
+    },
+    {
+      "start": 34.49,
+      "end": 34.77,
+      "word": "chiqib"
+    },
+    {
+      "start": 34.83,
+      "end": 35.189,
+      "word": "U"
+    },
+    {
+      "start": 35.189,
+      "end": 35.51,
+      "word": "o'zini"
+    },
+    {
+      "start": 35.51,
+      "end": 35.83,
+      "word": "kodini"
+    },
+    {
+      "start": 35.83,
+      "end": 36.11,
+      "word": "tushunmaydi."
     }
+  ],
+  "segment_starts_ms": [
+    0,
+    6500,
+    10760,
+    12730,
+    17820,
+    22330,
+    32270,
+    34770
   ]
 }

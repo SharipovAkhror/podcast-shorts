@@ -221,7 +221,7 @@ export const Page: React.FC<{
   const timeInMs = (frame / fps) * 1000;
 
   const raw = page.text.trim();
-  if (/^\d+[x×]?$/i.test(raw)) {
+  if (/^\d+[%x×]?$/i.test(raw)) {
     return <MoneyLetterBuild raw={raw} />;
   }
 

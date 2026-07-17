@@ -1,7 +1,7 @@
 {
-  "_comment": "short-02 AI-experts (knife/cook metaphor), D-Stack. Arc: hook Q (who's a real specialist vs GPT-user) -> trend 'everyone's an AI expert now' -> METAPHOR knife!=chef -> close 'can't tell real from fake'. Words verbatim from podcast.uz.vtt. Kitchen b-roll fetched 2026-07-17.",
+  "_comment": "short-02 AI-experts v2 (2026-07-17, Sonnet5 fix pass per owner feedback: first b-roll wrong/too long, clips repeat, video too thin). Extended with real example: 95% of programmers now write code via AI and lose understanding of it -> depression/leaving field -> closing punch 'he no longer understands his own code'. B-roll rebuilt: no single stock held >3.5s, no same-file repeats (each beat distinct clip), robot-eyes moved to align exactly with 'GPT' word instead of appearing before AI is even mentioned.",
   "source": "podcast/podcast-full-1080.mp4",
-  "segments_full": [[287.40, 293.90], [294.04, 298.30], [305.88, 307.85], [328.16, 333.25], [340.44, 344.95]],
+  "segments_full": [[287.40, 293.90], [294.04, 298.30], [305.88, 307.85], [328.16, 333.25], [340.44, 344.95], [345.06, 355.00], [357.38, 359.88], [381.06, 382.40]],
   "music": "beds/drama-156.mp3",
   "music_vol": 0.15,
   "face_crop_x": 460,
@@ -24,19 +24,29 @@
   "fixups": {
     "suniy": "sun'iy",
     "shunchaga": "shunchaki",
-    "oshpas": "oshpaz"
+    "oshpas": "oshpaz",
+    "sini": "sun'iy"
   },
-  "drop": ["Bilasiz", "sizningcha", "char"],
-  "money": [],
-  "overrides": [],
+  "drop": ["Bilasiz", "sizningcha", "char", "uje", "hozi"],
+  "money": ["95%"],
+  "overrides": [
+    { "start": 31.95, "end": 32.00, "text": "asosida." }
+  ],
   "broll_map": [
-    { "start": 0.0,   "end": 2.5,   "file": "FACE", "inpoint": 0,    "label": "hook FACE: sun'iy intellekt haqida hamma gapiryapti" },
-    { "start": 2.5,   "end": 6.5,   "file": "assets/broll/ai/robot-eyes-20961.mp4", "inpoint": 0.5, "label": "nechta odam haqiqiy mutaxassis -> AI" },
-    { "start": 6.5,   "end": 10.76, "file": "FACE", "inpoint": 6.5,  "label": "GPT ishlatib o'zini ekspert deb yuribdi -> FACE punch" },
+    { "start": 0.0,   "end": 4.40,  "file": "FACE", "inpoint": 0,    "label": "hook FACE: sun'iy intellekt haqida hamma gapiryapti (establishing)" },
+    { "start": 4.40,  "end": 6.50,  "file": "assets/broll/office/work-team-analyzing-graphs-in-office-34690.mp4", "inpoint": 0.5, "label": "bozorda nechta odam haqiqiy mutaxassisiz -> market/analysis" },
+    { "start": 6.50,  "end": 8.46,  "file": "FACE", "inpoint": 6.50, "label": "va nechta odam shunchaki -> FACE bridge" },
+    { "start": 8.46,  "end": 10.76, "file": "assets/broll/ai/robot-eyes-20961.mp4", "inpoint": 0.5, "label": "GPT ishlatib ekspert deb yuribdi -> AI visual timed EXACTLY on 'GPT'" },
     { "start": 10.76, "end": 12.73, "file": "assets/broll/smartphone.mp4", "inpoint": 0.5, "label": "hammasi AI ekspert bo'lib ketgan -> Instagram scroll" },
     { "start": 12.73, "end": 15.30, "file": "assets/broll/kitchen/knife-chopping-garlic-43055.mp4", "inpoint": 2.0, "label": "oshxona pichog'i bilan zo'r -> skillful knife" },
     { "start": 15.30, "end": 17.82, "file": "assets/broll/kitchen/professional-chef-cooking-39535.mp4", "inpoint": 2.0, "label": "o'zimizni OSHPAZ deb ayta olmaymiz -> real chef" },
     { "start": 17.82, "end": 20.0,  "file": "assets/broll/kitchen/pro-chefs-brigade-15875.mp4", "inpoint": 0.3, "label": "asl mutaxassislar -> pro kitchen brigade" },
-    { "start": 20.0,  "end": 22.33, "file": "FACE", "inpoint": 20.0, "label": "qaysi asl, qaysi yo'q -> FACE close" }
+    { "start": 20.0,  "end": 22.33, "file": "FACE", "inpoint": 20.0, "label": "qaysi asl, qaysi yo'q -> FACE close of setup" },
+    { "start": 22.33, "end": 24.83, "file": "assets/broll/ai/code-screen-10325.mp4", "inpoint": 1.0, "label": "Masalan, bizda programmistlar ham ko'p -> AI-generated code screen" },
+    { "start": 24.83, "end": 27.33, "file": "assets/broll/office/work-team-working-hard-in-the-office-33429.mp4", "inpoint": 0.5, "label": "hozir deyarli -> build-up (distinct office clip)" },
+    { "start": 27.33, "end": 29.33, "file": "assets/broll/office/work-team-planning-a-project-in-the-office-13231.mp4", "inpoint": 0.5, "label": "pre-stat lead-in (3rd distinct office clip)" },
+    { "start": 29.33, "end": 32.21, "file": "assets/broll/stress/laptop-dark-tired-5601.mp4", "inpoint": 0.5, "label": "95% PLATE: programmistlar kodlarini sun'iy intellekt asosida yozyapti" },
+    { "start": 32.21, "end": 34.65, "file": "assets/broll/stress/face-rub-report-5488.mp4", "inpoint": 1.0, "label": "Ko'plari depressiyaga tushib sohadan chiqib ketyapti" },
+    { "start": 34.65, "end": 36.11, "file": "FACE", "inpoint": 34.65, "label": "U o'zini kodini tushunmaydi -> Eldor honest closing punch" }
   ]
 }

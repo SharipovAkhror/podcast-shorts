@@ -66,6 +66,9 @@ export const CaptionedVideo: React.FC<{
   subtitlesFile?: string;
 }> = ({ src, subtitlesFile }) => {
   const [subtitles, setSubtitles] = useState<Caption[]>([]);
+  // cut-clock start (ms) of every spliced podcast segment -> forces a page
+  // break there, so two unrelated topics never share one D-Stack page.
+  const [segmentStartsMs, setSegmentStartsMs] = useState<number[]>([]);
   const { delayRender, continueRender } = useDelayRender();
   const [handle] = useState(() => delayRender());
   const { fps } = useVideoConfig();
@@ -112,6 +115,9 @@ export const CaptionedVideo: React.FC<{
         );
       }
       setSubtitles(captions);
+      setSegmentStartsMs(
+        Array.isArray(data?.segment_starts_ms) ? data.segment_starts_ms : [],
+      );
       continueRender(handle);
     } catch (e) {
       cancelRender(e);
@@ -131,25 +137,35 @@ export const CaptionedVideo: React.FC<{
   }, [fetchSubtitles, src, resolvedSubtitlesFile]);
 
   const { pages } = useMemo(() => {
-    const MONEY_RE = /^\d+[x×]?$/i;
+    const MONEY_RE = /^\d+[%x×]?$/i;
     type Tok = { text: string; fromMs: number; toMs: number };
     type P = { text: string; startMs: number; tokens: Tok[] };
     const result: P[] = [];
     let cur: P | null = null;
     let curIsMoney = false;
     let prevEndedSentence = false;
+    let segIdx = 0;
     for (const c of subtitles ?? []) {
       const clean = c.text.trim();
       const isMoney = MONEY_RE.test(clean);
       // Dense pages (3–5 words). Split on money / sentence / max words / age.
       const pageAge = cur ? c.startMs - cur.startMs : 0;
       const tooManyWords = cur ? cur.tokens.length >= MAX_WORDS_PER_PAGE : false;
+      // Two spliced podcast segments can meet mid-page with no sentence-ending
+      // punctuation right at the splice -> unrelated topics glue onto one
+      // page. Force a break at every segment boundary.
+      let crossedSegment = false;
+      while (segIdx < segmentStartsMs.length && c.startMs >= segmentStartsMs[segIdx]) {
+        segIdx++;
+        crossedSegment = true;
+      }
       const needNew =
         !cur ||
         isMoney ||
         curIsMoney ||
         prevEndedSentence ||
         tooManyWords ||
+        crossedSegment ||
         pageAge > SWITCH_CAPTIONS_EVERY_MS;
       prevEndedSentence = /[.:!?]$/.test(clean);
       if (needNew) {
@@ -162,13 +178,13 @@ export const CaptionedVideo: React.FC<{
       cur!.text += text;
     }
     return { pages: result as unknown as TikTokPage[] };
-  }, [subtitles]);
+  }, [subtitles, segmentStartsMs]);
 
   // Money plates own exclusive screen time (letter-build). Speech pages that
   // would start inside a money window are delayed until the plate finishes.
   const moneyWindows = useMemo(() => {
     return pages
-      .filter((p) => /^\d+[x×]?$/i.test(p.text.trim()))
+      .filter((p) => /^\d+[%x×]?$/i.test(p.text.trim()))
       .map((p) => {
         const start = p.startMs;
         const hold = moneyHoldMs(p.text.trim());
@@ -195,7 +211,7 @@ export const CaptionedVideo: React.FC<{
       />
       {pages.map((page, index) => {
         const nextPage = pages[index + 1] ?? null;
-        const isMoney = /^\d+[x×]?$/i.test(page.text.trim());
+        const isMoney = /^\d+[%x×]?$/i.test(page.text.trim());
         let startMs = page.startMs;
 
         if (!isMoney) {

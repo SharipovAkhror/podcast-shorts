@@ -82,8 +82,18 @@ class Short:
             money=set(self.cfg.get("money", [])),
             drop=self.cfg.get("drop", []),
             overrides=self.cfg.get("overrides", []))
+        # Mark cut-clock start of every spliced podcast segment. Two DIFFERENT
+        # segments can meet mid-page (no sentence punctuation right at the
+        # splice) and merge unrelated captions onto one D-Stack page (found on
+        # short-02 v2: "asosida" from one topic glued to "Ko'plari depressiyaga"
+        # from the next). The text layer forces a page break at each of these.
+        seg_starts_ms, acc = [], 0.0
+        for (a, b) in self.segments:
+            seg_starts_ms.append(round(acc * 1000))
+            acc += (b - a)
         self.words.write_text(json.dumps(
-            {"language": "uz", "source": "podcast.uz.vtt sliced", "words": out},
+            {"language": "uz", "source": "podcast.uz.vtt sliced", "words": out,
+             "segment_starts_ms": seg_starts_ms},
             ensure_ascii=False, indent=2), encoding="utf-8")
         plates = [w["word"] for w in out if w["word"] in set(self.cfg.get("money", []))]
         print(f"[{self.sid}] words: {len(out)} over {self.total:.1f}s, plates={plates}")
