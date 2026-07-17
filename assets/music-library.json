@@ -4,10 +4,10 @@
     "file": "assets/music/beds/drama-156.mp3",
     "title": "Drama",
     "mood": "calm-business-default",
-    "role": "DEFAULT_OTIZIM",
+    "role": "DEPRECATED (owner disliked 2026-07-17 v3: flat, overused on 03/04, a bit loud)",
     "used_in": ["04"],
-    "owner_verdict": "ok-calm-single (ERP 2026-07-17)",
-    "score_name": 8,
+    "owner_verdict": "rejected-as-default (replace on rework; vol too high)",
+    "score_name": 4,
     "download": "https://assets.mixkit.co/music/156/156.mp3",
     "license": "Mixkit Free License",
     "bytes": 3283557

@@ -28,6 +28,8 @@ CLI:
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -37,8 +39,11 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
 SHORTS = PROJECT / "shorts"
+BUILD = PROJECT / "build"
+FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
 API = "https://api.telegram.org/bot{token}/{method}"
 STATE_PATH = PROJECT / "delivery" / "tg-state.json"
+STATE_BACKUP_DIR = PROJECT / "delivery" / "tg-state-backups"
 
 # Podcast identity for the default workspace (memory: podcast-source-identity).
 DEFAULT_KEY = "uch-avlod"
@@ -181,28 +186,79 @@ def send_info(token: str, chat_id: str, sid: str) -> int | None:
     return (r.get("result") or {}).get("message_id")
 
 
+def _ffprobe_duration(src: Path) -> int:
+    """Duration in whole seconds, parsed from ffmpeg -i stderr (no ffprobe in
+    the essentials build)."""
+    try:
+        r = subprocess.run([str(FFMPEG), "-i", str(src)],
+                           capture_output=True, text=True)
+        m = re.search(r"Duration:\s*(\d+):(\d+):(\d+)", r.stderr)
+        if m:
+            h, mm, ss = map(int, m.groups())
+            return h * 3600 + mm * 60 + ss
+    except Exception:
+        pass
+    return 0
+
+
+def _prep_video(sid: str, src: Path) -> tuple[Path, int, bytes | None]:
+    """Fix Telegram's inline player: (1) remux with +faststart so the moov atom
+    is at the front (Telegram misreads duration/aspect otherwise — owner saw
+    short-01 as 0:21 & letterboxed, 2026-07-17 v3); (2) make a small poster
+    thumbnail. Returns (video_to_send, duration_s, thumb_bytes). Copy-only, no
+    re-encode — this is a delivery fix, not reel generation."""
+    BUILD.mkdir(exist_ok=True)
+    fast = BUILD / f"{sid}-tg.mp4"
+    if not fast.exists() or fast.stat().st_mtime < src.stat().st_mtime:
+        try:
+            subprocess.run([str(FFMPEG), "-y", "-v", "error", "-i", str(src),
+                            "-c", "copy", "-movflags", "+faststart", str(fast)],
+                           check=True)
+        except Exception as e:
+            print(f"faststart remux failed ({e}); sending original")
+            fast = src
+    dur = _ffprobe_duration(fast)
+    thumb = BUILD / f"{sid}-tg-thumb.jpg"
+    tb = None
+    try:
+        subprocess.run([str(FFMPEG), "-y", "-v", "error", "-ss", "0.6", "-i", str(src),
+                        "-frames:v", "1", "-vf", "scale=-2:320", "-q:v", "5", str(thumb)],
+                       check=True)
+        if thumb.exists() and thumb.stat().st_size < 190_000:
+            tb = thumb.read_bytes()
+    except Exception:
+        pass
+    return fast, dur, tb
+
+
 def send_short_clean(token: str, chat_id: str, sid: str, st: dict, key: str) -> None:
     """Send one short into workspace `key`: video + info. Track message ids."""
     p = ensure_podcast(st, key)
     if sid not in p["shorts"]:
         p["shorts"].append(sid)
-    video = PROJECT / "delivery" / f"short-{sid}" / "01-video.mp4"
-    if not video.exists():
-        video = SHORTS / f"short-{sid}.mp4"
-    if not video.exists():
+    src = PROJECT / "delivery" / f"short-{sid}" / "01-video.mp4"
+    if not src.exists():
+        src = SHORTS / f"short-{sid}.mp4"
+    if not src.exists():
         print(f"skip short-{sid}: no video")
         return
+    video, dur, thumb = _prep_video(sid, src)
     size_mb = video.stat().st_size / 1e6
-    print(f"sendVideo short-{sid} {size_mb:.1f} MB ...")
+    print(f"sendVideo short-{sid} {size_mb:.1f} MB {dur}s ...")
     raw = video.read_bytes()
     if size_mb > 49:
         r = api(token, "sendDocument",
                 {"chat_id": chat_id, "caption": f"short-{sid}.mp4"},
                 files={"document": (video.name, raw, "video/mp4")})
     else:
-        r = api(token, "sendVideo",
-                {"chat_id": chat_id, "caption": f"🎬 short-{sid}"},
-                files={"video": (video.name, raw, "video/mp4")})
+        # Explicit W/H/duration + faststart + poster => correct inline render.
+        data = {"chat_id": chat_id, "caption": f"🎬 short-{sid}",
+                "width": 1080, "height": 1920, "duration": dur,
+                "supports_streaming": "true"}
+        files = {"video": (video.name, raw, "video/mp4")}
+        if thumb:
+            files["thumbnail"] = ("thumb.jpg", thumb, "image/jpeg")
+        r = api(token, "sendVideo", data, files=files)
     mid = (r.get("result") or {}).get("message_id")
     if mid:
         p["msg_ids"].append(mid)
@@ -226,11 +282,30 @@ def delete_messages(token: str, chat_id: str, ids) -> int:
     return n
 
 
+def _backup_state(st: dict) -> None:
+    """Snapshot the workspace before a destructive op so an accidental clear
+    never loses what was shown (owner rule 2026-07-17 v3)."""
+    if not st.get("podcasts"):
+        return
+    STATE_BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    (STATE_BACKUP_DIR / f"state-{stamp}.json").write_text(
+        json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+    # keep only the last 20 backups
+    backups = sorted(STATE_BACKUP_DIR.glob("state-*.json"))
+    for old in backups[:-20]:
+        try:
+            old.unlink()
+        except OSError:
+            pass
+
+
 def clear_chat(token: str, chat_id: str, st: dict, sweep: int = 200) -> None:
     """Delete the bot's messages from the chat. Tracked ids first, then a
     downward sweep of recent message ids to catch untracked older sends.
-    (A bot can delete only its own messages in a private chat; the user's own
-    typed messages remain — Telegram does not allow the bot to remove those.)"""
+    Backs up state first (restore via `show`). (A bot can delete only its own
+    messages in a private chat; the user's own typed messages remain.)"""
+    _backup_state(st)
     tracked = []
     for p in st["podcasts"].values():
         tracked += p.get("msg_ids", [])
