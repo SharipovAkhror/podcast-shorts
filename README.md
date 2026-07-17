@@ -1,53 +1,61 @@
 # Podcast Shorts — ReelArchitect
 
 > 🤖 **Агентам: порядок чтения ДО первого действия:**
-> **0) [HANDOFF-NEXT-CHAT.md](HANDOFF-NEXT-CHAT.md) — если есть (актуальная передача)**
-> **1) [AGENTS.md](AGENTS.md) · 2) [METHODOLOGY.md](METHODOLOGY.md) · 3) [STATUS.md](STATUS.md)**
-> short-01 v3 отклонён — детали и очередь задач в HANDOFF.
+> **0) [STATUS.md](STATUS.md)** — где мы сейчас  
+> **1) [HANDOFF-2026-07-17.md](HANDOFF-2026-07-17.md)** · **2) [AGENTS.md](AGENTS.md)** · **3) [PROCESS.md](PROCESS.md)** · **4) [METHODOLOGY.md](METHODOLOGY.md)**  
+> `HANDOFF-NEXT-CHAT.md` — история short-01 (баги stroke/kinetic), не актуальная очередь.
 
 Превращаем узбекский подкаст (~45 мин) в Instagram Reels / YouTube Shorts
-премиум-качества (монтаж-первый формат: голос = саундтрек, «тише и дороже»).
-Производство сейчас НА ПАУЗЕ — ждём «старт» владельца (см. STATUS.md).
+премиум-качества (монтаж-первый: голос = саундтрек, «тише и дороже»).
+
+**Сейчас:** short-01 = эталон · short-04 «ERP-ложь» доставлен · short-02 сырой ·  
+**видео на паузе** (база/доки/мульти-формат). Рендер — по «готово» + Sonnet 5.
 
 ## Материалы
 
 - **Подкаст:** https://youtu.be/PIPnRIrjKBM
-- **Референсы стиля:** youtube.com/@OskarHartmannShorts (монтаж), Alisher Isaev (монтаж + манера речи, узбекский)
+- **Референсы стиля:** youtube.com/@OskarHartmannShorts (монтаж), Alisher Isaev (монтаж + речь)
 
 ## Ассеты и лицензии
 
 | Ассет | Источник | Лицензия |
 |---|---|---|
-| Шрифт Montserrat ExtraBold | Google Fonts (google/fonts репозиторий) | OFL — свободное использование |
-| Музыка (пилот №01): tension-candidate.mp3 | mixkit.co/free-stock-music/mood/tension/ (trackid 281) | Mixkit License — бесплатно, без атрибуции |
-| B-roll (план) | Pexels API | Pexels License — бесплатно, без атрибуции |
+| Шрифт Montserrat ExtraBold / Bebas / Anton / Caveat | Google Fonts | OFL |
+| Музыка дефолт: `beds/drama-156.mp3` | Mixkit | Mixkit Free |
+| short-01 music: `beds/relaxation-127.mp3` | Mixkit | Mixkit Free |
+| B-roll | Mixkit (через `fetch_broll.py`; Pexels CF) | free stock |
 
-## Правила проекта
+## Правила проекта (коротко)
 
-1. Только реальный B-roll (Pexels, Pixabay, Storyblocks) — никакого AI-видео.
-2. Все субтитры — на узбекском, стильные, с анимацией.
-3. Хук в первые 2–3 секунды — обязателен в каждом шортсе.
-4. Двухфазный процесс: стиль-гайд → подтверждение → разбор подкаста.
+1. Только реальный B-roll (Mixkit/Pexels…) — **никакого AI-видео**.
+2. Субтитры — **D-Stack**, узбекская латиница, из `podcast.uz.vtt`.
+3. Хук 2–3 с · face-first · честность цифр · outro YT-карточка.
+4. Канон: `python scripts/make_short.py NN`.
+5. Одобрение mp4 = авто-Telegram. Музыку не подбирать вслепую.
 
-## Структура папок
+## Структура
 
-| Папка | Что лежит |
+| Папка | Что |
 |---|---|
-| `style/` | Стиль-гайд Оскара + референсные кадры |
-| `podcast/` | Субтитры/транскрипт подкаста, таймкоды |
-| `shorts/` | Готовые планы шортсов (по одному файлу на шортс) |
-| `scripts/` | Вспомогательные скрипты (выгрузка субтитров, нарезка кадров) |
-| `assets/frames/` | Временные кадры из видео (в git не попадают) |
+| `style/` | DNA, font-samples, references |
+| `podcast/` | HD + vtt + transcript |
+| `shorts/` | mp4 + configs + publish |
+| `scripts/` | make_short, delivery, bot… |
+| `textengine/` | Remotion D-Stack |
+| `research/factory/` | PROCESS-артефакты, moments, multi-format |
+| `memory/` | короткие уроки |
+| `delivery/` | пакеты для TG |
 
-## Статус
+## Статус (детали → STATUS.md)
 
-- [x] Папка проекта создана
-- [ ] Фаза 1: анализ стиля Оскара → стиль-гайд
-- [ ] Подтверждение стиль-гайда
-- [ ] Фаза 2: разбор подкаста → 6–8 планов шортсов
-- [ ] Генерация видео
+- [x] Конвейер `make_short.py` + D-Stack + YT outro
+- [x] short-01 эталон + delivery TG
+- [x] short-04 ERP-ложь + delivery TG
+- [ ] short-02 AI-эксперты — фикс (не слать)
+- [ ] Мульти-формат: код speaker_spans (дизайн готов)
+- [ ] Очередь: мошенники → vibe coding → бессонный
 
 ## Инструменты
 
-Полный список инструментов, откуда их брать и как проверять: **TOOLS.md**.
-Перед работой: `bash scripts/preflight.sh`. Разбор любого YouTube-ролика: `bash scripts/analyze-url.sh <url>`.
+**TOOLS.md**. Перед работой: `bash scripts/preflight.sh`.  
+Разбор URL: `bash scripts/analyze-url.sh <url>` / `python scripts/analyze_url.py`.

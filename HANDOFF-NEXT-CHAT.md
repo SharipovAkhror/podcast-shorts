@@ -1,7 +1,7 @@
-# 🚀 HANDOFF → НОВЫЙ ЧАТ (читать ПЕРВЫМ)
+# 🚀 HANDOFF → НОВЫЙ ЧАТ (архив short-01)
 
-> **⚠️ АКТУАЛЬНЫЙ handoff: `HANDOFF-2026-07-17.md`**  
-> Этот файл — история short-01 (баги stroke/kinetic). Не игнорировать 2026-07-17.
+> **⚠️ НЕ читать первым.** Правда: **`STATUS.md`** → `HANDOFF-2026-07-17.md` → `AGENTS.md`.  
+> Этот файл — **история** short-01 (stroke/kinetic/b-roll). P0 закрыты; short-01 = эталон.
 
 **Дата:** 2026-07-16 (конец сессии, контекст переполнен).  
 **Проект:** `C:\Users\User\Documents\GitHub\podcast-shorts`  

@@ -18,17 +18,21 @@
 | Сырьё | `assets/music/*.mp3`, `assets/sfx/*.mp3`, `assets/broll/*.mp4` | ❌ (*.mp3 в gitignore) | ~50 МБ | см. «Манифест ассетов» ниже |
 | Артефакты | `shorts/*.mp4`, contact sheets | ❌ | — | пересобрать каноном |
 
-## Манифест ассетов (без них канон short-01 не соберётся)
+## Манифест ассетов (без них make_short не соберётся)
+
+См. также `assets/music-library.json`, `assets/broll-library.json`, конфиги в `shorts/configs/`.
 
 ```
-assets/music/motivational-1.mp3      (Mixkit)
-assets/sfx/click.mp3                 (Mixkit)
-assets/sfx/typing.mp3                (Mixkit)
-assets/sfx/whoosh.mp3                (Mixkit)
-assets/broll/callcenter-male.mp4     (сток)
-assets/broll/typing-modern.mp4       (сток)
-podcast/pilot01-raw.mp4              (исходник эпизода)
-podcast/pilot01-aligned.json         (в git ✅)
+podcast/podcast-full-1080.mp4
+podcast/podcast.uz.vtt
+assets/music/beds/drama-156.mp3      # дефолт O·TIZIM
+assets/music/beds/relaxation-127.mp3 # short-01
+assets/sfx/… (click, whoosh, ui/, trans/, foley/)
+assets/broll/… (по broll_map в конфиге)
+assets/fonts/… (в git)
+textengine/node_modules              # npm install
+tools/ffmpeg + deno                  # preflight
+.env                                 # TELEGRAM_* , GEMINI_*
 ```
 
 ## План переноса (сейчас, вручную — терпимо)
@@ -38,7 +42,8 @@ podcast/pilot01-aligned.json         (в git ✅)
 3. Зазиповать с машины владельца: `assets/music`, `assets/sfx`, `assets/broll`,
    `podcast/` → перенести (флешка / Google Drive).
 4. Создать `.env` (ключ Gemini — SETUP-GEMINI.md).
-5. `bash scripts/preflight.sh` → всё зелёное → `python scripts/make_short01_final.py`.
+5. `bash scripts/preflight.sh` → всё зелёное → `python scripts/make_short.py 01`
+   (канон; нужен `shorts/configs/01.json` + локальные mp3/mp4/broll).
 
 ## План на будущее (когда перенос станет частым)
 

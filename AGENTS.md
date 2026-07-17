@@ -227,9 +227,8 @@ Gemini поверхностен, если дать один общий пром�
    для наших задач: см. сравнение в research/TOOLING-2026.md).
 5. **Диаризация:** сначала из того, что есть (RMS-интонация + ручная разметка
    двух спикеров); HF-аккаунт владелец заведёт, если упрёмся — «на крайняк».
-6. **CTA и приёмы:** в ПЕРВОМ (шоукейс) ролике показать ВСЁ, чтобы владелец
-   выбрал глазами. **Эталон переезжает на насыщенный момент из самого большого
-   выпуска** (`podcast-full.mp4`) — план: `shorts/SHOWCASE-PLAN.md`.
+6. **CTA и приёмы:** эталон живой — **short-01** (`shorts/short-01.mp4`, D-Stack +
+   YouTube-outro). SHOWCASE-PLAN.md не нужен: новые приёмы → в short-NN + METHODOLOGY.
 7. **Бренд:** тёмная премиум-версия O·TIZIM для видео (тёплый чёрный + soft gold),
    сайт не трогаем. Банк идей (liquid-glass лого и др.): `style/BRAND-VIDEO-IDEAS.md` —
    пополнять, не скромничать.
@@ -251,14 +250,16 @@ Gemini поверхностен, если дать один общий пром�
 5. `research/REELS-2026.md` — платформа: алгоритм, safe-zones, музыка, CTA. **NEW**
 6. `research/TOOLING-2026.md` — инструменты: Remotion, диаризация, сток, AI-b-roll. **NEW**
 7. `research/REFERENCE-PLAN.md` — очередь разборов референсов (возвращаться!). **NEW**
-8. `shorts/SHOWCASE-PLAN.md` — план демо-ролика «всё сразу» (текущий приоритет). **NEW**
-9. `style/BRAND-VIDEO-IDEAS.md` — банк премиум-идей бренда. **NEW**
-10. `PUBLISH-GUIDE.md` — заливка в Instagram + карточки публикации. **NEW**
-11. `style/REFERENCE-STATUS.md` — статус deep-базы.
-12. `shorts/MOMENTS.md` + `shorts/short-0*.md` — планы (тексты выверены!).
-13. `ANALYZE-REMOTE.md` — облачный разбор на лёгком устройстве.
-14. `PORTABILITY.md` — перенос на другую машину. **NEW**
-15. `TOOLS.md` / `README.md` — инструменты и ассеты.
+8. `research/factory/MOMENTS-FRESH-2026-07-17.md` — актуальная очередь моментов.
+9. `research/factory/MULTI-FORMAT-PLAN.md` — 2–3 спикера / моно (дизайн; код — Sonnet).
+10. `style/BRAND-VIDEO-IDEAS.md` — банк премиум-идей бренда.
+11. `PUBLISH-GUIDE.md` — заливка в Instagram + карточки публикации.
+12. `style/REFERENCE-STATUS.md` — статус deep-базы.
+13. `shorts/MOMENTS.md` + `shorts/short-0*.md` — планы (тексты сверять по vtt!).
+14. `ANALYZE-REMOTE.md` — облачный разбор на лёгком устройстве.
+15. `PORTABILITY.md` — перенос на другую машину.
+16. `TOOLS.md` / `README.md` — инструменты и ассеты.
+17. `memory/` — короткие уроки/blind-spot'ы (не дублировать AGENTS целиком).
 
 ## Анализ референсов (обратная инженерия)
 
@@ -301,27 +302,18 @@ python scripts/make_short.py NN     # NN = shorts/configs/NN.json
 
 | Скрипт | Зачем |
 |---|---|
+| `scripts/make_short.py NN` | **КАНОН** — полный конвейер short NN из `shorts/configs/NN.json` |
+| `scripts/vtt_words.py` | слова/тайминги из `podcast.uz.vtt` (источник правды) |
+| `scripts/outro_card.py` | YouTube-карточка outro (play, badge, CTA) |
+| `scripts/pack_delivery.py` | `delivery/short-NN/` + zip |
+| `scripts/telegram_delivery_bot.py send NN` | отправка пакета (5 msg) |
+| `scripts/factory_covers.py` | обложки по sample-B/C + cover-блок конфига |
+| `scripts/fetch_broll.py` | Mixkit search → thumbs → get |
 | `scripts/cloud_decode.py` | YT/IG/file → transcript + deep (Gemini) |
-| `scripts/analyze_url.py` | deep по YouTube URL (промпт v3!) |
-| `scripts/transcribe.py` | whisper тайминги (текст — из short-0N-text.txt!) |
-| `scripts/align_words.py` | правильный текст + тайминги whisper |
-| `scripts/render_lux.py` | LUX-квадрат |
-| `scripts/make_short01_final.py` | **канон short-01** |
+| `scripts/analyze_url.py` | deep по YouTube URL (промпт v3) |
 
-⚠️ Остальные `make_*`/`render_*` скрипты — старые эксперименты (draft, rounded,
-plate_mocks, calm) — НЕ использовать для новых роликов, канон только `make_short01_final`.
-
-## Конвейер производства (общий)
-
-```
-1. Фрагмент:  yt-dlp / нарезка из podcast-full.mp4
-2. Тайминги:  python scripts/transcribe.py <audio> <words.json> large-v3 cpu
-3. Align:     python scripts/align_words.py ... + выверенный shorts/short-0N-text.txt
-4. ASS:       python scripts/build_ass_buildup.py <aligned.json> out.ass --start S --end E --margin-v 340
-5. Letter-build клипы на money + SFX
-6. render_lux / make_short0N_final
-7. Contact sheet + точечные кадры в критичных таймкодах → глазами
-```
+⚠️ `scripts/archive/*` и старые `make_short0N_*` / ASS / LUX — **НЕ** для новых роликов.
+Канон только `python scripts/make_short.py NN`. Эталон качества: `shorts/short-01.mp4`.
 
 Gemini: `gemini-3-flash-preview` (~20/день free), запас `gemini-3.1-flash-lite-preview`.
 GCP $300 — только по запросу владельца.
@@ -392,37 +384,17 @@ GCP $300 — только по запросу владельца.
 
 ## Текущее состояние (обновляй при смене!)
 
-**Дата снимка: 2026-07-16 (ночь). Актуальный статус — в STATUS.md (закон).**
+**Закон: одна страница правды = `STATUS.md`.** Ниже — только снимок для новых агентов.
 
-### Снимок 2026-07-16: short-04 v2 собран
-- `shorts/short-04.mp4` (15.7с) — первый ролик монтаж-первого формата, ждёт вердикта.
-- Конвейер: `scripts/make_short04_montage.py` (нарезка VO 2 сегмента →
-  Remotion текст-слой с альфой → filter-concat b-roll по `assets/broll_map.json` →
-  композит + дакинг музыки). Слова: `podcast/erp-lie-cut-words.json` (выверенные).
-- Сток: `scripts/fetch_broll.py` (Mixkit, вкусовой цикл search→thumbs→глаза→get).
-- Ниже — историческая сводка прошлого снимка.
-
-**Прошлый снимок: 2026-07-15 (вечер).**
-
-### Готово
-- [x] Конвейер скриптов + канон short-01 (`make_short01_final.py`)
-- [x] short-01 пересобран с фиксами safe-zone (margin-v 340) и dim-синхрона;
-      старая версия: `shorts/short-01-v5-margin270.mp4`. **Ждёт «ок» владельца.**
-- [x] Deep-база: 28 deep-v2 + запущены 7 разборов **промптом v3**
-      (Хартманн top-views + Исаев) — см. `style/references/deep-*-v3.md`
-- [x] Исследования: `research/REELS-2026.md`, `research/TOOLING-2026.md`
-- [x] Remotion `textengine/` установлен (шаблон template-tiktok + npm i)
-- [x] `PORTABILITY.md`, `requirements.txt`
-- [x] Пакет вопросов владельцу — артефакт (ответы впишутся сюда в законы)
-
-### Дальше (приоритет после решений 2026-07-15)
-- [x] Ответы владельца на пакет вопросов → зафиксированы в законах ↑
-- [ ] **ШОУКЕЙС** по `shorts/SHOWCASE-PLAN.md`: выбрать момент из podcast-full.mp4
-      (2–3 кандидата владельцу) → собрать ролик со ВСЕМИ приёмами 🎬
-- [ ] Синтез 14 v3-разборов → «почерк команды» в DNA-доки
-- [ ] Прототип Remotion текст-слоя (в рамках шоукейса, решение 4А)
-- [ ] Добрать очередь `research/REFERENCE-PLAN.md` (лимиты!)
-- [ ] short-01/short-02 — после вердикта по шоукейсу
+### Снимок 2026-07-17 (вечер / база)
+- **Канон:** `python scripts/make_short.py NN` · субтитры **D-Stack** · outro YT-карточка.
+- **Эталон:** short-01 (call center) — одобрен, доставлен.
+- **Готово+доставлено:** short-04 «ERP-ложь» (drama-156, обложка ENG KATTA/YOLGʻON).
+- **Сырой, НЕ слать:** short-02 «AI-эксперты» (b-roll/ритм/длина) — фикс на Sonnet 5.
+- **Видео на паузе** до сигнала владельца «готово» (рендер → Sonnet 5).
+- **Мульти-формат:** дизайн `research/factory/MULTI-FORMAT-PLAN.md` (код — позже).
+- **Очередь по именам:** AI-эксперты → мошенники → vibe coding → бессонный.
+- Deep-база / Remotion / PROCESS / delivery-bot — работают.
 
 ### Репозиторий
 - GitHub (private): https://github.com/SharipovAkhror/podcast-shorts

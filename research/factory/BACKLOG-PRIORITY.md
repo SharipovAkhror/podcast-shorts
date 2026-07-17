@@ -1,36 +1,50 @@
-# BACKLOG PRIORITY · 2026-07-17
+# BACKLOG PRIORITY · 2026-07-17 (sync: base-audit)
 
-Источник: владелец + HANDOFF-2026-07-17.md
+Источник правды по статусу роликов: **`STATUS.md`**.  
+Этот файл — очередь задач (не дублировать историю handoff).
 
-## P0 — сейчас (следующий агент)
+## Сейчас · база (без рендера)
 
-| ID | Задача | Заметки |
+| ID | Задача | Статус |
 |---|---|---|
-| SUB-1 | Субтитры short-01: dense, единый face, иерархия | Page.tsx + index.tsx — сделано, ждёт «ок» глазами владельца |
-| SUB-2 | Unified stroke/edge tokens | сделано (READABLE_SHADOW/ACTIVE_SHADOW) |
-| OUT-1 | Плавный outro fade (не hard cut) | **done 2026-07-17**: xfade 0.5s + hop SFX, `scripts/make_short.py append_outro` |
-| OUT-2 | YT thumb/preview подкаста в outro | ещё не сделано — сейчас только текстовая карточка |
+| BASE-1 | Синк AGENTS / PROCESS / README / backlog / moments | ✅ 2026-07-17 base |
+| BASE-2 | `memory/` уроки (music blind-spot, delivery prefs) | ✅ |
+| BASE-3 | Music shelf: дефолт drama-156 + теги в library | ✅ tags; слух владельца — open |
+| MF-1 | MULTI-FORMAT-PLAN дизайн | ✅ дизайн готов |
+| MF-2 | Реализация speaker_spans / per-crop | ⏸ Sonnet 5 + «готово» |
 
-## P1
+## Очередь видео (по ИМЕНАМ, не номерам)
+
+| # | Имя | Файл/id | Статус | DoD |
+|---|---|---|---|---|
+| 1 | ERP-ложь | short-04 | ✅ доставлен TG | — |
+| 2 | AI-эксперты | short-02 | ⚠ СЫРОЙ | b-roll 1.5–2с, без повторов, длина; **не слать** |
+| 3 | Мошенники | moment 09 | 📝 план | 3 фактора, D-Stack, vtt |
+| 4 | Vibe coding | short-03 / config 03 | ⚙️ конфиг | phone b-roll не дублировать |
+| 5 | Бессонный проект | short-07 | 📝 план | эмоция, face-first |
+
+## P1 · продукт (не блокер рендера)
+
+| ID | Задача | Статус |
+|---|---|---|
+| TG-1 | Telegram progress map (1–3 msg, edit in place) | design: VISION-TELEGRAM-FACTORY |
+| TG-2 | POST one-tap copy + 5 msg delivery | ✅ 2026-07-17 |
+| COV-1 | Обложки sample-B/C + cover в конфиге | ✅ factory_covers.py |
+| OUT-1/2 | Плавный outro + YT-карточка | ✅ outro_card.py + xfade |
+| SUB-1/2 | D-Stack + unified stroke | ✅ эталон short-01 |
+
+## P2 · North Star
 
 | ID | Задача |
 |---|---|
-| COV-1 | Обложки 2–3 шт по sample-B/C (font-samples) | **done 2026-07-17**: `scripts/factory_covers.py`, владелец выбрал вариант A → `shorts/short-01-cover.jpg` |
-| TG-1 | Telegram 1–3 msg + progress map + clean |
-| TG-2 | POST copy-block formatting |
-
-## P2
-
-| ID | Задача |
-|---|---|
-| TG-3 | URL → pipeline (North Star, design first) |
+| TG-3 | URL → pipeline (design first, thin MVP later) |
 | CTX-1 | Slim context packs for subagents |
-| LIB-1 | Music beds expand |
+| LIB-1 | Music beds: owner ear-check shelf (previews/) |
+| DIA-1 | pyannote / HF_TOKEN when needed |
 
 ## Done (не трогать без причины)
 
-- make_short pipeline  
-- pack_delivery  
-- telegram send (raw, ugly but works)  
-- G0 styles lock  
-- PROCESS.md skeleton  
+- `make_short.py` pipeline · pack_delivery · telegram send  
+- G0 styles lock · PROCESS · METHODOLOGY D-Stack  
+- short-01 эталон · short-04 ERP delivered  
+- Engine: music2/switch (optional), `Nx` plates, cover block, yt_url in LINKS  
