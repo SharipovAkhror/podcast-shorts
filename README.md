@@ -1,37 +1,64 @@
-# Podcast Shorts — ReelArchitect
+# Podcast Shorts — ReelArchitect (агентная фабрика видео O·TIZIM)
 
-> 🤖 **Агентам: порядок чтения ДО первого действия:**
-> **0) [STATUS.md](STATUS.md)** — где мы сейчас  
-> **1) [HANDOFF-2026-07-17.md](HANDOFF-2026-07-17.md)** · **2) [AGENTS.md](AGENTS.md)** · **3) [PROCESS.md](PROCESS.md)** · **4) [METHODOLOGY.md](METHODOLOGY.md)**  
-> `HANDOFF-NEXT-CHAT.md` — история short-01 (баги stroke/kinetic), не актуальная очередь.
+Подкаст (узбекский/русский) → вертикальные ролики премиум-качества
+(Instagram Reels / YouTube Shorts; монтаж-первый, «тише и дороже»).
+На рынке наша категория называется **agentic video editing** — см.
+`research/MARKET-AGENTIC-EDITORS-2026.md`.
 
-Превращаем узбекский подкаст (~45 мин) в Instagram Reels / YouTube Shorts
-премиум-качества (монтаж-первый: голос = саундтрек, «тише и дороже»).
+## 🤖 РОУТЕР ДЛЯ АГЕНТА — первое, что читаешь
 
-**Сейчас:** short-01 = эталон · short-04 «ERP-ложь» доставлен · short-02 сырой ·  
-**видео на паузе** (база/доки/мульти-формат). Рендер — по «готово» + Sonnet 5.
+1. **Само-проверка:** `MODELS.md` §0 (зрение + tool-use). Не годишься → честно скажи владельцу, не начинай.
+2. **Кто ты в этой сессии?**
+   - **Собираешь видео** → [`START-HERE-GENERATOR.md`](START-HERE-GENERATOR.md) — полный устав сборщика, больше ничего не нужно.
+   - **Research / архитектура / craft / движок** → [`AGENTS.md`](AGENTS.md) (закон, целиком) → [`STATUS.md`](STATUS.md) (что срочно сейчас).
+   - **Не знаешь** → `AGENTS.md` + `STATUS.md`, потом спроси владельца ОДНИМ вопросом с вариантами.
+3. **Правда о текущем моменте — ТОЛЬКО `STATUS.md`** (одна страница).
+4. **Владелец кинул идею на ходу** → занеси в [`IDEAS-INBOX.md`](IDEAS-INBOX.md) с честным вердиктом (закон).
+5. **Новое устройство** → протокол «Запуск с нуля» ниже.
+6. ⚠️ **История, НЕ ToDo:** `HANDOFF-2026-07-17.md`, `HANDOFF-NEXT-CHAT.md`,
+   `UNFREEZE-PLAN.md` — читать только как контекст прошлых решений.
+
+## Ветки проекта (владелец выбирает, агент рекомендует)
+
+| # | Ветка | Вход |
+|---|---|---|
+| 1 | **Производство роликов** (сейчас: longform, short-10 ждёт вердикта) | `STATUS.md` → `START-HERE-GENERATOR.md` |
+| 2 | **Движок и качество** (letter-build, whisperX, style-pass, мульти-формат) | `research/factory/HARNESS-REVIEW-2026-07-18.md` §4 |
+| 3 | **Сервер/облако** (North Star: всё через Telegram с любой точки) | HARNESS-REVIEW §6 · `research/factory/VISION-TELEGRAM-FACTORY.md` |
+| 4 | **Рынок и деньги** (конкуренты, лестница к инвестициям, продукт для UZ/CIS) | `research/COMPETITOR-CARDS-2026.md` · `research/MARKET-AGENTIC-EDITORS-2026.md` |
+| 5 | **Школа владельца + стратегия моделей** | `research/AI-STACK-SCHOOL.md` · `MODELS.md` |
+
+## Запуск с нуля (новое устройство, «ленивый» сценарий)
+
+Агент делает САМ, владельца дёргает один раз:
+1. Проверь железо (свободный диск ≥10 ГБ, ОЗУ, ОС); не можешь проверить — спроси.
+2. Назови владельцу, что и сколько скачаешь (из `PORTABILITY.md`: tools ~400 МБ,
+   node_modules ~500 МБ, whisper-кэш ~2.9 ГБ опционально, + сырьё с его машины)
+   и спроси разрешение **одним сообщением**.
+3. После «да» — ставь по `PORTABILITY.md`, проверь `bash scripts/preflight.sh`.
+4. Скажи: «Пространство готово» + покажи 5 веток из таблицы выше с ОДНОЙ
+   рекомендацией, что сейчас важнее (по `STATUS.md`).
 
 ## Материалы
 
-- **Подкаст:** https://youtu.be/PIPnRIrjKBM
+- **Подкаст-источник:** https://youtu.be/PIPnRIrjKBM (`podcast/podcast.uz.vtt` — источник правды для титров)
 - **Референсы стиля:** youtube.com/@OskarHartmannShorts (монтаж), Alisher Isaev (монтаж + речь)
 
 ## Ассеты и лицензии
 
 | Ассет | Источник | Лицензия |
 |---|---|---|
-| Шрифт Montserrat ExtraBold / Bebas / Anton / Caveat | Google Fonts | OFL |
-| Музыка дефолт: `beds/drama-156.mp3` | Mixkit | Mixkit Free |
-| short-01 music: `beds/relaxation-127.mp3` | Mixkit | Mixkit Free |
-| B-roll | Mixkit (через `fetch_broll.py`; Pexels CF) | free stock |
+| Шрифты Montserrat EB / Bebas / Anton / Caveat | Google Fonts | OFL |
+| Музыка `beds/*.mp3` | Mixkit | Mixkit Free |
+| B-roll | Mixkit (`fetch_broll.py`) | free stock |
 
-## Правила проекта (коротко)
+## Правила проекта (коротко; полностью — AGENTS.md)
 
-1. Только реальный B-roll (Mixkit/Pexels…) — **никакого AI-видео**.
-2. Субтитры — **D-Stack**, узбекская латиница, из `podcast.uz.vtt`.
-3. Хук 2–3 с · face-first · честность цифр · outro YT-карточка.
-4. Канон: `python scripts/make_short.py NN`.
-5. Одобрение mp4 = авто-Telegram. Музыку не подбирать вслепую.
+1. ⛔ Генеративные ассеты запрещены (AI-видео/фото/иконки/шрифты) — только живой сток и человеческий дизайн.
+2. Субтитры **D-Stack**, узбекская латиница, тайминги из `podcast.uz.vtt`; цифры — дословно из речи.
+3. Хук в первые ~3 с · Q→A-карта · b-roll без повторов · свой трек на ролик.
+4. Канон сборки: `python scripts/make_short.py NN`. Проверка кадров — глазами.
+5. Одобрение mp4 владельцем = авто-доставка в Telegram.
 
 ## Структура
 
@@ -41,21 +68,12 @@
 | `podcast/` | HD + vtt + transcript |
 | `shorts/` | mp4 + configs + publish |
 | `scripts/` | make_short, delivery, bot… |
-| `textengine/` | Remotion D-Stack |
-| `research/factory/` | PROCESS-артефакты, moments, multi-format |
-| `memory/` | короткие уроки |
+| `textengine/` | Remotion (титры, chapter-bar) |
+| `research/` + `research/factory/` | рынок, конкуренты, планы, артефакты |
+| `memory/` | короткие уроки/blind-spots |
 | `delivery/` | пакеты для TG |
-
-## Статус (детали → STATUS.md)
-
-- [x] Конвейер `make_short.py` + D-Stack + YT outro
-- [x] short-01 эталон + delivery TG
-- [x] short-04 ERP-ложь + delivery TG
-- [ ] short-02 AI-эксперты — фикс (не слать)
-- [ ] Мульти-формат: код speaker_spans (дизайн готов)
-- [ ] Очередь: мошенники → vibe coding → бессонный
 
 ## Инструменты
 
-**TOOLS.md**. Перед работой: `bash scripts/preflight.sh`.  
-Разбор URL: `bash scripts/analyze-url.sh <url>` / `python scripts/analyze_url.py`.
+`TOOLS.md`. Перед работой: `bash scripts/preflight.sh`.
+Разбор URL: `python scripts/analyze_url.py <url>`.
