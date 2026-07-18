@@ -439,18 +439,31 @@ def send_pack(token: str, chat_id: str, sid: str) -> None:
 
 # ------------------------------------------------------------------ commands
 def cmd_whoami(token: str) -> None:
-    r = api(token, "getUpdates", {"limit": 20})
+    """Print chat ids AND forum topic (thread) ids, so topics/'tabs' can be
+    routed. Post one message inside each topic, then run this."""
+    r = api(token, "getUpdates", {"limit": 40})
     seen = set()
     for u in r.get("result", []):
-        chat = (u.get("message") or u.get("edited_message") or {}).get("chat") or {}
+        m = u.get("message") or u.get("edited_message") or {}
+        chat = m.get("chat") or {}
         cid = chat.get("id")
-        if cid is None or cid in seen:
+        if cid is None:
             continue
-        seen.add(cid)
-        print(f"chat_id={cid}  type={chat.get('type')}  "
-              f"name={chat.get('title') or chat.get('username') or chat.get('first_name')}")
+        thread = m.get("message_thread_id")
+        topic = (m.get("forum_topic_created") or {}).get("name")
+        key = (cid, thread)
+        if key in seen:
+            continue
+        seen.add(key)
+        line = (f"chat_id={cid}  type={chat.get('type')}  "
+                f"name={chat.get('title') or chat.get('username') or chat.get('first_name')}")
+        if thread is not None:
+            line += f"  topic_thread_id={thread}"
+        if topic:
+            line += f"  topic_name={topic!r}"
+        print(line)
     if not seen:
-        print("No updates. Send /start to the bot, then run whoami again.")
+        print("No updates. Add the bot to the group, post a message in each topic, then run whoami.")
 
 
 def _keyboard(st: dict) -> dict:
