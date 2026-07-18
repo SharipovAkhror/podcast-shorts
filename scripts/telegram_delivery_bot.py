@@ -456,6 +456,30 @@ def send_pack(token: str, chat_id: str, sid: str) -> None:
 
 
 # ------------------------------------------------------------------ commands
+def cmd_inbox(token: str) -> None:
+    """Print recent owner messages with their topic, so an agent can READ what
+    the owner wrote in the group (owner 2026-07-18: 'you read my messages').
+    Read-only: does not advance the update offset, so messages persist."""
+    r = api(token, "getUpdates", {"limit": 30})
+    topic_name = {TOPIC_ROLIKLAR: "Roliklar", TOPIC_BUS: "Agent-Bus", TOPIC_OPUS: "Opus"}
+    n = 0
+    for u in r.get("result", []):
+        m = u.get("message") or u.get("edited_message") or {}
+        txt = (m.get("text") or "").strip()
+        if not txt:
+            continue
+        frm = (m.get("from") or {})
+        if frm.get("is_bot"):
+            continue  # skip our own bot posts, show only human (owner)
+        th = m.get("message_thread_id")
+        topic = topic_name.get(str(th) if th is not None else None, f"thread={th}")
+        who = frm.get("username") or frm.get("first_name") or frm.get("id")
+        print(f"[{topic}] {who}: {txt}")
+        n += 1
+    if n == 0:
+        print("(no owner messages in recent updates)")
+
+
 def cmd_whoami(token: str) -> None:
     """Print chat ids AND forum topic (thread) ids, so topics/'tabs' can be
     routed. Post one message inside each topic, then run this."""
@@ -560,6 +584,9 @@ def main() -> None:
         sys.exit("Set TELEGRAM_BOT_TOKEN in .env (from @BotFather)")
     if cmd == "whoami":
         cmd_whoami(token)
+        return
+    if cmd == "inbox":
+        cmd_inbox(token)
         return
     if cmd == "listen":
         cmd_listen(token, chat_id)
