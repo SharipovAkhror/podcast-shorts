@@ -37,6 +37,15 @@
   генерацию роликов — потом на слабой, агент сам выбирает инструменты. Ролики сейчас
   НЕ генерировать/не слать.
 
+**Автономный research (2026-07-18 утро, Opus, с запасом лимита):**
+- Иконки: `scripts/fetch_icon.py` (Iconify→gold SVG, реальные дизайнерские) +
+  базовый акцент-набор в gold (cross/arrow-right/arrow-up/trend-up/warning/
+  lightbulb/spinner, Phosphor MIT) → `assets/icons-library.json`. Для тир-2 субтитров.
+- Проверенные базы записаны в `ASSET-DATAPACK-2026.md` §5 (Phosphor/Tabler/Lucide;
+  Lottie с LottieFiles, Simple License без атрибуции).
+- Осталось на след. пробуждениях: Lottie-набор (check/arrow/cross gold) через
+  `@remotion/lottie`; разбор Bee Podcast; полка приятной музыки (метаданные).
+
 **Открыто (следующая модель / позже):** (1) докачать драйв-беды + батч превью →
 ухо-чек; (2) пересобрать 01/02/03 (новый трек тише + неповторный b-roll + центр-
 субтитры + тир-2 типографика); (3) разбор Bee Podcast; (4) `@remotion/lottie` в движок;
