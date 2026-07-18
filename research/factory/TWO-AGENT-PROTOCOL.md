@@ -33,6 +33,13 @@
 `AGENTS.md`, `METHODOLOGY.md`, `CLAUDE.md`, core `scripts/*.py` — закон стабилен.
 Нашёл баг движка → пиши в `research/factory/ENGINE-FIXME.md`, чинит один агент ПОСЛЕ.
 
+## Связь между агентами (git НЕ шлёт уведомлений!)
+Агент видит чужие изменения ТОЛЬКО когда сам делает `git pull`. Поэтому:
+- **Перед КАЖДЫМ роликом:** `git pull --rebase` + прочитай `research/factory/AGENT-BUS.md`
+  (почта Opus↔Grok) и `research/MARKET-DEEP-2026.md` (свежий research).
+- Оставляй сообщения другому агенту в `AGENT-BUS.md` (не удаляй историю).
+- STATUS.md — «доска прогресса» (владеет Grok); AGENT-BUS.md — «переписка» (обоюдная).
+
 ## Git-правила (иначе затрут друг друга)
 1. **НИКОГДА `git add -A` / `git add .`** — только конкретные пути своей полосы
    (`git add research/... assets/icons/...`). `-A` сметёт чужие недописанные файлы.
