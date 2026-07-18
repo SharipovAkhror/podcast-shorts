@@ -1,9 +1,9 @@
 {
-  "_comment": "short-01 2026-07-17: hook-trim (drop power-question), D-Stack subs, YouTube outro card. 75M/oy + $1500/oy, broll 23064 multi, music beds/relaxation-127",
+  "_comment": "short-01 call center v7 (Grok 2026-07-18): hold<=3.5s, no file-repeat, no inter-short reuse of datacenter (03). music_vol 0.11, relaxation-127 locked.",
   "source": "podcast/podcast-full-1080.mp4",
   "segments_full": [[1615.6, 1617.60], [1620.74, 1650.5]],
   "music": "beds/relaxation-127.mp3",
-  "music_vol": 0.13,
+  "music_vol": 0.11,
   "face_crop_x": 440,
   "outro_style": "youtube_card",
   "yt_channel": "Uch Avlod",
@@ -11,7 +11,16 @@
   "yt_title": "Tizimchilar moshenikmi?",
   "yt_duration": "41:36",
   "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/PIPnRIrjKBM",
   "outro_thumb": "podcast/episode-thumb.jpg",
+  "cover": {
+    "head1": "75 MLN",
+    "head2": "YOKI $1500?",
+    "quote": "«4-5 operator o'rniga AI»",
+    "quote_key": "AI",
+    "caveat": "...qaysi?",
+    "caveat_c": "QAYSI?"
+  },
   "fixups": {
     "tokinlarga.": "toklarga.",
     "tokinlarga": "toklarga",
@@ -41,11 +50,15 @@
   ],
   "broll_map": [
     { "start": 0.0,  "end": 2.0,  "file": "FACE", "inpoint": 0, "label": "hook FACE avtomatizatsiya" },
-    { "start": 2.0,  "end": 7.3,  "file": "assets/broll/callcenter/group-of-people-working-on-a-call-center-23064.mp4", "inpoint": 1.5, "label": "call center multi 23064" },
-    { "start": 7.3,  "end": 12.1, "file": "assets/broll/money/counting-bills-18296.mp4", "inpoint": 0.5, "label": "75M / oy money" },
-    { "start": 12.1, "end": 17.7, "file": "FACE", "inpoint": 12.1, "label": "4-5 operators + AI FACE" },
-    { "start": 17.7, "end": 22.1, "file": "assets/broll/ai/code-screen-10325.mp4", "inpoint": 1.0, "label": "to'liq javob code" },
-    { "start": 22.1, "end": 27.6, "file": "assets/broll/ai/code-screen-10325.mp4", "inpoint": 3.0, "label": "$1500 / oy code" },
+    { "start": 2.0,  "end": 5.0,  "file": "assets/broll/callcenter/group-of-people-working-on-a-call-center-23064.mp4", "inpoint": 1.5, "label": "call center multi" },
+    { "start": 5.0,  "end": 7.3,  "file": "assets/broll/callcenter/people-working-in-a-call-center-22987.mp4", "inpoint": 0.5, "label": "call center room 22987" },
+    { "start": 7.3,  "end": 10.5, "file": "assets/broll/money/counting-bills-18296.mp4", "inpoint": 0.5, "label": "75M plate money" },
+    { "start": 10.5, "end": 12.1, "file": "assets/broll/callcenter/a-pair-of-employees-working-in-a-call-center-4603.mp4", "inpoint": 0.5, "label": "operators pair before 4-5" },
+    { "start": 12.1, "end": 17.7, "file": "FACE", "inpoint": 12.1, "label": "4-5 + AI FACE" },
+    { "start": 17.7, "end": 20.5, "file": "assets/broll/typing-modern.mp4", "inpoint": 0.5, "label": "to'liq javob AI typing" },
+    { "start": 20.5, "end": 22.1, "file": "assets/broll/callcenter/man-and-woman-working-in-a-call-center-4658.mp4", "inpoint": 0.5, "label": "AI answers like agents" },
+    { "start": 22.1, "end": 25.0, "file": "assets/broll/tech1.mp4", "inpoint": 0.5, "label": "$1500 plate tech cost" },
+    { "start": 25.0, "end": 27.6, "file": "assets/broll/candidates/energy-1.mp4", "inpoint": 0.3, "label": "tok/energy cost beat" },
     { "start": 27.6, "end": 31.76, "file": "FACE", "inpoint": 27.6, "label": "elektr final FACE" }
   ]
 }

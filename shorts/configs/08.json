@@ -1,0 +1,52 @@
+{
+  "_comment": "short-08 sabotage v1 (Grok 2026-07-18). Arc: staff break system? -> many times ERP -> fear transparency -> theft audit -> flashlight forest. relaxation-140 vol 0.11.",
+  "source": "podcast/podcast-full-1080.mp4",
+  "segments_full": [
+    [1788.84, 1795.72],
+    [1797.16, 1802.08],
+    [1803.44, 1810.28],
+    [1813.48, 1819.96],
+    [1822.16, 1829.44]
+  ],
+  "music": "beds/relaxation-140.mp3",
+  "music_vol": 0.11,
+  "face_crop_x": 460,
+  "outro_style": "youtube_card",
+  "yt_channel": "Uch Avlod",
+  "yt_handle": "@uchavlod_uz",
+  "yt_title": "Tizimchilar moshenikmi?",
+  "yt_duration": "41:36",
+  "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/PIPnRIrjKBM",
+  "outro_thumb": "podcast/episode-thumb.jpg",
+  "cover": {
+    "head1": "SHAFFOFLIKDAN",
+    "head2": "QO'RQISHADI",
+    "quote": "«tizimni buzishga...»",
+    "quote_key": "buzishga",
+    "caveat": "...nima uchun?",
+    "caveat_c": "NIMA UCHUN?"
+  },
+  "fixups": {
+    "Shaffoflikd": "Shaffoflikdan",
+    "Uchshga": "Uchta",
+    "Oje": "Oje",
+    "fanik": "fonarik",
+    "yoriqlikni": "yorug'likni"
+  },
+  "drop": [],
+  "money": [],
+  "overrides": [],
+  "broll_map": [
+    { "start": 0.0,   "end": 3.5,   "file": "FACE", "inpoint": 0, "label": "hook FACE tizimni buzish" },
+    { "start": 3.5,   "end": 6.88,  "file": "assets/broll/office/warehouse-walk-23124-23124.mp4", "inpoint": 0.5, "label": "xodimlar warehouse" },
+    { "start": 6.88,  "end": 10.0,  "file": "FACE", "inpoint": 6.88, "label": "juda ko'p ERP FACE" },
+    { "start": 10.0,  "end": 11.8,  "file": "assets/broll/office/security-cam-48922-48922.mp4", "inpoint": 0.5, "label": "shaffoflik camera" },
+    { "start": 11.8,  "end": 15.0,  "file": "FACE", "inpoint": 11.8, "label": "qo'rqishadi FACE" },
+    { "start": 15.0,  "end": 18.64, "file": "assets/broll/office/inventory-4705-4705.mp4", "inpoint": 0.5, "label": "audit o'g'irlik" },
+    { "start": 18.64, "end": 22.0,  "file": "assets/broll/chaos/thieves-cam-31372-31372.mp4", "inpoint": 0.5, "label": "ushlab berasizlar thieves" },
+    { "start": 22.0,  "end": 25.12, "file": "FACE", "inpoint": 22.0, "label": "ko'rinib qoladi FACE" },
+    { "start": 25.12, "end": 28.5,  "file": "assets/broll/stress/flashlight-dark-23247-23247.mp4", "inpoint": 0.5, "label": "o'rmon fonarik" },
+    { "start": 28.5,  "end": 32.4,  "file": "FACE", "inpoint": 28.5, "label": "yorug'lik kiritamiz FACE" }
+  ]
+}

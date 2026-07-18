@@ -131,3 +131,69 @@
 Инструменты: ...
 Что снизит время на след. разе: ...
 ```
+
+## short-01 Call center — Grok rebuild 2026-07-18
+
+| Шаг | ~мин |
+|---|---|
+| pull/sync + laws check | 1 |
+| render force-cut (words+remotion+composite) | 2.5 |
+| sheet eyes + volumedetect | 1 |
+| cover + TG send Roliklar | 1 |
+| cost topic report | 0.5 |
+| **ИТОГО wall** | **~8** (render alone 2.4) |
+
+**Токены:** точный счёт не виден агенту Grok — смотреть интерфейс сессии.
+**Применил:** face-first hook, vol 0.11, no drama-156, unique b-roll vs other shorts, 75/1500 plates, D-Stack.
+**Не хватало:** drive beds; letter-build SFX still not in Remotion.
+**Score:** 8.5/10 · TG Cost topic 9 + Roliklar 3
+
+
+## short-4 Grok 2026-07-18
+**Wall ~9m** score 8.5
+**Applied:** documentary-148 vol0.11 no drama-156; holds split; unique phone hands; plates 50/100/2x honest; face-first ENG KATTA arc; D-Stack
+**Missing:** length 41s content > market 22-34 ideal; b-roll overlap risk with 02 resolved by unique maps
+**Tokens:** not visible to Grok agent
+
+
+## short-2 Grok 2026-07-18
+**Wall ~10m** score 8.5
+**Applied:** science-169 vol0.11; unique stress/code/office vs 01/04; knife=chef analogy; 95% plate honest; robot-eyes on GPT; D-Stack
+**Missing:** shelf ambient-heavy
+**Tokens:** not visible to Grok agent
+
+
+## short-09 Grok 2026-07-18
+Wall ~11m score 8.5
+Applied: city-135 vol0.11; 3 factors arc; plates 3; unique client/audit/calc b-roll; moshennik punch; expert precision close
+Missing: cut water hard 33s; multi-speaker vtt noise
+Tokens: not visible to Grok
+
+
+## short-03 Grok 2026-07-18
+Wall ~9m score 8.5
+Applied: space-139 vol0.11 no drama-156; unique phone/code/server; BAZASI YOQ punch; vibe coding moral
+Missing: length short story ~29s content
+Tokens: not visible to Grok
+
+
+## short-07 Grok 2026-07-18
+Wall ~10m score 8.5
+Applied: meditation-138 vol0.11; sleepless night b-roll; friend trust handshake; uyqu bermagan punch; andisha
+Missing: emotional long arc trimmed to 32s
+Tokens: not visible to Grok
+
+
+## short-A Grok 2026-07-18
+Wall ~11m score 8
+Applied: space-109 vol0.11; plates 30/15/5/6 honest; 25-30 need 15 now; 5-6 AI agents; expert not replaced; unique office+dev b-roll
+Missing: money plate 5-6 fixups besh/oltalab may need eye check
+Tokens: not visible to Grok
+
+
+## short-8 Grok 2026-07-18
+Wall ~11m score 8
+Applied: relaxation-140 vol0.11; sabotage arc; transparency fear; thieves cam; flashlight forest metaphor; unique warehouse/security
+Missing: flashlight stock is police-ish not pure forest; acceptable metaphor
+Tokens: not visible to Grok
+

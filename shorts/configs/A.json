@@ -1,0 +1,152 @@
+{
+  "_comment": "short-A AI agents 30->15 v1 (Grok 2026-07-18). Arc: AI takes jobs? -> need 25-30 have 15 -> 5-6 agents each -> experts not replaced efficiency up. space-109 vol 0.11. Plates 30/15/5-6.",
+  "source": "podcast/podcast-full-1080.mp4",
+  "segments_full": [
+    [
+      1694.36,
+      1696.92
+    ],
+    [
+      1702.0,
+      1709.24
+    ],
+    [
+      1710.52,
+      1720.96
+    ],
+    [
+      1721.12,
+      1724.88
+    ],
+    [
+      1733.64,
+      1740.96
+    ]
+  ],
+  "music": "beds/space-109.mp3",
+  "music_vol": 0.11,
+  "face_crop_x": 460,
+  "outro_style": "youtube_card",
+  "yt_channel": "Uch Avlod",
+  "yt_handle": "@uchavlod_uz",
+  "yt_title": "Tizimchilar moshenikmi?",
+  "yt_duration": "41:36",
+  "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/PIPnRIrjKBM",
+  "outro_thumb": "podcast/episode-thumb.jpg",
+  "cover": {
+    "head1": "30 O'RNIGA",
+    "head2": "15 KISHI",
+    "quote": "«har birida 5-6 agent»",
+    "quote_key": "5-6",
+    "caveat": "...ish yo'qoladimi?",
+    "caveat_c": "YO'QOLADIMI?"
+  },
+  "fixups": {
+    "Sunni": "Sun'iy",
+    "sunni": "sun'iy",
+    "besh": "5",
+    "talab,": "",
+    "talab": "",
+    "oltalab": "6",
+    "shun": "sun'iy"
+  },
+  "drop": [
+    "talab,",
+    "talab",
+    ""
+  ],
+  "money": [
+    "30",
+    "15",
+    "5",
+    "6"
+  ],
+  "overrides": [],
+  "broll_map": [
+    {
+      "start": 0.0,
+      "end": 2.56,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "hook FACE"
+    },
+    {
+      "start": 2.56,
+      "end": 5.5,
+      "file": "assets/broll/office/open-office-914-914.mp4",
+      "inpoint": 0.5,
+      "label": "25-30"
+    },
+    {
+      "start": 5.5,
+      "end": 7.5,
+      "file": "assets/broll/office/team-office-16256-16256.mp4",
+      "inpoint": 0.3,
+      "label": "15 kishi a"
+    },
+    {
+      "start": 7.5,
+      "end": 9.8,
+      "file": "FACE",
+      "inpoint": 7.5,
+      "label": "15 plate FACE"
+    },
+    {
+      "start": 9.8,
+      "end": 13.0,
+      "file": "FACE",
+      "inpoint": 9.8,
+      "label": "mutaxassis FACE"
+    },
+    {
+      "start": 13.0,
+      "end": 16.0,
+      "file": "assets/broll/ai/programmer-big-41656-41656.mp4",
+      "inpoint": 0.3,
+      "label": "5-6 agents"
+    },
+    {
+      "start": 16.0,
+      "end": 19.0,
+      "file": "assets/broll/ai/pro-dev-41642-41642.mp4",
+      "inpoint": 0.5,
+      "label": "under expert"
+    },
+    {
+      "start": 19.0,
+      "end": 20.24,
+      "file": "FACE",
+      "inpoint": 19.0,
+      "label": "bridge"
+    },
+    {
+      "start": 20.24,
+      "end": 23.5,
+      "file": "assets/broll/ai/computer-code-9757-9757.mp4",
+      "inpoint": 0.5,
+      "label": "kod tezroq"
+    },
+    {
+      "start": 23.5,
+      "end": 24.0,
+      "file": "FACE",
+      "inpoint": 23.5,
+      "label": "pre expert"
+    },
+    {
+      "start": 24.0,
+      "end": 27.5,
+      "file": "FACE",
+      "inpoint": 24.0,
+      "label": "ekspert FACE"
+    },
+    {
+      "start": 27.5,
+      "end": 31.32,
+      "file": "FACE",
+      "inpoint": 27.5,
+      "label": "samaradorlik FACE"
+    }
+  ]
+}

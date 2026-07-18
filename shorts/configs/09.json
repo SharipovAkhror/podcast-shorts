@@ -1,0 +1,63 @@
+{
+  "_comment": "short-09 moshennik 3 factors v1 (Grok 2026-07-18). Arc: uchta faktor -> F1 references/feedback -> F2 no-audit copy -> F3 price without study = scammer -> expert has precision. ~33s. city-135 vol 0.11. Unique b-roll.",
+  "source": "podcast/podcast-full-1080.mp4",
+  "segments_full": [
+    [1116.36, 1118.60],
+    [1119.24, 1124.28],
+    [1130.28, 1133.12],
+    [1150.04, 1151.52],
+    [1179.12, 1182.28],
+    [1197.24, 1203.00],
+    [1211.48, 1215.64],
+    [1228.44, 1233.44],
+    [1271.04, 1274.44]
+  ],
+  "music": "beds/city-135.mp3",
+  "music_vol": 0.11,
+  "face_crop_x": 460,
+  "outro_style": "youtube_card",
+  "yt_channel": "Uch Avlod",
+  "yt_handle": "@uchavlod_uz",
+  "yt_title": "Tizimchilar moshenikmi?",
+  "yt_duration": "41:36",
+  "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/PIPnRIrjKBM",
+  "outro_thumb": "podcast/episode-thumb.jpg",
+  "cover": {
+    "head1": "3 FAKTOR",
+    "head2": "MOSHENIK?",
+    "quote": "«narxni ishni ko'rmasdan»",
+    "quote_key": "narxni",
+    "caveat": "...xato!",
+    "caveat_c": "XATO!"
+  },
+  "fixups": {
+    "copyp": "copy",
+    "mashaniklarga": "moshenniklarga",
+    "Mashanga": "moshennikka",
+    "Masynikda": "moshennikda",
+    "masaniik": "moshennik",
+    "robotini": "rabotani",
+    "jaron": "jarayon",
+    "etapniz": "etapingiz"
+  },
+  "drop": [],
+  "money": ["3"],
+  "overrides": [
+    { "start": 0.92, "end": 1.72, "text": "3" }
+  ],
+  "broll_map": [
+    { "start": 0.0,   "end": 2.24,  "file": "FACE", "inpoint": 0, "label": "hook FACE uchta faktor" },
+    { "start": 2.24,  "end": 5.28,  "file": "assets/broll/promise/client-plan-8909-8909.mp4", "inpoint": 0.5, "label": "F1 loyihalar so'rash" },
+    { "start": 5.28,  "end": 7.28,  "file": "FACE", "inpoint": 5.28, "label": "F1 continue FACE" },
+    { "start": 7.28,  "end": 10.12, "file": "assets/broll/promise/lawyer-client-16106-16106.mp4", "inpoint": 0.5, "label": "mijoz nomer gaplash" },
+    { "start": 10.12, "end": 11.60, "file": "FACE", "inpoint": 10.12, "label": "feedback FACE" },
+    { "start": 11.60, "end": 14.76, "file": "FACE", "inpoint": 11.60, "label": "F2 kuyganmiz FACE" },
+    { "start": 14.76, "end": 17.76, "file": "assets/broll/office/magnify-docs-47732-47732.mp4", "inpoint": 0.5, "label": "audit qilmasdan" },
+    { "start": 17.76, "end": 20.52, "file": "assets/broll/chaos/paper-stack-45923-45923.mp4", "inpoint": 0.3, "label": "copy paste stack" },
+    { "start": 20.52, "end": 23.52, "file": "assets/broll/money/calc-charts-17435-17435.mp4", "inpoint": 0.5, "label": "F3 narx aytish" },
+    { "start": 23.52, "end": 24.68, "file": "assets/broll/money/calc-notebook-34126-34126.mp4", "inpoint": 0.5, "label": "narx bridge" },
+    { "start": 24.68, "end": 29.68, "file": "FACE", "inpoint": 24.68, "label": "moshennik + aniqlik ekspert FACE" },
+    { "start": 29.68, "end": 33.08, "file": "FACE", "inpoint": 29.68, "label": "close FACE" }
+  ]
+}

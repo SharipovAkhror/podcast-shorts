@@ -1,9 +1,9 @@
 {
-  "_comment": "short-04 ERP-lie v5 (D-Stack rebuild, owner-approved honest arc A, 2026-07-17). Arc: lie -> ENG KATTA YOLG'ON -> 50->100->2x -> honest 6 oy-1 yil. Words verbatim from podcast.uz.vtt, water/tangents cut. Face-first, stock = punctuation. Plates 50/100/2x letter-build; duration stated calmly as override punch.",
+  "_comment": "short-04 ERP-lie v6 (Grok 2026-07-18): drop drama-156 -> documentary-148, music_vol 0.11, holds<=3.5s, unique phone clip. Arc locked owner-approved.",
   "source": "podcast/podcast-full-1080.mp4",
   "segments_full": [[504.96, 512.90], [516.68, 525.70], [532.60, 536.20], [546.30, 555.95], [586.90, 593.80], [595.80, 600.30]],
-  "music": "beds/drama-156.mp3",
-  "music_vol": 0.15,
+  "music": "beds/documentary-148.mp3",
+  "music_vol": 0.11,
   "face_crop_x": 460,
   "outro_style": "youtube_card",
   "yt_channel": "Uch Avlod",
@@ -34,17 +34,20 @@
     { "start": 37.10, "end": 41.61, "text": "6 OY-1 YIL" }
   ],
   "broll_map": [
-    { "start": 0.0,   "end": 3.0,   "file": "FACE", "inpoint": 0,    "label": "hook FACE Eldor: ERP o'rnatish tez bo'ladi deyishadi" },
-    { "start": 3.0,   "end": 7.94,  "file": "assets/broll/promise/dashboard-pitch-42649.mp4", "inpoint": 1.0, "label": "ERPchilar pitch -> dashboard promise" },
-    { "start": 7.94,  "end": 11.0,  "file": "assets/broll/promise/support-smile-24060.mp4",  "inpoint": 0.5, "label": "aka ishingiz tez bitib ketadi -> smiling promise" },
-    { "start": 11.0,  "end": 13.5,  "file": "assets/broll/smartphone.mp4",                    "inpoint": 0.5, "label": "telefoningizdan nazorat qilasiz -> phone control (literal)" },
-    { "start": 13.5,  "end": 16.96, "file": "FACE", "inpoint": 13.5, "label": "yolg'on gaplar aytadi -> Eldor" },
-    { "start": 16.96, "end": 20.56, "file": "FACE", "inpoint": 16.96, "label": "Bu ENG KATTA YOLG'ON -> Eldor punch on face" },
-    { "start": 20.56, "end": 23.5,  "file": "assets/broll/chaos/paperwork-overwhelmed-45922.mp4", "inpoint": 0.5, "label": "oldin 50 ta muammo -> paperwork (50 plate)" },
-    { "start": 23.5,  "end": 26.5,  "file": "assets/broll/stress/laptop-dark-tired-5601.mp4",     "inpoint": 1.0, "label": "100 ga chiqib ketadi -> night stress (100 plate)" },
-    { "start": 26.5,  "end": 30.21, "file": "assets/broll/stress/face-rub-report-5488.mp4",       "inpoint": 1.0, "label": "yana ham 2x oshib ketadi -> despair (2x plate)" },
-    { "start": 30.21, "end": 33.5,  "file": "FACE", "inpoint": 30.21, "label": "Yo'q aslida oson bo'lmaydi -> Eldor honest turn" },
-    { "start": 33.5,  "end": 37.11, "file": "assets/broll/office/work-team-working-hard-in-the-office-33429.mp4", "inpoint": 0.5, "label": "mashaqqat katta mehnat yotibdi -> team working hard" },
-    { "start": 37.11, "end": 41.61, "file": "FACE", "inpoint": 37.11, "label": "6 oy-1 yil vaqt ketadi -> Eldor calm truth close" }
+    { "start": 0.0,   "end": 3.0,   "file": "FACE", "inpoint": 0,    "label": "hook FACE Eldor ERP tez" },
+    { "start": 3.0,   "end": 6.0,   "file": "assets/broll/promise/dashboard-pitch-42649.mp4", "inpoint": 1.0, "label": "ERPchilar pitch dashboard" },
+    { "start": 6.0,   "end": 7.94,  "file": "assets/broll/promise/meeting-room-42643.mp4", "inpoint": 0.5, "label": "promise meeting bridge" },
+    { "start": 7.94,  "end": 11.0,  "file": "assets/broll/promise/support-smile-24060.mp4",  "inpoint": 0.5, "label": "aka ishingiz tez bitib" },
+    { "start": 11.0,  "end": 13.5,  "file": "assets/broll/phone/typing-smartphone-hands-39774.mp4", "inpoint": 0.5, "label": "telefoningizdan nazorat" },
+    { "start": 13.5,  "end": 16.96, "file": "FACE", "inpoint": 13.5, "label": "yolg'on gaplar FACE" },
+    { "start": 16.96, "end": 20.56, "file": "FACE", "inpoint": 16.96, "label": "ENG KATTA YOLG'ON FACE" },
+    { "start": 20.56, "end": 23.5,  "file": "assets/broll/chaos/paperwork-overwhelmed-45922.mp4", "inpoint": 0.5, "label": "50 ta muammo paperwork" },
+    { "start": 23.5,  "end": 26.5,  "file": "assets/broll/stress/laptop-dark-tired-5601.mp4",     "inpoint": 1.0, "label": "100 ga chiqib stress" },
+    { "start": 26.5,  "end": 28.7,  "file": "assets/broll/stress/face-rub-report-5488.mp4",       "inpoint": 1.0, "label": "2x oshib despair" },
+    { "start": 28.7,  "end": 30.21, "file": "assets/broll/promise/handshake-closeup-22977.mp4",  "inpoint": 0.3, "label": "2x hold bridge handshake" },
+    { "start": 30.21, "end": 33.5,  "file": "FACE", "inpoint": 30.21, "label": "oson bo'lmaydi FACE" },
+    { "start": 33.5,  "end": 36.5,  "file": "assets/broll/office/work-team-working-hard-in-the-office-33429.mp4", "inpoint": 0.5, "label": "mashaqqat mehnat team" },
+    { "start": 36.5,  "end": 37.11, "file": "FACE", "inpoint": 36.5, "label": "bridge to duration" },
+    { "start": 37.11, "end": 41.61, "file": "FACE", "inpoint": 37.11, "label": "6 oy-1 yil FACE" }
   ]
 }

@@ -1,10 +1,18 @@
 {
-  "_comment": "short-03 vibe coding. segment A = anecdote 2057-2080.3 (GPT app, buttons work, 'bazasi yo'q' punch, extended to finish the sentence about nobody understanding the connection); segment B = moral 2040-2045.5 moved to the end. total ~28.8s. No digit plates. Eldor close-up throughout. 2026-07-17 fix: server-dark.mp4 never existed (dead ref) -> datacenter.mp4 (eye-checked); smartphone.mp4 (off-brand couch/snacks scene) -> assets/broll/phone/typing-smartphone-hands-39774.mp4 (neutral hands close-up, Mixkit); split the 4.9s code-screen hold so no stock plan exceeds 3.5s (2026-07-17 b-roll law); motivational-2.mp3 (untracked pilot-era pick, not on the ear-checked shelf) -> drama-156 (locked DEFAULT_OTIZIM bed, already owner-approved on short-04).",
+  "_comment": "short-03 vibe coding v2 (Grok 2026-07-18): drop drama-156 -> space-139 vol 0.11, unique phone/code (not 01/02/09), holds<=3.5s. Thesis: GPT app without backend/baza.",
   "source": "podcast/podcast-full-1080.mp4",
   "segments_full": [[2057.0, 2080.3], [2040.0, 2045.5]],
-  "music": "beds/drama-156.mp3",
-  "music_vol": 0.14,
+  "music": "beds/space-139.mp3",
+  "music_vol": 0.11,
   "face_crop_x": 450,
+  "outro_style": "youtube_card",
+  "yt_channel": "Uch Avlod",
+  "yt_handle": "@uchavlod_uz",
+  "yt_title": "Tizimchilar moshenikmi?",
+  "yt_duration": "41:36",
+  "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/PIPnRIrjKBM",
+  "outro_thumb": "podcast/episode-thumb.jpg",
   "cover": {
     "head1": "TADBIRKOR ILOVA",
     "head2": "BAZASI YO'Q",
@@ -13,18 +21,26 @@
     "caveat": "...ishlaydimi?",
     "caveat_c": "ISHLAYDIMI?"
   },
-  "fixups": {},
-  "drop": [],
+  "fixups": {
+    "berzifalarni": "ber, vazifalarni",
+    "vr": "",
+    "chalanaliklari": "chala narsalari",
+    "Vib": "Vibe",
+    "GPga": "GPTga"
+  },
+  "drop": ["vr", ""],
   "money": [],
   "overrides": [],
   "broll_map": [
-    { "start": 0.0,   "end": 4.2,   "file": "FACE",                                          "inpoint": 0,     "label": "Bizga tadbirkor kelyapti: men o'zim mobil ilova yasadim debdi -> Eldor hook" },
-    { "start": 4.2,   "end": 7.64,  "file": "assets/broll/phone/typing-smartphone-hands-39774.mp4", "inpoint": 0.5, "label": "Menga shuni chiqarib beringlar debdi. Xo'p mobil ilova ko'rsak -> phone typing" },
-    { "start": 7.64,  "end": 12.04, "file": "FACE",                                          "inpoint": 7.64,  "label": "GPTda yozilgan. GPga aytgan mobil ilova qilib ber, vazifalarni bajarin degan -> Eldor irony" },
-    { "start": 12.04, "end": 15.2,  "file": "assets/broll/ai/code-screen-10325.mp4",         "inpoint": 2.0,   "label": "Jip chiqarib beryapti, ishlatsa bo'ladi -> app/code screen" },
-    { "start": 15.2,  "end": 17.2,  "file": "FACE",                                          "inpoint": 15.2,  "label": "knopkalarni bossangiz bo'ladi, nimadir qilsangiz bo'ladi -> Eldor build to punch" },
-    { "start": 17.2,  "end": 20.28, "file": "assets/broll/datacenter.mp4",                   "inpoint": 1.0,   "label": "Lekin uni orqa tarafi yo'q, bazasi yo'q -> real backend/server, no fake-app equivalent" },
-    { "start": 20.28, "end": 23.32, "file": "FACE",                                          "inpoint": 20.28, "label": "Qayaga ulanganda hech kimni juda ko'p chalanaliklari bor -> Eldor close on punch" },
-    { "start": 23.32, "end": 28.8,  "file": "FACE",                                          "inpoint": 23.32, "label": "vibe codingni o'zini ilmi bor, yo'nalishi bor -> Eldor moral" }
+    { "start": 0.0,   "end": 3.5,   "file": "FACE", "inpoint": 0, "label": "hook FACE tadbirkor ilova" },
+    { "start": 3.5,   "end": 6.5,   "file": "assets/broll/phone/social-scroll-8766-8766.mp4", "inpoint": 0.5, "label": "mobil ilova phone" },
+    { "start": 6.5,   "end": 9.5,   "file": "FACE", "inpoint": 6.5, "label": "GPT yozilgan FACE" },
+    { "start": 9.5,   "end": 12.5,  "file": "assets/broll/ai/codes-complex-41654-41654.mp4", "inpoint": 0.3, "label": "GPT code app" },
+    { "start": 12.5,  "end": 15.2,  "file": "assets/broll/ai/code-macro-1729-1729.mp4", "inpoint": 0.5, "label": "knopkalar ishlaydi code" },
+    { "start": 15.2,  "end": 17.2,  "file": "FACE", "inpoint": 15.2, "label": "build punch FACE" },
+    { "start": 17.2,  "end": 20.28, "file": "assets/broll/candidates/server-1.mp4", "inpoint": 0.5, "label": "orqa tarafi/bazasi yo'q server" },
+    { "start": 20.28, "end": 23.32, "file": "FACE", "inpoint": 20.28, "label": "chalanalik FACE" },
+    { "start": 23.32, "end": 26.5,  "file": "FACE", "inpoint": 23.32, "label": "vibe coding ilmi FACE" },
+    { "start": 26.5,  "end": 28.8,  "file": "assets/broll/phone/scroll-sitting-4801-4801.mp4", "inpoint": 0.5, "label": "moral phone beat" }
   ]
 }
