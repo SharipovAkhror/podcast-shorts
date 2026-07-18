@@ -1,6 +1,7 @@
 # ENGINE-FIXME — баги движка (чинить ПОСЛЕ параллели)
 
-> Записано Grok 2026-07-18. Core scripts заморожены на время Opus+Grok.
+> Лог находок конвейера (роль Generator / Lead). 2026-07-18. Core scripts — по STATUS;
+> при параллели Research+Generator см. `TWO-AGENT-PROTOCOL.md` / `AGENT-ROLES.md`.
 
 ## 1. `telegram_delivery_bot.py send` ломает буквенные id
 

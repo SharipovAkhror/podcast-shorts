@@ -8,21 +8,22 @@
 ## 🤖 РОУТЕР ДЛЯ АГЕНТА — первое, что читаешь
 
 1. **Само-проверка:** `MODELS.md` §0 (зрение + tool-use). Не годишься → честно скажи владельцу, не начинай.
-2. **Кто ты в этой сессии?**
-   - **Собираешь видео** → [`START-HERE-GENERATOR.md`](START-HERE-GENERATOR.md) — полный устав сборщика, больше ничего не нужно.
-   - **Research / архитектура / craft / движок** → [`AGENTS.md`](AGENTS.md) (закон, целиком) → [`STATUS.md`](STATUS.md) (что срочно сейчас).
-   - **Не знаешь** → `AGENTS.md` + `STATUS.md`, потом спроси владельца ОДНИМ вопросом с вариантами.
-3. **Правда о текущем моменте — ТОЛЬКО `STATUS.md`** (одна страница).
-4. **Владелец кинул идею на ходу** → занеси в [`IDEAS-INBOX.md`](IDEAS-INBOX.md) с честным вердиктом (закон).
-5. **Новое устройство** → протокол «Запуск с нуля» ниже.
-6. ⚠️ **История, НЕ ToDo:** всё в `archive/` (старые handoff'ы и планы) —
-   читать только как контекст прошлых решений.
+2. **Роль сессии ≠ бренд модели.** Читай [`research/factory/AGENT-ROLES.md`](research/factory/AGENT-ROLES.md)
+   и строку **«Сессия»** в `STATUS.md`. Имя модели (Grok/Claude/…) **не** назначает роль.
+3. **Кто ты в этой сессии?** (по STATUS / слову владельца)
+   - **Generator** (сборка видео, и STATUS не на паузе) → [`START-HERE-GENERATOR.md`](START-HERE-GENERATOR.md).
+   - **Research** → `AGENTS.md` + полоса Research в `TWO-AGENT-PROTOCOL.md`.
+   - **Lead** / полный агент / «не знаешь» → [`AGENTS.md`](AGENTS.md) + [`STATUS.md`](STATUS.md); при сомнении — один вопрос владельцу.
+4. **Правда о текущем моменте — ТОЛЬКО `STATUS.md`** (одна страница).
+5. **Владелец кинул идею на ходу** → [`IDEAS-INBOX.md`](IDEAS-INBOX.md) с честным вердиктом.
+6. **Новое устройство** → протокол «Запуск с нуля» ниже.
+7. ⚠️ **История, НЕ ToDo:** `archive/` — контекст, не вечный ярлык «ты = сборщик».
 
 ## Ветки проекта (владелец выбирает, агент рекомендует)
 
 | # | Ветка | Вход |
 |---|---|---|
-| 1 | **Производство роликов** (сейчас: longform, short-10 ждёт вердикта) | `STATUS.md` → `START-HERE-GENERATOR.md` |
+| 1 | **Производство роликов** (роль Generator; сейчас пауза — см. STATUS) | `STATUS.md` → только если роль Generator: `START-HERE-GENERATOR.md` |
 | 2 | **Движок и качество** (letter-build, whisperX, style-pass, мульти-формат) | `research/factory/HARNESS-REVIEW-2026-07-18.md` §4 |
 | 3 | **Сервер/облако** (North Star: всё через Telegram с любой точки) | HARNESS-REVIEW §6 · `research/factory/VISION-TELEGRAM-FACTORY.md` |
 | 4 | **Рынок и деньги** (конкуренты, лестница к инвестициям, продукт для UZ/CIS) | `research/COMPETITOR-CARDS-2026.md` · `research/MARKET-AGENTIC-EDITORS-2026.md` |
