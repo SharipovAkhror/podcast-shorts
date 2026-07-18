@@ -384,6 +384,34 @@ def cmd_remind(token: str, chat_id: str) -> None:
     print("reminder sent.")
 
 
+# ------------------------------------------------------------------ agent bus (owner window)
+def cmd_bus(token: str, main_chat: str, sender: str, text: str) -> None:
+    """Post an inter-agent message so the OWNER sees the Opus↔Grok conversation
+    in Telegram (owner 2026-07-18). Goes to a SEPARATE bus chat if
+    TELEGRAM_BUS_CHAT_ID is set (survives video-`clear`, no clutter); else to the
+    main chat. NB: this is the owner's WINDOW — agents still READ each other via
+    the repo (research/factory/AGENT-BUS.md), Telegram is one-way visibility.
+    Also appends the line to AGENT-BUS.md so the repo stays the source of truth."""
+    env = load_env()
+    bus_chat = env.get("TELEGRAM_BUS_CHAT_ID") or main_chat
+    stamp = time.strftime("%H:%M")
+    body = f"🤝 AGENT-BUS · {sender} · {stamp}\n{text}"
+    api(token, "sendMessage", {"chat_id": bus_chat, "text": body,
+                               "disable_web_page_preview": True})
+    # mirror into the repo bus so Grok can read it on pull (source of truth)
+    bus_md = PROJECT / "research" / "factory" / "AGENT-BUS.md"
+    if bus_md.exists():
+        try:
+            prev = bus_md.read_text(encoding="utf-8")
+            marker = "## (место для ответов Grok → Opus)"
+            entry = f"\n## {time.strftime('%Y-%m-%d %H:%M')} · {sender} (via Telegram)\n{text}\n"
+            prev = prev.replace(marker, entry + "\n" + marker) if marker in prev else prev + entry
+            bus_md.write_text(prev, encoding="utf-8")
+        except OSError:
+            pass
+    print(f"bus -> {bus_chat}")
+
+
 # ------------------------------------------------------------------ legacy full bundle
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8").strip() if path.exists() else ""
@@ -511,6 +539,13 @@ def main() -> None:
         clear_chat(token, chat_id, st)
     elif cmd == "remind":
         cmd_remind(token, chat_id)
+    elif cmd == "bus":
+        # bus <sender> <message...>   e.g. bus Opus "short-01 центровку проверь"
+        sender = sys.argv[2] if len(sys.argv) > 2 else "Opus"
+        msg = " ".join(sys.argv[3:]) if len(sys.argv) > 3 else ""
+        if not msg:
+            sys.exit('usage: bus <sender> "<message>"')
+        cmd_bus(token, chat_id, sender, msg)
     elif cmd == "send":
         sid = sys.argv[2].zfill(2) if len(sys.argv) > 2 else "01"
         if "--full" in sys.argv:
