@@ -1,30 +1,19 @@
-# СТАТУС · 2026-07-18/19 · 🌙 НОЧЬ · HANDOFF → НОВЫЙ ЧАТ
+# СТАТУС · 2026-07-19 · Lead · ПРОИЗВОДСТВО СТОП · агент на паузе
 
 ## Сессия
 - **роль: Lead** · производство **СТОП**
-- **Этот чат: handoff** (эвристика 70% / 4+ блока). Дальше → новый чат.
+- Ночной deep research **сдан** → агент отдыхает до команды владельца.
 
-## Сделано ночью
-- `NIGHT-HANDOFF-PROTOCOL` + `HANDOFF-NIGHT.md`
-- Onboarding: GOTCHAS, ARCHITECT, Critic (слияние с origin harness)
-- Bot: letter sid + **auto-reencode >48MB** (FIXME #1–2)
-- smoke_engine · `assets/MANIFEST.md` · MF-2a doc
-- Specs style-pass / biznes-viz (origin)
+## Сделано
+- **GTM deep research:** `research/DEEP-RESEARCH-OWNER-GTM-2026-07-19.md`
+  (рынок клипперов, прайс, 90 дней, ICP, unit-economics, риски).
+- Ссылка из `BUSINESS-MODEL-2026.md` + строка в IDEAS-INBOX.
+- Ранее ночью: handoff 70%, MANIFEST, bot reencode, MF-2a doc, smoke.
 
-## Next (новый чат)
-1. smoke verify  
-2. STYLE-PASS thin code **или** Critic dry-run  
-3. music shelf tags  
-
-## Не трогать
-short-10 вердикт · полные render · TG send  
-
-## Промпт для нового чата
-```
-Продолжи ночь. Lead. СТОП производства.
-STATUS.md + HANDOFF-NIGHT.md + NIGHT-HANDOFF-PROTOCOL.md
-Next из HANDOFF. При 70%/эвристике — снова handoff.
-```
+## Когда вернёшься
+1. Прочитай **§0 + §3 + §9** в DEEP-RESEARCH-OWNER-GTM (10 мин).
+2. Вердикт short-10 / прайс Pilot 5 — когда готов.
+3. Производство — только по явной команде.
 
 ## Рабочая папка
 `C:\Users\User\Documents\GitHub\podcast-shorts`
