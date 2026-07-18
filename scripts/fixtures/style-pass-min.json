@@ -1,0 +1,15 @@
+{
+  "_comment": "Minimal style-pass contract fixture for smoke_engine (not a real short).",
+  "_mode": "style-pass",
+  "source": "inbox/style/demo.mp4",
+  "segments_full": [[0, 20.0]],
+  "music": "beds/relaxation-127.mp3",
+  "music_vol": 0.11,
+  "face_crop_x": 360,
+  "outro_style": "none",
+  "broll_map": [
+    {"start": 0, "end": 20.0, "file": "FACE", "label": "full-face"}
+  ],
+  "money": [],
+  "fixups": {}
+}

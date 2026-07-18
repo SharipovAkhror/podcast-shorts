@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Smoke tests for ReelArchitect harness (no full render required).
+
+Usage:
+  PYTHONUTF8=1 python scripts/smoke_engine.py
+
+Exit 0 = all RUN cases passed (SKIP is ok).
+Exit 1 = any FAIL.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT / "scripts"))
+
+SHORTS_CFG = PROJECT / "shorts" / "configs"
+VTT = PROJECT / "podcast" / "podcast.uz.vtt"
+FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
+FIXTURES = PROJECT / "scripts" / "fixtures"
+
+passed = failed = skipped = 0
+
+
+def ok(name: str, detail: str = "") -> None:
+    global passed
+    passed += 1
+    print(f"  PASS  {name}" + (f"  ({detail})" if detail else ""))
+
+
+def fail(name: str, detail: str) -> None:
+    global failed
+    failed += 1
+    print(f"  FAIL  {name}: {detail}")
+
+
+def skip(name: str, reason: str) -> None:
+    global skipped
+    skipped += 1
+    print(f"  SKIP  {name}: {reason}")
+
+
+def test_docs_router() -> None:
+    name = "docs_router_present"
+    need = [
+        PROJECT / "README.md",
+        PROJECT / "STATUS.md",
+        PROJECT / "AGENTS.md",
+        PROJECT / "GOTCHAS.md",
+        PROJECT / "START-HERE-ARCHITECT.md",
+        PROJECT / "START-HERE-GENERATOR.md",
+        PROJECT / "research" / "factory" / "CRITIC-PROTOCOL.md",
+        PROJECT / "research" / "factory" / "STYLE-PASS-SPEC.md",
+        PROJECT / "research" / "factory" / "BIZNES-VIZ-SPEC.md",
+    ]
+    missing = [str(p.relative_to(PROJECT)) for p in need if not p.exists()]
+    if missing:
+        fail(name, "missing: " + ", ".join(missing))
+    else:
+        ok(name, f"{len(need)} entry docs")
+
+
+def test_agents_gotchas_clean() -> None:
+    """Critic: AGENTS gotchas block must not contain broken escapes."""
+    name = "agents_gotchas_clean"
+    text = (PROJECT / "AGENTS.md").read_text(encoding="utf-8")
+    if "GOTCHAS.md" not in text:
+        fail(name, "no GOTCHAS.md pointer")
+        return
+    bad = []
+    # Broken escape artifacts: "\r" eaten from "\research" -> bare "esearch" at line start
+    for line in text.splitlines():
+        s = line.lstrip("> ").strip()
+        if s.startswith("esearch/") or s.startswith("ools/") or s.startswith("elegram"):
+            bad.append(f"broken path line: {s[:40]}")
+            break
+    if "\x0b" in text or "\x0c" in text:
+        bad.append("control chars in AGENTS")
+    chunk = text.split("## Известные грабли")[1].split("## Текущее состояние")[0]
+    if "GOTCHAS.md" not in chunk:
+        bad.append("gotchas section missing GOTCHAS.md")
+    if "CRITIC-PROTOCOL" not in chunk:
+        bad.append("gotchas section missing Critic pointer")
+    if bad:
+        fail(name, "; ".join(bad))
+    else:
+        ok(name, "GOTCHAS link + clean text")
+
+
+def test_configs_load() -> None:
+    name = "configs_json_load"
+    if not SHORTS_CFG.is_dir():
+        fail(name, "shorts/configs missing")
+        return
+    cfgs = list(SHORTS_CFG.glob("*.json"))
+    if not cfgs:
+        fail(name, "no configs")
+        return
+    bad = []
+    required = ("source", "segments_full", "broll_map")
+    for p in cfgs:
+        try:
+            c = json.loads(p.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as e:
+            bad.append(f"{p.name}: {e}")
+            continue
+        for k in required:
+            if k not in c:
+                bad.append(f"{p.name}: missing {k}")
+        segs = c.get("segments_full") or []
+        if not segs:
+            bad.append(f"{p.name}: empty segments_full")
+        else:
+            for a, b in segs:
+                if b <= a:
+                    bad.append(f"{p.name}: bad seg {a}->{b}")
+    if bad:
+        fail(name, "; ".join(bad[:8]))
+    else:
+        ok(name, f"{len(cfgs)} configs")
+
+
+def test_style_pass_fixture() -> None:
+    """Load fixture file from disk (not in-memory tautology)."""
+    name = "style_pass_fixture"
+    path = FIXTURES / "style-pass-min.json"
+    if not path.exists():
+        fail(name, f"missing {path}")
+        return
+    c = json.loads(path.read_text(encoding="utf-8"))
+    if c.get("_mode") != "style-pass":
+        fail(name, "need _mode=style-pass")
+        return
+    segs = c.get("segments_full") or []
+    if not segs or segs[0][0] != 0:
+        fail(name, "segments should start at 0")
+        return
+    plans = c.get("broll_map") or []
+    if not plans or plans[0].get("file") != "FACE":
+        fail(name, "minimal FACE plan required")
+        return
+    if abs(plans[-1]["end"] - sum(b - a for a, b in segs)) > 0.01:
+        fail(name, "broll end != segment total")
+        return
+    ok(name, path.name)
+
+
+def test_biznes_viz_fixture() -> None:
+    name = "biznes_viz_fixture"
+    path = FIXTURES / "viz-map-sample.json"
+    if not path.exists():
+        fail(name, f"missing {path}")
+        return
+    allowed = {"kpi-row", "line-up", "sheet", "compare", "alert"}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    items = data.get("viz_map") or []
+    if not items:
+        fail(name, "empty viz_map")
+        return
+    for item in items:
+        if item.get("type") not in allowed:
+            fail(name, f"unknown type {item.get('type')}")
+            return
+        if item["end"] <= item["start"]:
+            fail(name, "bad times")
+            return
+    ok(name, f"{len(items)} viz items")
+
+
+def test_cut_is_stale_real() -> None:
+    """Call Short.cut_is_stale() with temp cut + sidecar (not reimplemented logic)."""
+    name = "cut_is_stale_real"
+    try:
+        import make_short
+    except Exception as e:
+        skip(name, f"import make_short: {e}")
+        return
+    # Need a real config on disk to construct Short; use 01 if present
+    cfg_path = SHORTS_CFG / "01.json"
+    if not cfg_path.exists():
+        skip(name, "no 01.json")
+        return
+    try:
+        s = make_short.Short("01")
+    except Exception as e:
+        fail(name, f"Short('01'): {e}")
+        return
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        s.cut = td / "01-cut.mp4"
+        s.cut_meta = td / "01-cut.segments.json"
+        s.cut.write_bytes(b"\x00" * 200)
+        # mismatch vs live segments -> stale True
+        s.cut_meta.write_text(json.dumps([[0, 1]]), encoding="utf-8")
+        if not s.cut_is_stale():
+            fail(name, "expected stale on mismatch")
+            return
+        # match -> stale False
+        s.cut_meta.write_text(json.dumps([list(x) for x in s.segments]), encoding="utf-8")
+        if s.cut_is_stale():
+            fail(name, "expected fresh on match")
+            return
+    ok(name, "Short.cut_is_stale()")
+
+
+def test_bot_norm_sid() -> None:
+    """Import real norm_sid from telegram bot (no drift)."""
+    name = "bot_norm_sid"
+    try:
+        import telegram_delivery_bot as bot
+    except Exception as e:
+        fail(name, f"import: {e}")
+        return
+    if not hasattr(bot, "norm_sid"):
+        fail(name, "norm_sid missing on bot module")
+        return
+    cases = [("1", "01"), ("10", "10"), ("A", "A"), ("style-01", "style-01"), ("", "01")]
+    for raw, want in cases:
+        got = bot.norm_sid(raw)
+        if got != want:
+            fail(name, f"{raw!r} -> {got!r} want {want!r}")
+            return
+    ok(name, "telegram_delivery_bot.norm_sid")
+
+
+def test_vtt_words_slice() -> None:
+    name = "vtt_words_slice"
+    if not VTT.exists():
+        skip(name, "podcast.uz.vtt missing")
+        return
+    try:
+        import vtt_words
+    except Exception as e:
+        fail(name, f"import: {e}")
+        return
+    segs = [(504.0, 509.0)]
+    try:
+        out = vtt_words.build_cut_words(
+            VTT, segs, fixups={}, money=set(), drop=[], overrides=[]
+        )
+    except Exception as e:
+        fail(name, str(e))
+        return
+    if not out:
+        fail(name, "0 words in window")
+        return
+    if "start" not in out[0] or "word" not in out[0]:
+        fail(name, "word shape")
+        return
+    ok(name, f"{len(out)} words")
+
+
+def test_media_optional() -> None:
+    name = "ffmpeg_available"
+    if not FFMPEG.exists():
+        skip(name, "tools/ffmpeg not in this worktree (ok for harness/doc work)")
+        return
+    ok(name, FFMPEG.name)
+
+
+def main() -> int:
+    print("=== smoke_engine ===")
+    test_docs_router()
+    test_agents_gotchas_clean()
+    test_configs_load()
+    test_style_pass_fixture()
+    test_biznes_viz_fixture()
+    test_bot_norm_sid()
+    test_cut_is_stale_real()
+    test_vtt_words_slice()
+    test_media_optional()
+    print(f"\n=== result PASS={passed} FAIL={failed} SKIP={skipped} ===")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

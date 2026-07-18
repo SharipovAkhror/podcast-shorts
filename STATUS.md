@@ -1,31 +1,33 @@
-# СТАТУС · 2026-07-18 (вечер) · ⏸ ПРОИЗВОДСТВО НА ПАУЗЕ — ПРОЕКТ-ФАЗА
+# СТАТУС · 2026-07-18 (ночь) · ⏸ ПРОИЗВОДСТВО НА ПАУЗЕ — ПРОЕКТ-ФАЗА
 
 ## Сессия
-- **роль: Lead** (полный агент по задаче владельца; **не** Generator)
-- производство роликов: **СТОП** до явной команды владельца
-- ярлыки: `research/factory/AGENT-ROLES.md` (роль ≠ имя модели)
+- **роль: Lead** (Grok 4.5) — харнесс + спеки; **не** Generator
+- производство роликов: **СТОП**
+- 2-я личность: `research/factory/CRITIC-PROTOCOL.md` (Builder + Critic)
 
 ## Сейчас
-Владелец приостановил генерацию роликов. Проект перерос в **конвейер-продукт**
-(агентный монтажёр). Фаза «только проект»: рынок, бизнес-модель, харнесс.
-**Generator-роль не активна** — ролики не собирать, пока владелец не назначит.
+Владелец: пилить 1→2→3→5 (онбординг, smoke, style-pass, biznes-viz);
+**4 / 6 / 7 отложены** (бизнес-модель v2, research-пакеты, eye-QA).
+Отчёты → `AGENT-BUS.md` сверху (канал git).
 
-### Сделано в проект-фазе (2026-07-18)
-- Рынок: `research/MARKET-AGENTIC-EDITORS-2026.md` + визитки
-  `research/COMPETITOR-CARDS-2026.md`.
-- Бизнес-модель (черновик): `research/BUSINESS-MODEL-2026.md`.
-- Харнесс-ревью: `research/factory/HARNESS-REVIEW-2026-07-18.md`.
-- Вход: роутер `README.md` + `IDEAS-INBOX.md` + `research/AI-STACK-SCHOOL.md`.
-- **Роли без бренда модели:** `AGENT-ROLES.md` + переписаны полосы
-  `TWO-AGENT-PROTOCOL.md` / `START-HERE-GENERATOR.md`.
+### Сделано этой сессией (Grok Lead)
+1. **Онбординг:** `START-HERE-ARCHITECT.md` · `GOTCHAS.md` · AGENTS грабли сжаты · README роутер
+2. **Smoke:** `scripts/smoke_engine.py` — **PASS 8 / SKIP 1** (нет ffmpeg в worktree)
+3. **Style-pass спека (не код):** `research/factory/STYLE-PASS-SPEC.md`
+4. **biznes-viz спека (не код):** `research/factory/BIZNES-VIZ-SPEC.md` · VISUAL-LAYERS rename
+5. **Critic-протокол** + subagent PASS-with-fix + fixes (norm_sid, fixtures, AGENTS)
+6. TG `norm_sid` (send/show + style-01); ENGINE-FIXME #1 closed
+7. IDEAS-INBOX: style-pass + biznes-viz → ✅ спека
 
 ### Последнее видео
-short-10 (longform ERP-ложь, 8.5/10) — в TG, ждёт вердикта владельца.
+short-10 (longform ERP-ложь) — в TG, ждёт вердикта (не блокирует).
 
-### Дальше (по выбору владельца)
-1. Разбор блокеров из HARNESS-REVIEW §2 + IDEAS-INBOX.
-2. Витрина/расширение: style-pass, полки, biznes-viz.
-3. Вердикт short-10 — когда готов (не блокирует проект-фазу).
+### Дальше
+1. Critic-pass + push AGENT-BUS (этот цикл).
+2. На машине с tools/: полный smoke + mock KPI stills (biznes-viz Phase 1).
+3. Код style-pass Phase A — только после unpause / явного старта.
+4. Отложено: business-model v2 · ASR/NotebookLM · eye-QA optimize.
 
 ### Рабочая папка
-`C:\Users\User\Documents\GitHub\podcast-shorts`
+Worktree: `…/worktrees/github-podcast-shorts/2026-07-18-71123d9e`  
+Канон-машина (tools/HD): `C:\Users\User\Documents\GitHub\podcast-shorts`

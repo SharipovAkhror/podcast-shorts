@@ -1,0 +1,26 @@
+{
+  "_comment": "Sample viz_map for biznes-viz smoke (numbers illustrative only).",
+  "viz_map": [
+    {
+      "start": 2.0,
+      "end": 4.5,
+      "type": "kpi-row",
+      "props": {
+        "items": [
+          {"label": "Muammo", "value": "50", "tone": "warn"},
+          {"label": "Vada", "value": "0", "tone": "muted"},
+          {"label": "Haqiqat", "value": "100", "tone": "gold"}
+        ]
+      }
+    },
+    {
+      "start": 10.0,
+      "end": 12.0,
+      "type": "compare",
+      "props": {
+        "left": {"label": "Oldin", "value": "2 hafta"},
+        "right": {"label": "Keyin", "value": "3 daqiqa"}
+      }
+    }
+  ]
+}

@@ -14,8 +14,9 @@
 | Роль | Что делает | Entry |
 |---|---|---|
 | **Lead** | Полный агент: стратегия, харнесс, research, движок, сборка — по `STATUS` | `AGENTS.md` → `STATUS.md` |
-| **Research** | Рынок, DNA, спеки, полки ассетов; не шлёт видео в TG | `AGENTS.md` + полоса Research |
+| **Research** | Рынок, DNA, спеки, полки ассетов; не шлёт видео в TG | `START-HERE-ARCHITECT.md` |
 | **Generator** | Сборка роликов по брифу; Telegram send; cost-log | `START-HERE-GENERATOR.md` |
+| **Critic** (режим) | Ловит ошибки Builder'а; не роль сессии | `CRITIC-PROTOCOL.md` |
 | **(снят)** | Нет активной полосы — только `STATUS` + вопрос владельцу | — |
 
 Параллель двух агентов = две **роли** (Research + Generator), не «Opus + Grok».

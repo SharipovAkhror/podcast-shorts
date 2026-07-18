@@ -38,6 +38,20 @@ import urllib.request
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
+
+
+def norm_sid(raw: str) -> str:
+    """Normalize short id for CLI: digit ids zero-pad; letters/style ids keep.
+
+    ENGINE-FIXME #1: zfill('A') -> '0A' broke send/show for letter configs.
+    style-01 and similar must pass through unchanged.
+    """
+    s = (raw or "").strip()
+    if not s:
+        return "01"
+    if s.isdigit():
+        return s.zfill(2)
+    return s
 SHORTS = PROJECT / "shorts"
 BUILD = PROJECT / "build"
 FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
@@ -612,7 +626,7 @@ def main() -> None:
             sys.exit('usage: think "<reasoning>"')
         cmd_bus(token, chat_id, "Opus", msg, topic="opus")
     elif cmd == "send":
-        sid = sys.argv[2].zfill(2) if len(sys.argv) > 2 else "01"
+        sid = norm_sid(sys.argv[2] if len(sys.argv) > 2 else "01")
         if "--full" in sys.argv:
             send_pack(token, chat_id, sid)
         else:
@@ -625,7 +639,8 @@ def main() -> None:
     elif cmd == "show":
         # show KEY sid1 sid2 ...   (rebuild a workspace cleanly)
         key = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_KEY
-        sids = [a.zfill(2) for a in sys.argv[3:] if a.isdigit() or len(a) == 2]
+        # Accept digit, letter (A), and style-pass ids (style-01)
+        sids = [norm_sid(a) for a in sys.argv[3:] if a and not a.startswith("-")]
         show_podcast(token, chat_id, key, sids, st)
     elif cmd == "switch":
         key = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_KEY

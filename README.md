@@ -12,12 +12,13 @@
    и строку **«Сессия»** в `STATUS.md`. Имя модели (Grok/Claude/…) **не** назначает роль.
 3. **Кто ты в этой сессии?** (по STATUS / слову владельца)
    - **Generator** (сборка видео, и STATUS не на паузе) → [`START-HERE-GENERATOR.md`](START-HERE-GENERATOR.md).
-   - **Research** → `AGENTS.md` + полоса Research в `TWO-AGENT-PROTOCOL.md`.
+   - **Research / Architect** (проект, харнесс, спеки) → [`START-HERE-ARCHITECT.md`](START-HERE-ARCHITECT.md).
    - **Lead** / полный агент / «не знаешь» → [`AGENTS.md`](AGENTS.md) + [`STATUS.md`](STATUS.md); при сомнении — один вопрос владельцу.
-4. **Правда о текущем моменте — ТОЛЬКО `STATUS.md`** (одна страница).
-5. **Владелец кинул идею на ходу** → [`IDEAS-INBOX.md`](IDEAS-INBOX.md) с честным вердиктом.
-6. **Новое устройство** → протокол «Запуск с нуля» ниже.
-7. ⚠️ **История, НЕ ToDo:** `archive/` — контекст, не вечный ярлык «ты = сборщик».
+4. **Грабли:** [`GOTCHAS.md`](GOTCHAS.md) · **2-я личность (ошибки):** [`research/factory/CRITIC-PROTOCOL.md`](research/factory/CRITIC-PROTOCOL.md).
+5. **Правда о текущем моменте — ТОЛЬКО `STATUS.md`** (одна страница).
+6. **Владелец кинул идею на ходу** → [`IDEAS-INBOX.md`](IDEAS-INBOX.md) с честным вердиктом.
+7. **Новое устройство** → протокол «Запуск с нуля» ниже.
+8. ⚠️ **История, НЕ ToDo:** `archive/` — контекст, не вечный ярлык «ты = сборщик».
 
 ## Ветки проекта (владелец выбирает, агент рекомендует)
 

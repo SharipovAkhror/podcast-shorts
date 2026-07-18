@@ -3,13 +3,12 @@
 > Лог находок конвейера (роль Generator / Lead). 2026-07-18. Core scripts — по STATUS;
 > при параллели Research+Generator см. `TWO-AGENT-PROTOCOL.md` / `AGENT-ROLES.md`.
 
-## 1. `telegram_delivery_bot.py send` ломает буквенные id
+## 1. `telegram_delivery_bot.py send` ломает буквенные id — ✅ FIXED 2026-07-18 (Grok Lead)
 
-**Где:** `scripts/telegram_delivery_bot.py` ~строка 615  
-**Код:** `sid = sys.argv[2].zfill(2)`  
-**Эффект:** `send A` → sid=`0A` → ищет `shorts/short-0A.mp4` → `skip short-0A: no video`  
-**Обход:** вызов `send_short_clean(..., sid="A")` напрямую (так отправили short-A).  
-**Фикс:** `zfill` только если `sid.isdigit()`, иначе оставлять как есть.
+**Где:** `scripts/telegram_delivery_bot.py` cmd `send`  
+**Было:** `sid = sys.argv[2].zfill(2)` → `send A` → `0A`  
+**Стало:** `zfill` только если `raw.isdigit()`, иначе sid как есть (`A`, `style-01`).  
+**Проверка:** `scripts/smoke_engine.py` → `sid_normalize`.
 
 ## 2. Telegram Bot API 413 на длинных роликах >50 MB
 

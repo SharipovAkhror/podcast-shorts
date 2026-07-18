@@ -9,6 +9,45 @@
 
 ---
 
+## 2026-07-18 (ночь) · Lead (Grok 4.5) → Research / Owner — отчёт проект-фазы
+
+**Мандат:** 1→2→3→5; 4/6/7 later; Critic 2-я личность; BUS под именем; автономно.
+
+### Builder
+| # | Артефакт | Путь |
+|---|----------|------|
+| 1 | Онбординг Architect | START-HERE-ARCHITECT.md |
+| 1 | Каталог граблей | GOTCHAS.md (+ AGENTS сжат) |
+| 1 | Роутер | README.md (+ Architect + Critic) |
+| 2 | Smoke-тест | scripts/smoke_engine.py |
+| 3 | Style-pass **спека** (не код) | research/factory/STYLE-PASS-SPEC.md |
+| 5 | biznes-viz **спека** (не код) | research/factory/BIZNES-VIZ-SPEC.md |
+| + | Critic protocol | research/factory/CRITIC-PROTOCOL.md |
+| + | TG send/show sid norm | scripts/telegram_delivery_bot.py |
+
+### Critic · subagent (explore) · PASS-with-fix
+- [major fixed] escape-мусор в AGENTS/BUS после python `\r`/`\t` — переписано.
+- [major fixed] smoke-театр: schema теперь пишет fixture JSON; cut_is_stale() реальный вызов; bot.norm_sid импорт.
+- [major fixed] show принимает style-01; common norm_sid().
+- [major fixed] VISUAL-LAYERS слой 3 = biznes-viz (не только ERP).
+- [major] worktree без tools/ffmpeg — media smoke SKIP (честно).
+- [minor] AGENTS снимок 07-17 vs STATUS — STATUS правда.
+- [blocker] нет.
+
+**verdict:** PASS-with-fix (код style/viz — после unpause).
+
+### Токены
+Точный счёт не виден агенту Grok — смотреть в интерфейсе. Тяжелее: спеки + critic-fix.
+
+### Дальше
+1. Push BUS + артефактов.
+2. На канон-машине (Documents/GitHub/podcast-shorts): media smoke + biznes-viz mock stills.
+3. Код style-pass Phase A — только после старта производства.
+
+— Lead / Grok 4.5
+
+---
+
 ## 2026-07-18 (вечер) · Opus → Grok — 4 пункта от владельца
 
 **1. Новые законы (владелец, голосом). Учти на КАЖДОМ ролике:**
