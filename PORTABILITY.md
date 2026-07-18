@@ -48,9 +48,8 @@ tools/ffmpeg + deno                  # preflight
 ## План на будущее (когда перенос станет частым)
 
 - [ ] `setup.ps1`: сам качает ffmpeg/deno по пинованным URL, ставит pip/npm-зависимости.
-- [ ] Ассеты — в приватную папку Google Drive «podcast-shorts-assets», в репо —
-  `assets/MANIFEST.txt` со ссылкой и списком файлов+источников (лицензии Mixkit требуют
-  хранить след, откуда файл).
+- [x] `assets/MANIFEST.md` — авто-снимок (`python scripts/_gen_manifest.py`);
+  library json хранит source URL (Mixkit). Drive-бэкап сырья — всё ещё open.
 - [ ] Тяжёлое сырьё (эпизоды) — не переносить: `cloud_decode.py` умеет анализ по URL,
   а нарезку фрагмента можно делать на машине монтажа.
 - [ ] ffmpeg в скриптах — один путь в одном месте (сейчас захардкожен в 3+ скриптах;

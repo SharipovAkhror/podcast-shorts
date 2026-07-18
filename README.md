@@ -14,6 +14,7 @@
    - **Generator** (сборка видео, и STATUS не на паузе) → [`START-HERE-GENERATOR.md`](START-HERE-GENERATOR.md).
    - **Research / Architect** (проект, харнесс, спеки) → [`START-HERE-ARCHITECT.md`](START-HERE-ARCHITECT.md).
    - **Lead** / полный агент / «не знаешь» → [`AGENTS.md`](AGENTS.md) + [`STATUS.md`](STATUS.md); при сомнении — один вопрос владельцу.
+   - **Ночная смена / новый чат** → [`HANDOFF-NIGHT.md`](HANDOFF-NIGHT.md) + [`research/factory/NIGHT-HANDOFF-PROTOCOL.md`](research/factory/NIGHT-HANDOFF-PROTOCOL.md).
 4. **Грабли:** [`GOTCHAS.md`](GOTCHAS.md) · **2-я личность (ошибки):** [`research/factory/CRITIC-PROTOCOL.md`](research/factory/CRITIC-PROTOCOL.md).
 5. **Правда о текущем моменте — ТОЛЬКО `STATUS.md`** (одна страница).
 6. **Владелец кинул идею на ходу** → [`IDEAS-INBOX.md`](IDEAS-INBOX.md) с честным вердиктом.

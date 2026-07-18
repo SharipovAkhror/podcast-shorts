@@ -1,18 +1,17 @@
-# ENGINE-FIXME — баги движка (чинить ПОСЛЕ параллели)
+# ENGINE-FIXME — баги движка
 
-> Лог находок конвейера (роль Generator / Lead). 2026-07-18. Core scripts — по STATUS;
-> при параллели Research+Generator см. `TWO-AGENT-PROTOCOL.md` / `AGENT-ROLES.md`.
+> Лог находок. Роли: `AGENT-ROLES.md`. Core — по STATUS.
 
-## 1. `telegram_delivery_bot.py send` ломает буквенные id — ✅ FIXED 2026-07-18 (Grok Lead)
+## 1. `telegram_delivery_bot.py send` letter ids — ✅ FIXED 2026-07-18
 
-**Где:** `scripts/telegram_delivery_bot.py` cmd `send`  
-**Было:** `sid = sys.argv[2].zfill(2)` → `send A` → `0A`  
-**Стало:** `zfill` только если `raw.isdigit()`, иначе sid как есть (`A`, `style-01`).  
-**Проверка:** `scripts/smoke_engine.py` → `sid_normalize`.
+**Было:** `zfill(2)` на `A` → `0A` → no video.  
+**Фикс:** `zfill` только если `isdigit()`; letter ids as-is. (harness night + origin)
 
-## 2. Telegram Bot API 413 на длинных роликах >50 MB
+## 2. Telegram Bot API 413 на роликах >~50 MB
 
-**Где:** `scripts/telegram_delivery_bot.py` `send_short_clean` → `sendDocument`  
-**Эффект:** longform ~118с / CRF18 ≈ 57 MB → HTTP 413 Request Entity Too Large.  
-**Обход (Grok, short-10):** `ffmpeg -crf 23 -b:a 128k -movflags +faststart` → ~32 MB, затем `send 10`.  
-**Фикс:** в `make_short` или bot — auto-reencode если size>48MB (или Local Bot API server).
+**Эффект:** longform CRF18 ~57 MB → HTTP 413.  
+**Обход:** reencode `CRF23` + aac 128k + faststart → ~32 MB.  
+**Фикс (todo):** auto-reencode в `_prep_video` если size > 48 MB.
+
+## 3. Прочее
+См. `GOTCHAS.md` + `scripts/smoke_engine.py`.
