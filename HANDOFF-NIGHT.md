@@ -1,31 +1,36 @@
-# HANDOFF-NIGHT · checkpoint 1
+# HANDOFF-NIGHT · checkpoint 2 · **ОТКРОЙ НОВЫЙ ЧАТ**
 
-> Новый чат: `STATUS.md` + этот файл + `NIGHT-HANDOFF-PROTOCOL.md`.
+> Триггер handoff: ≥4 крупных блока + rebase-конфликт с origin + длинная сессия  
+> (эвристика NIGHT-HANDOFF-PROTOCOL, % CLI не всегда виден).
 
-**Роль:** Lead · **Производство:** СТОП  
+**Роль следующего:** Lead · **Производство:** СТОП  
 **Папка:** `C:\Users\User\Documents\GitHub\podcast-shorts`
 
-## Progress
+## Прочитай в новом чате
+1. `STATUS.md`
+2. Этот файл
+3. `research/factory/NIGHT-HANDOFF-PROTOCOL.md`
 
-| # | Блок | Статус |
-|---|---|---|
-| 0 | NIGHT-HANDOFF-PROTOCOL | ✅ |
-| 1 | GOTCHAS + START-HERE-ARCHITECT + AGENTS slim + README | ✅ |
-| 2 | Bot zfill letter ids | ✅ |
-| 3 | smoke_engine.py | ✅ PASS 24/24 |
-| 4 | assets/MANIFEST.md + _gen_manifest.py | ✅ |
-| 5 | Checkpoint commit | 🔥 this write |
-| 6 | FIXME #2 size>48MB reencode helper | ⏳ next |
-| 7 | MF-2a docs from speaker_turns | ⏳ |
-| 8 | Music shelf tags pass | ⏳ |
+## Done (ночь)
+| Что | Где / коммит |
+|---|---|
+| 70% protocol | `NIGHT-HANDOFF-PROTOCOL.md` |
+| HANDOFF live | этот файл |
+| Onboarding slim | GOTCHAS, START-HERE-ARCHITECT (origin a85a82f + merge) |
+| Bot letter sid | `norm_sid` in telegram_delivery_bot |
+| TG >48MB reencode | `_prep_video` TG_MAX_BYTES — FIXME #2 closed |
+| smoke_engine | origin fixtures, PASS |
+| MANIFEST | `assets/MANIFEST.md` + `_gen_manifest.py` |
+| MF-2a doc | `research/factory/MF-2a-SPEAKER-TURNS.md` |
+| Specs (origin) | STYLE-PASS, BIZNES-VIZ, CRITIC-PROTOCOL |
+| Roles≠models | AGENT-ROLES earlier |
 
-## Done (paths)
-- `research/factory/NIGHT-HANDOFF-PROTOCOL.md`
-- `HANDOFF-NIGHT.md`, `GOTCHAS.md`, `START-HERE-ARCHITECT.md`
-- `scripts/telegram_delivery_bot.py` (sid norm)
-- `scripts/smoke_engine.py`, `scripts/_gen_manifest.py`
-- `assets/MANIFEST.md`
-- `AGENTS.md` (gotchas pointer), `README.md`, `STATUS.md`, `ENGINE-FIXME.md`, `PORTABILITY.md`
+## Next (новый чат, по приоритету)
+1. `python scripts/smoke_engine.py` — убедиться PASS
+2. Style-pass thin code по `STYLE-PASS-SPEC.md` (без master render) **или**
+3. Critic loop dry-run на short-10 sheet (только чтение кадров)
+4. Music shelf: drive beds tags / unused
+5. Не: make_short полных роликов, send TG без команды
 
 ## Verify
 ```
@@ -33,10 +38,12 @@ cd C:\Users\User\Documents\GitHub\podcast-shorts
 $env:PYTHONUTF8=1
 python scripts/smoke_engine.py
 python scripts/_gen_manifest.py
+git log --oneline -5
 ```
 
-## Next one-liner
-Implement ENGINE-FIXME #2: helper reencode if file >48MB (bot or make_short path), no TG send; then MF-2a example config docs.
+## Git note
+Был rebase conflict с `a85a82f` (другой агент сделал похожий харнесс).  
+Слито: master ahead of origin. Stash мог остаться: `git stash list`.
 
 ## Do not
-Render shorts, send Telegram, change owner verdicts.
+Рендер masters · Telegram send · вердикт short-10 за владельца

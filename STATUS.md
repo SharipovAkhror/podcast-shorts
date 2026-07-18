@@ -1,29 +1,30 @@
-# СТАТУС · 2026-07-18/19 · 🌙 НОЧЬ Lead · ПРОИЗВОДСТВО СТОП
+# СТАТУС · 2026-07-18/19 · 🌙 НОЧЬ · HANDOFF → НОВЫЙ ЧАТ
 
 ## Сессия
-- **роль: Lead** · не Generator
-- производство: **СТОП**
-- handoff: `HANDOFF-NIGHT.md` · протокол: `research/factory/NIGHT-HANDOFF-PROTOCOL.md`
+- **роль: Lead** · производство **СТОП**
+- **Этот чат: handoff** (эвристика 70% / 4+ блока). Дальше → новый чат.
 
-## Сейчас
-Ночной харнесс (без роликов / TG send). Слит с origin `a85a82f` (другая сессия):
-START-HERE-ARCHITECT, GOTCHAS, smoke, Critic, style-pass/biznes-viz specs, TG letter sid.
+## Сделано ночью
+- `NIGHT-HANDOFF-PROTOCOL` + `HANDOFF-NIGHT.md`
+- Onboarding: GOTCHAS, ARCHITECT, Critic (слияние с origin harness)
+- Bot: letter sid + **auto-reencode >48MB** (FIXME #1–2)
+- smoke_engine · `assets/MANIFEST.md` · MF-2a doc
+- Specs style-pass / biznes-viz (origin)
 
-### Сделано (ночь, слияние)
-1. Протокол 70%/эвристика + `HANDOFF-NIGHT.md`
-2. Onboarding slim (GOTCHAS, ARCHITECT)
-3. Bot letter sid / zfill
-4. `smoke_engine` (origin fixtures)
-5. `assets/MANIFEST.md` + `scripts/_gen_manifest.py`
-6. Specs: STYLE-PASS, BIZNES-VIZ, CRITIC-PROTOCOL (origin)
+## Next (новый чат)
+1. smoke verify  
+2. STYLE-PASS thin code **или** Critic dry-run  
+3. music shelf tags  
 
-### Дальше
-1. ENGINE-FIXME #2: auto-reencode >48MB в `_prep_video` (без send)
-2. MF-2a: doc + example для `speaker_turns`
-3. При триггере 70% — полный handoff, новый чат
+## Не трогать
+short-10 вердикт · полные render · TG send  
 
-### Не трогать
-short-10 вердикт · make_short мастера · Telegram send
+## Промпт для нового чата
+```
+Продолжи ночь. Lead. СТОП производства.
+STATUS.md + HANDOFF-NIGHT.md + NIGHT-HANDOFF-PROTOCOL.md
+Next из HANDOFF. При 70%/эвристике — снова handoff.
+```
 
-### Рабочая папка
+## Рабочая папка
 `C:\Users\User\Documents\GitHub\podcast-shorts`

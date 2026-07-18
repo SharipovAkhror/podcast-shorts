@@ -235,12 +235,13 @@ def _ffprobe_duration(src: Path) -> int:
     return 0
 
 
+# Bot API hard limit ~50 MB; keep headroom for multipart overhead.
+TG_MAX_BYTES = 48 * 1000 * 1000
+
+
 def _prep_video(sid: str, src: Path) -> tuple[Path, int, bytes | None]:
-    """Fix Telegram's inline player: (1) remux with +faststart so the moov atom
-    is at the front (Telegram misreads duration/aspect otherwise — owner saw
-    short-01 as 0:21 & letterboxed, 2026-07-17 v3); (2) make a small poster
-    thumbnail. Returns (video_to_send, duration_s, thumb_bytes). Copy-only, no
-    re-encode — this is a delivery fix, not reel generation."""
+    """Prepare video for Telegram: faststart remux; if still >48MB re-encode
+    (ENGINE-FIXME #2 — longform CRF18 hit HTTP 413). Returns path, duration, thumb."""
     BUILD.mkdir(exist_ok=True)
     fast = BUILD / f"{sid}-tg.mp4"
     if not fast.exists() or fast.stat().st_mtime < src.stat().st_mtime:
@@ -251,6 +252,29 @@ def _prep_video(sid: str, src: Path) -> tuple[Path, int, bytes | None]:
         except Exception as e:
             print(f"faststart remux failed ({e}); sending original")
             fast = src
+    # Auto-shrink for Bot API 413 (FIXME #2). Master file on disk stays full quality.
+    try:
+        if fast.exists() and fast.stat().st_size > TG_MAX_BYTES:
+            small = BUILD / f"{sid}-tg-sm.mp4"
+            need = (not small.exists()
+                    or small.stat().st_mtime < src.stat().st_mtime
+                    or small.stat().st_size > TG_MAX_BYTES)
+            if need:
+                print(f"short-{sid}: {fast.stat().st_size/1e6:.1f} MB >48; reencode CRF23 for TG")
+                subprocess.run(
+                    [str(FFMPEG), "-y", "-v", "error", "-i", str(src),
+                     "-c:v", "libx264", "-crf", "23", "-preset", "veryfast",
+                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+                     str(small)],
+                    check=True,
+                )
+            if small.exists() and small.stat().st_size <= TG_MAX_BYTES:
+                fast = small
+            elif small.exists():
+                print(f"warn: reencode still {small.stat().st_size/1e6:.1f} MB")
+                fast = small
+    except Exception as e:
+        print(f"TG reencode failed ({e}); keep remux")
     dur = _ffprobe_duration(fast)
     thumb = BUILD / f"{sid}-tg-thumb.jpg"
     tb = None
