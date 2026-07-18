@@ -50,16 +50,6 @@
     "bytes": 419
   },
   {
-    "slug": "warning",
-    "set": "lucide",
-    "icon": "triangle-alert",
-    "file": "assets/icons/flat/warning.svg",
-    "color": "#E8C84A",
-    "source": "https://api.iconify.design/lucide/triangle-alert.svg?color=%23E8C84A&height=512",
-    "license": "Iconify / lucide open license",
-    "bytes": 284
-  },
-  {
     "slug": "check",
     "set": "lucide",
     "icon": "circle-check",
@@ -268,5 +258,75 @@
     "source": "https://api.iconify.design/material-symbols/account-balance.svg?color=%23E8C84A&height=512",
     "license": "Iconify / material-symbols open license",
     "bytes": 189
+  },
+  {
+    "slug": "cross",
+    "set": "ph",
+    "icon": "x-bold",
+    "file": "assets/icons/flat/cross.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/x-bold.svg?color=%23E8C84A&height=512",
+    "license": "Phosphor (MIT)",
+    "bytes": 276
+  },
+  {
+    "slug": "arrow-right",
+    "set": "ph",
+    "icon": "arrow-right-bold",
+    "file": "assets/icons/flat/arrow-right.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/arrow-right-bold.svg?color=%23E8C84A&height=512",
+    "license": "Phosphor (MIT)",
+    "bytes": 250
+  },
+  {
+    "slug": "arrow-up",
+    "set": "ph",
+    "icon": "arrow-up-bold",
+    "file": "assets/icons/flat/arrow-up.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/arrow-up-bold.svg?color=%23E8C84A&height=512",
+    "license": "Phosphor (MIT)",
+    "bytes": 259
+  },
+  {
+    "slug": "trend-up",
+    "set": "ph",
+    "icon": "trend-up-bold",
+    "file": "assets/icons/flat/trend-up.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/trend-up-bold.svg?color=%23E8C84A&height=512",
+    "license": "Phosphor (MIT)",
+    "bytes": 297
+  },
+  {
+    "slug": "warning",
+    "set": "ph",
+    "icon": "warning-bold",
+    "file": "assets/icons/flat/warning.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/warning-bold.svg?color=%23E8C84A&height=512",
+    "license": "Phosphor (MIT)",
+    "bytes": 544
+  },
+  {
+    "slug": "lightbulb",
+    "set": "ph",
+    "icon": "lightbulb-bold",
+    "file": "assets/icons/flat/lightbulb.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/lightbulb-bold.svg?color=%23E8C84A&height=512",
+    "license": "Phosphor (MIT)",
+    "bytes": 676
+  },
+  {
+    "slug": "spinner",
+    "set": "ph",
+    "icon": "spinner-gap-bold",
+    "file": "assets/icons/flat/spinner.svg",
+    "color": "#E8C84A",
+    "source": "https://api.iconify.design/ph/spinner-gap-bold.svg?color=%23E8C84A&height=512",
+    "license": "Phosphor (MIT)",
+    "bytes": 542
   }
 ]
