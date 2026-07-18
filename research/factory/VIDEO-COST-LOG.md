@@ -197,3 +197,39 @@ Applied: relaxation-140 vol0.11; sabotage arc; transparency fear; thieves cam; f
 Missing: flashlight stock is police-ish not pure forest; acceptable metaphor
 Tokens: not visible to Grok
 
+
+---
+
+## short-10 · LONGFORM ERP-lie (BUILD-01) — 2026-07-18 · Grok 4.5
+
+**Формат:** длинный (1:58 + outro ~2:00), первая цельная мысль. Не тизер.
+
+### Время (wall ~28 мин)
+
+| Шаг | ~мин | Что |
+|---|---|---|
+| Pull + чтение устава/брифа | 4 | START-HERE, BUILD-01, LONGFORM, runbook, vtt-окно |
+| Chapter-bar + key-takeaway (Remotion) | 6 | новые компоненты textengine; pass-through в make_short gen_words |
+| Конфиг 10.json + b-roll unique | 3 | segments, money, chapters, takeaways; 7 unused clips |
+| Render #1 (cut+remotion+composite) | 7 | 3459 frames, exit 0 |
+| QA глазами + fix labels overlap | 3 | sheet + key frames; chapter labels слипались → only-active label |
+| Render #2 (text layer + composite) | 7 | после fix ChapterBar |
+| Compress + TG send | 1 | 57MB→32MB CRF23 (413 fix); Roliklar OK |
+| **ИТОГО** | **~28** | |
+
+### Токены / $
+- Модель: **Grok 4.5** (подписка/агент).
+- Точный токен-счёт **не виден агенту** — смотреть в интерфейсе сессии.
+- Тяжело: 2× Remotion render + ~15 vision-кадров. Легко: vtt/config/text.
+- API-оценка: неизвестна цена Grok 4.5 за 1M в этом режиме — не выдумываю.
+
+### Применил
+- BUILD-01 арка; LONGFORM §7; science-169 vol 0.11; unique b-roll; face-heavy на psych; plates 50/100/2×/6 OY–1 YIL; chapter-bar + 3 key-takeaways.
+
+### Пробелы / додумал
+- ERP-viz (v2) — не блокировал.
+- Мягкая «Saqlab qo'ying»-плашка — только YT-outro.
+- Музыка: science-169 без ухо-чека владельца (полка ambient).
+- TG 50MB лимит — обход CRF23 (ENGINE-FIXME §2).
+
+### Самооценка: **8.5/10**

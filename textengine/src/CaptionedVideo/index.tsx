@@ -14,6 +14,8 @@ import {
 } from "remotion";
 import { z } from "zod";
 import { loadFont } from "../load-font";
+import { ChapterBar, Chapter } from "./ChapterBar";
+import { KeyTakeawayLayer, KeyTakeaway } from "./KeyTakeaway";
 import { NoCaptionFile } from "./NoCaptionFile";
 import SubtitlePage from "./SubtitlePage";
 
@@ -69,9 +71,13 @@ export const CaptionedVideo: React.FC<{
   // cut-clock start (ms) of every spliced podcast segment -> forces a page
   // break there, so two unrelated topics never share one D-Stack page.
   const [segmentStartsMs, setSegmentStartsMs] = useState<number[]>([]);
+  // Longform overlays (optional; short teasers leave these empty).
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [keyTakeaways, setKeyTakeaways] = useState<KeyTakeaway[]>([]);
+  const [totalSeconds, setTotalSeconds] = useState(0);
   const { delayRender, continueRender } = useDelayRender();
   const [handle] = useState(() => delayRender());
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
   const resolvedSubtitlesFile =
     subtitlesFile ||
@@ -118,6 +124,15 @@ export const CaptionedVideo: React.FC<{
       setSegmentStartsMs(
         Array.isArray(data?.segment_starts_ms) ? data.segment_starts_ms : [],
       );
+      setChapters(Array.isArray(data?.chapters) ? data.chapters : []);
+      setKeyTakeaways(
+        Array.isArray(data?.key_takeaways) ? data.key_takeaways : [],
+      );
+      if (typeof data?.total_seconds === "number" && data.total_seconds > 0) {
+        setTotalSeconds(data.total_seconds);
+      } else if (captions.length > 0) {
+        setTotalSeconds(captions[captions.length - 1].endMs / 1000);
+      }
       continueRender(handle);
     } catch (e) {
       cancelRender(e);
@@ -259,6 +274,18 @@ export const CaptionedVideo: React.FC<{
           </Sequence>
         );
       })}
+      {/* Longform retention overlays — only when config provided them */}
+      {chapters.length > 0 ? (
+        <ChapterBar
+          chapters={chapters}
+          totalSeconds={
+            totalSeconds > 0 ? totalSeconds : durationInFrames / fps
+          }
+        />
+      ) : null}
+      {keyTakeaways.length > 0 ? (
+        <KeyTakeawayLayer items={keyTakeaways} />
+      ) : null}
       {getFileExists(subtitlesFile) ? null : <NoCaptionFile />}
     </AbsoluteFill>
   );

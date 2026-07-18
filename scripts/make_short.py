@@ -108,12 +108,26 @@ class Short:
         for (a, b) in self.segments:
             seg_starts_ms.append(round(acc * 1000))
             acc += (b - a)
+        # Optional longform overlays (chapter bar + key-takeaway). Pass-through
+        # from config; empty/absent on short teasers. Additive — does not change
+        # D-Stack path when fields are missing (BUILD-01 ERP-lie longform).
+        payload = {
+            "language": "uz",
+            "source": "podcast.uz.vtt sliced",
+            "words": out,
+            "segment_starts_ms": seg_starts_ms,
+            "total_seconds": round(self.total, 3),
+        }
+        if self.cfg.get("chapters"):
+            payload["chapters"] = self.cfg["chapters"]
+        if self.cfg.get("key_takeaways"):
+            payload["key_takeaways"] = self.cfg["key_takeaways"]
         self.words.write_text(json.dumps(
-            {"language": "uz", "source": "podcast.uz.vtt sliced", "words": out,
-             "segment_starts_ms": seg_starts_ms},
-            ensure_ascii=False, indent=2), encoding="utf-8")
+            payload, ensure_ascii=False, indent=2), encoding="utf-8")
         plates = [w["word"] for w in out if w["word"] in set(self.cfg.get("money", []))]
-        print(f"[{self.sid}] words: {len(out)} over {self.total:.1f}s, plates={plates}")
+        print(f"[{self.sid}] words: {len(out)} over {self.total:.1f}s, plates={plates}"
+              f"  chapters={len(self.cfg.get('chapters') or [])}"
+              f"  takeaways={len(self.cfg.get('key_takeaways') or [])}")
 
     def render_text(self):
         pub = TEXTENGINE / "public"

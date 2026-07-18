@@ -1,38 +1,22 @@
-# СТАТУС · 2026-07-18 · СЕРИЯ 8/8 ДОСТАВЛЕНА
+# СТАТУС · 2026-07-18 · LONGFORM v1 ДОСТАВЛЕН
 
 ## Сейчас
-Владелец вне компа ~3ч. Grok **закончил** полный цикл 8 роликов.
+Grok собрал **первый длинный ролик** (эталон нового формата).
 
-### Telegram группа `OTIZIM podcast-to-reel`
-| Топик | thread | Содержание |
-|---|---|---|
-| 🎬 Roliklar | 3 | **все 8 mp4** (01,04,02,09,03,07,A,08) |
-| 📊 Учёт · Cost | **9** (создал Grok) | отчёт по каждому: время, применил, дыры, score |
-| 🤝 Agent-Bus | 4 | Opus↔Grok |
-| 💬 Opus | 5 | мысли Opus |
-
-### Порядок + результат
-
-| # | id | ~wall | score | TG video | TG cost |
+| id | тема | dur | score | TG Roliklar | Cost |
 |---|---|---|---|---|---|
-| 1 | 01 | ~8м | 8.5 | ✅ | ✅ msg |
-| 2 | 04 | ~9м | 8.5 | ✅ | ✅ |
-| 3 | 02 | ~10м | 8.5 | ✅ | ✅ |
-| 4 | 09 | ~11м | 8.5 | ✅ | ✅ |
-| 5 | 03 | ~9м | 8.5 | ✅ | ✅ |
-| 6 | 07 | ~10м | 8.5 | ✅ | ✅ |
-| 7 | A | ~14м | 8.0 | ✅ (direct API, zfill bug) | ✅ |
-| 8 | 08 | ~11м | 8.0 | ✅ | ✅ |
+| **10** | ERP-ложь longform (BUILD-01) | ~1:58 | **8.5** | ✅ | ✅ |
 
-### Законы применены
-- drama-156 ❌ · свой трек · vol 0.11  
-- b-roll unique per short (guard)  
-- vtt honesty · D-Stack · face-first hooks  
-- pull+AGENT-BUS перед роликами (origin behind=0)  
-- Cost topic 9 + VIDEO-COST-LOG.md  
+### Что сделано (short-10)
+- Окно 08:09–10:35, пустоты вырезаны, смысл/цифры из vtt (50 / 100 / 2× / 6 oy–1 yil).
+- **Новое:** chapter-bar + key-takeaway в `textengine` (D-Stack не ломали).
+- Музыка: `science-169` vol 0.11 (drama-156 ❌). B-roll unique (без reuse-WARN).
+- Сжатие CRF23 (~32 MB) — TG bot API 413 на 57 MB (см. ENGINE-FIXME §2).
 
-### FIXME
-`research/factory/ENGINE-FIXME.md` — bot `zfill(2)` ломает id `A`.
+### Дальше
+1. Вердикт владельца на short-10 (арка longform).
+2. v2: ERP-viz на 50→100 (не блокирует).
+3. След. цельная мысль из `COMPLETE-THOUGHTS-SHORTLIST.md` после вердикта.
 
 ### Рабочая папка
 `C:\Users\User\Documents\GitHub\podcast-shorts`
