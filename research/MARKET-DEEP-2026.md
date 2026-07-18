@@ -46,6 +46,17 @@
 - [Short-form trends 2026 — ProdShort](https://prodshort.com/blog/short-form-video-trends)
 - [Video podcast trends 2026 — Cohost](https://www.cohostpodcasting.com/resources/7-video-podcast-trends-to-know)
 
+## 7. CTA под бренд доверия (research 2026-07-18)
+- **Температура аудитории:** холодная (Reels discovery) → проси **сохранить/поделиться**;
+  тёплая (лента) → комменты/DM; горячая (Stories) → запись. Reels = холодная → нам
+  выгоден микро-CTA **«Saqlab qo'ying»** (save = сигнал охвата), которого мы НЕ используем.
+- **Keyword-CTA** («Comment GUIDE → I'll DM») конвертят 5–15% против 1–3% у «link in bio».
+  НО: нельзя обещать DM, который не выполнишь быстро (у нас нет автоответа) →
+  по нашему закону честности — **мягкий, честный invite**: «Savol bo'lsa — Direct»
+  (уже есть). Keyword-автоворонку — только когда сможем отвечать быстро (без фейк-обещаний).
+- **ПРИМЕНЯЕМ:** финал ролика = боль→как решаем→мягкий invite (бренд) + добавить
+  «Saqlab qo'ying» на холодную аудиторию. Без давления/крика (тон O·TIZIM).
+
 ## Очередь дальнейшего research (пополнять)
 - Узбекский/CIS сегмент: что заходит у бизнес-каналов (Bee Podcast — через браузер, когда пустит).
 - Тренд-звуки калм для B2B (реалистичный путь: MUSIC-SYSTEM-2026.md).
