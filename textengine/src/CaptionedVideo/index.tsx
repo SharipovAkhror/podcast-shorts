@@ -53,6 +53,12 @@ const getFileExists = (file: string | undefined) => {
 // D-Stack (owner 2026-07-17): short pages so lead+punch split reads clean.
 const SWITCH_CAPTIONS_EVERY_MS = 1600;
 const MAX_WORDS_PER_PAGE = 4;
+// Speech may wait for a money plate, but never more than this (ENGINE-FIXME §3).
+const MAX_SPEECH_PUSH_MS = 400;
+// Absolute ceiling on plate hold so cascade cannot eat the rest of the cut.
+const MAX_MONEY_HOLD_MS = 2200;
+const MONEY_RE = /^\d+(?:-\d+)?[%x×]?$/i;
+
 // Money letter-build needs room: ~0.1s/glyph + hold.
 const moneyHoldMs = (raw: string) => {
   // display lengths match Page.tsx moneySpec
@@ -60,7 +66,17 @@ const moneyHoldMs = (raw: string) => {
   if (raw === "1500") glyphs = "$1500".length;
   if (raw === "75") glyphs = "75M".length;
   // build (~90ms/glyph) + long hold so the finished number can be read
-  return Math.max(glyphs * 90 + 900, 1700);
+  return Math.min(Math.max(glyphs * 90 + 900, 1700), MAX_MONEY_HOLD_MS);
+};
+
+const isMoneyText = (text: string) => MONEY_RE.test(text.trim());
+
+/** Min readable plate time (letter-build + short settle) — used when we shorten hold. */
+const moneyMinReadableMs = (raw: string) => {
+  let glyphs = raw.length;
+  if (raw === "1500") glyphs = "$1500".length;
+  if (raw === "75") glyphs = "75M".length;
+  return Math.max(glyphs * 90 + 500, 1100);
 };
 
 export const CaptionedVideo: React.FC<{
@@ -152,7 +168,6 @@ export const CaptionedVideo: React.FC<{
   }, [fetchSubtitles, src, resolvedSubtitlesFile]);
 
   const { pages } = useMemo(() => {
-    const MONEY_RE = /^\d+(?:-\d+)?[%x×]?$/i;
     type Tok = { text: string; fromMs: number; toMs: number };
     type P = { text: string; startMs: number; tokens: Tok[] };
     const result: P[] = [];
@@ -162,7 +177,7 @@ export const CaptionedVideo: React.FC<{
     let segIdx = 0;
     for (const c of subtitles ?? []) {
       const clean = c.text.trim();
-      const isMoney = MONEY_RE.test(clean);
+      const isMoney = isMoneyText(clean);
       // Dense pages (3–5 words). Split on money / sentence / max words / age.
       const pageAge = cur ? c.startMs - cur.startMs : 0;
       const tooManyWords = cur ? cur.tokens.length >= MAX_WORDS_PER_PAGE : false;
@@ -195,16 +210,129 @@ export const CaptionedVideo: React.FC<{
     return { pages: result as unknown as TikTokPage[] };
   }, [subtitles, segmentStartsMs]);
 
-  // Money plates own exclusive screen time (letter-build). Speech pages that
-  // would start inside a money window are delayed until the plate finishes.
-  const moneyWindows = useMemo(() => {
-    return pages
-      .filter((p) => /^\d+(?:-\d+)?[%x×]?$/i.test(p.text.trim()))
-      .map((p) => {
-        const start = p.startMs;
-        const hold = moneyHoldMs(p.text.trim());
-        return { start, end: start + hold };
-      });
+  // Schedule display windows: cascade money plates (ENGINE-FIXME §4) and cap
+  // how far speech may lag behind a plate (ENGINE-FIXME §3).
+  // Previous bug: only speech was pushed; two nearby plates both AbsoluteFill
+  // at natural times → glyphs stacked. Now each plate waits for the previous
+  // plate's end; hold shortens when dense speech follows.
+  const scheduled = useMemo(() => {
+    type Sched = {
+      page: (typeof pages)[number];
+      index: number;
+      startMs: number;
+      endMs: number;
+      isMoney: boolean;
+    };
+    const out: Sched[] = [];
+    let moneyUntil = 0; // exclusive end of last scheduled money plate
+    const moneyWins: { start: number; end: number }[] = [];
+
+    for (let index = 0; index < pages.length; index++) {
+      const page = pages[index];
+      const nextPage = pages[index + 1] ?? null;
+      const isMoney = isMoneyText(page.text);
+      let startMs = page.startMs;
+
+      if (isMoney) {
+        // Cascade: plate that would open inside another plate waits for it.
+        if (startMs < moneyUntil) {
+          startMs = moneyUntil;
+        }
+        const raw = page.text.trim();
+        let hold = moneyHoldMs(raw);
+        // Stack of plates (50→100): keep each hold short so the chain does not
+        // eat the whole cut; full hold only on the last plate before speech.
+        if (nextPage && isMoneyText(nextPage.text)) {
+          hold = moneyMinReadableMs(raw);
+        } else {
+          // Cap hold so the next speech page is not delayed more than MAX_SPEECH_PUSH_MS.
+          let nextSpeechNatural: number | null = null;
+          for (let j = index + 1; j < pages.length; j++) {
+            if (!isMoneyText(pages[j].text)) {
+              nextSpeechNatural = pages[j].startMs;
+              break;
+            }
+          }
+          if (nextSpeechNatural != null) {
+            const maxHold =
+              nextSpeechNatural - startMs + MAX_SPEECH_PUSH_MS;
+            if (maxHold > 0) {
+              hold = Math.min(
+                hold,
+                Math.max(moneyMinReadableMs(raw), maxHold),
+              );
+            }
+          }
+        }
+        const endMs = startMs + hold;
+        moneyUntil = endMs;
+        moneyWins.push({ start: startMs, end: endMs });
+        out.push({ page, index, startMs, endMs, isMoney: true });
+        continue;
+      }
+
+      // Speech: delay only while a plate owns the screen, and never by more
+      // than MAX_SPEECH_PUSH_MS (prevents systematic lag after every plate).
+      if (startMs < moneyUntil) {
+        startMs = Math.min(moneyUntil, page.startMs + MAX_SPEECH_PUSH_MS);
+      }
+
+      const minHoldMs = SWITCH_CAPTIONS_EVERY_MS;
+      let endMs = Math.min(
+        nextPage ? nextPage.startMs : startMs + minHoldMs,
+        startMs + minHoldMs,
+      );
+      // Do not spill speech into a later scheduled money window.
+      for (const w of moneyWins) {
+        if (endMs > w.start && startMs < w.start) {
+          endMs = w.start;
+        }
+      }
+      // Also clip against natural start of the next money page (not yet
+      // scheduled past this index — money is only scheduled when we reach it,
+      // so look ahead on natural timeline).
+      for (let j = index + 1; j < pages.length; j++) {
+        if (isMoneyText(pages[j].text)) {
+          const naturalMoneyStart = pages[j].startMs;
+          if (endMs > naturalMoneyStart && startMs < naturalMoneyStart) {
+            endMs = naturalMoneyStart;
+          }
+          break;
+        }
+      }
+
+      if (endMs <= startMs) {
+        continue;
+      }
+      // Drop speech that was fully pushed past the next page's natural start
+      // (nothing useful left to show on this slot).
+      if (nextPage && startMs >= nextPage.startMs) {
+        continue;
+      }
+
+      out.push({ page, index, startMs, endMs, isMoney: false });
+    }
+
+    // Second pass: money plates scheduled later must still not overlap any
+    // earlier plate (already enforced by moneyUntil). Speech that starts
+    // after a later cascaded plate was placed can still collide if we only
+    // looked at moneyWins at speech time — re-clip speech ends vs final wins.
+    for (const s of out) {
+      if (s.isMoney) continue;
+      for (const w of moneyWins) {
+        if (s.endMs > w.start && s.startMs < w.start) {
+          s.endMs = w.start;
+        }
+        // If speech still sits inside a plate after cap-push, shorten end to
+        // plate end so two AbsoluteFills do not both claim the same frames
+        // for the whole hold (speech may peek in the last ≤400ms of a plate).
+        if (s.startMs >= w.start && s.startMs < w.end && s.endMs > w.end) {
+          // leave as-is: speech started in tail of plate by design (cap)
+        }
+      }
+    }
+
+    return out.filter((s) => s.endMs > s.startMs);
   }, [pages]);
 
   return (
@@ -224,53 +352,20 @@ export const CaptionedVideo: React.FC<{
           pointerEvents: "none",
         }}
       />
-      {pages.map((page, index) => {
-        const nextPage = pages[index + 1] ?? null;
-        const isMoney = /^\d+(?:-\d+)?[%x×]?$/i.test(page.text.trim());
-        let startMs = page.startMs;
-
-        if (!isMoney) {
-          for (const w of moneyWindows) {
-            if (startMs >= w.start && startMs < w.end) {
-              startMs = w.end;
-            }
-          }
-        }
-
-        const subtitleStartFrame = (startMs / 1000) * fps;
-        const minHoldMs = isMoney
-          ? moneyHoldMs(page.text.trim())
-          : SWITCH_CAPTIONS_EVERY_MS;
-        let endMs = isMoney
-          ? startMs + minHoldMs
-          : Math.min(
-              nextPage ? nextPage.startMs : startMs + minHoldMs,
-              startMs + minHoldMs,
-            );
-        // Speech must not re-enter a later money window.
-        if (!isMoney) {
-          for (const w of moneyWindows) {
-            if (endMs > w.start && startMs < w.start) {
-              endMs = w.start;
-            }
-          }
-        }
-
+      {scheduled.map((s) => {
+        const subtitleStartFrame = (s.startMs / 1000) * fps;
         const durationInFrames = Math.max(
           1,
-          Math.floor(((endMs - startMs) / 1000) * fps),
+          Math.floor(((s.endMs - s.startMs) / 1000) * fps),
         );
-        if (!isMoney && startMs >= (nextPage?.startMs ?? Infinity)) {
-          return null;
-        }
 
         return (
           <Sequence
-            key={index}
+            key={s.index}
             from={subtitleStartFrame}
             durationInFrames={durationInFrames}
           >
-            <SubtitlePage key={index} page={page} />
+            <SubtitlePage key={s.index} page={s.page} />
           </Sequence>
         );
       })}

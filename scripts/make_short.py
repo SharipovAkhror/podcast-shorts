@@ -102,6 +102,16 @@ class Short:
             money=set(self.cfg.get("money", [])),
             drop=self.cfg.get("drop", []),
             overrides=self.cfg.get("overrides", []))
+        # ENGINE-FIXME §3: YouTube auto-VTT often lags real speech by 100–400ms.
+        # Config knob (ms) is SUBTRACTED so words appear earlier. Default 0.
+        # Calibrate per source: compare whisper large-v3-turbo vs words.json.
+        offset_ms = float(self.cfg.get("subtitle_offset_ms", 0) or 0)
+        if offset_ms:
+            off = offset_ms / 1000.0
+            for w in out:
+                w["start"] = max(0.0, round(w["start"] - off, 3))
+                w["end"] = max(w["start"] + 0.04, round(w["end"] - off, 3))
+            print(f"[{self.sid}] subtitle_offset_ms={offset_ms:g} (words shifted earlier)")
         # Mark cut-clock start of every spliced podcast segment. Two DIFFERENT
         # segments can meet mid-page (no sentence punctuation right at the
         # splice) and merge unrelated captions onto one D-Stack page (found on
@@ -120,6 +130,7 @@ class Short:
             "words": out,
             "segment_starts_ms": seg_starts_ms,
             "total_seconds": round(self.total, 3),
+            "subtitle_offset_ms": offset_ms,
         }
         if self.cfg.get("chapters"):
             payload["chapters"] = self.cfg["chapters"]

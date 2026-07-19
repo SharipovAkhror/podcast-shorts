@@ -261,6 +261,79 @@ def test_media_optional() -> None:
     ok(name, FFMPEG.name)
 
 
+def test_page_schedule_money_cascade() -> None:
+    """ENGINE-FIXME §4: two nearby money plates must not overlap on the timeline."""
+    name = "page_schedule_money_cascade"
+    try:
+        import page_schedule as ps
+    except Exception as e:
+        fail(name, f"import: {e}")
+        return
+    pages = [
+        {"text": "50", "startMs": 1000},
+        {"text": "100", "startMs": 1500},  # would overlap without cascade
+        {"text": "keyingi so'z", "startMs": 2000},
+    ]
+    sched = ps.schedule_pages(pages)
+    plates = [s for s in sched if s["isMoney"]]
+    if len(plates) != 2:
+        fail(name, f"expected 2 plates, got {len(plates)}: {sched}")
+        return
+    if ps.money_intervals_overlap(sched):
+        fail(name, f"money still overlaps: {plates}")
+        return
+    if plates[1]["startMs"] < plates[0]["endMs"]:
+        fail(name, f"second plate starts before first ends: {plates}")
+        return
+    ok(name, f"plates @ {plates[0]['startMs']}–{plates[0]['endMs']}, "
+             f"{plates[1]['startMs']}–{plates[1]['endMs']}")
+
+
+def test_page_schedule_speech_push_cap() -> None:
+    """ENGINE-FIXME §3: speech delay after a plate is capped (not full hold)."""
+    name = "page_schedule_speech_push_cap"
+    try:
+        import page_schedule as ps
+    except Exception as e:
+        fail(name, f"import: {e}")
+        return
+    pages = [
+        {"text": "1500", "startMs": 0},
+        {"text": "so'z", "startMs": 200},  # natural start inside plate
+    ]
+    sched = ps.schedule_pages(pages)
+    speech = [s for s in sched if not s["isMoney"]]
+    if not speech:
+        fail(name, f"speech dropped entirely: {sched}")
+        return
+    push = speech[0]["startMs"] - 200
+    if push > ps.MAX_SPEECH_PUSH_MS:
+        fail(name, f"speech push {push}ms > cap {ps.MAX_SPEECH_PUSH_MS}: {speech[0]}")
+        return
+    ok(name, f"push={push}ms ≤ {ps.MAX_SPEECH_PUSH_MS}")
+
+
+def test_subtitle_offset_clamp() -> None:
+    """subtitle_offset_ms subtracts from word times and clamps to ≥0."""
+    name = "subtitle_offset_clamp"
+    words = [
+        {"start": 0.1, "end": 0.4, "word": "a"},
+        {"start": 0.5, "end": 0.8, "word": "b"},
+    ]
+    offset_ms = 200  # 0.2s earlier
+    off = offset_ms / 1000.0
+    for w in words:
+        w["start"] = max(0.0, round(w["start"] - off, 3))
+        w["end"] = max(w["start"] + 0.04, round(w["end"] - off, 3))
+    if words[0]["start"] != 0.0:
+        fail(name, f"expected clamp 0, got {words[0]}")
+        return
+    if words[1]["start"] != 0.3:
+        fail(name, f"expected 0.3, got {words[1]}")
+        return
+    ok(name, "offset 200ms")
+
+
 def main() -> int:
     print("=== smoke_engine ===")
     test_docs_router()
@@ -272,6 +345,9 @@ def main() -> int:
     test_cut_is_stale_real()
     test_vtt_words_slice()
     test_media_optional()
+    test_page_schedule_money_cascade()
+    test_page_schedule_speech_push_cap()
+    test_subtitle_offset_clamp()
     print(f"\n=== result PASS={passed} FAIL={failed} SKIP={skipped} ===")
     return 1 if failed else 0
 

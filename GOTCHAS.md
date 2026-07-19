@@ -54,6 +54,8 @@
 | X8 | Не упрощать letter-build/SFX | Упрощённый вариант отклонён владельцем |
 | X9 | TG `send A` | `zfill` только на digit sid (см. ENGINE-FIXME #1) |
 | X10 | TG 413 >50MB | reencode CRF23 / Local Bot API (ENGINE-FIXME #2) |
+| X11 | money plates stack | cascade in index.tsx + page_schedule.py (ENGINE-FIXME §4) |
+| X12 | captions lag after money | MAX_SPEECH_PUSH_MS=400; cfg `subtitle_offset_ms` (ENGINE-FIXME §3) |
 
 ## Как добавлять
 
