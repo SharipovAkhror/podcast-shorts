@@ -93,8 +93,11 @@ class Short:
         return [tuple(s) for s in saved] != self.segments
 
     def gen_words(self):
+        vtt_path = PROJECT / self.cfg.get("vtt", "podcast/podcast.uz.vtt")
+        if not vtt_path.exists():
+            sys.exit(f"FAIL: vtt not found: {vtt_path}")
         out = vtt_words.build_cut_words(
-            VTT, self.segments,
+            vtt_path, self.segments,
             fixups=self.cfg.get("fixups", {}),
             money=set(self.cfg.get("money", [])),
             drop=self.cfg.get("drop", []),
@@ -198,11 +201,13 @@ class Short:
                     sys.exit(f"FAIL: broll missing: {f}")
             cmd += ["-ss", f"{inp}", "-t", f"{dur:.3f}", "-i", f]
             if p["file"] == "FACE":
+                # Landscape sources (e.g. 1280x720) cannot crop 1080x1080 raw —
+                # scale height to 1080 first, then side-crop with face_x.
                 parts.append(
                     f"[{i}:v]split=2[b{i}][g{i}];"
                     f"[b{i}]scale=1080:1920:force_original_aspect_ratio=increase,"
                     f"crop=1080:1920,boxblur=24:3,eq=brightness=-0.06[bb{i}];"
-                    f"[g{i}]crop=1080:1080:{self.face_x}:0[gg{i}];"
+                    f"[g{i}]scale=-2:1080,crop=1080:1080:{self.face_x}:0[gg{i}];"
                     f"[bb{i}][gg{i}]overlay=(W-w)/2:320,fps=30,setsar=1,"
                     f"setpts=PTS-STARTPTS[p{i}];")
             else:

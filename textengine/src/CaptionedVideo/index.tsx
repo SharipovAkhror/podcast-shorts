@@ -152,7 +152,7 @@ export const CaptionedVideo: React.FC<{
   }, [fetchSubtitles, src, resolvedSubtitlesFile]);
 
   const { pages } = useMemo(() => {
-    const MONEY_RE = /^\d+[%x×]?$/i;
+    const MONEY_RE = /^\d+(?:-\d+)?[%x×]?$/i;
     type Tok = { text: string; fromMs: number; toMs: number };
     type P = { text: string; startMs: number; tokens: Tok[] };
     const result: P[] = [];
@@ -199,7 +199,7 @@ export const CaptionedVideo: React.FC<{
   // would start inside a money window are delayed until the plate finishes.
   const moneyWindows = useMemo(() => {
     return pages
-      .filter((p) => /^\d+[%x×]?$/i.test(p.text.trim()))
+      .filter((p) => /^\d+(?:-\d+)?[%x×]?$/i.test(p.text.trim()))
       .map((p) => {
         const start = p.startMs;
         const hold = moneyHoldMs(p.text.trim());
@@ -226,7 +226,7 @@ export const CaptionedVideo: React.FC<{
       />
       {pages.map((page, index) => {
         const nextPage = pages[index + 1] ?? null;
-        const isMoney = /^\d+[%x×]?$/i.test(page.text.trim());
+        const isMoney = /^\d+(?:-\d+)?[%x×]?$/i.test(page.text.trim());
         let startMs = page.startMs;
 
         if (!isMoney) {

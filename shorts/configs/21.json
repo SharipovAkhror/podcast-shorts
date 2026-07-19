@@ -1,0 +1,107 @@
+{
+  "_comment": "Oson Ish top-3 · short-21 · Agent oyligi 6-7 mln",
+  "source": "build/osonish-6uZuij/source-hd.mp4",
+  "vtt": "build/osonish-6uZuij/podcast.uz.vtt",
+  "segments_full": [
+    [
+      405.8,
+      428.5
+    ]
+  ],
+  "music": "beds/science-169.mp3",
+  "music_vol": 0.11,
+  "face_crop_x": 560,
+  "outro_style": "youtube_card",
+  "yt_channel": "Oson ish",
+  "yt_handle": "@osonish_uzb",
+  "yt_title": "Har bir parvoz samolyot osmonga ko'tarilishidan ancha oldin boshlanadi.",
+  "yt_duration": "36:36",
+  "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/6uZuij-0i-o",
+  "outro_thumb": "build/osonish-6uZuij/thumb.jpg",
+  "cover": {
+    "head1": "6-7 MLN",
+    "head2": "AGENT",
+    "quote": "«ikki kun ish, ikki dam»",
+    "quote_key": "ikki",
+    "caveat": "...oylik?",
+    "caveat_c": "OYLIK?"
+  },
+  "fixups": {
+    "6-7": "6-7",
+    "9-10": "9-10",
+    "million": "mln",
+    "milion": "mln",
+    "sentrovke": "sentrovka",
+    "zagruzke": "zagruzka"
+  },
+  "drop": [],
+  "money": [
+    "6-7"
+  ],
+  "overrides": [
+    {
+      "start": 9.8,
+      "end": 12.5,
+      "text": "6-7"
+    }
+  ],
+  "broll_map": [
+    {
+      "start": 0.0,
+      "end": 2.0,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p0"
+    },
+    {
+      "start": 2.0,
+      "end": 4.2,
+      "file": "assets/broll/airport/23976-23976.mp4",
+      "inpoint": 0.4,
+      "label": "p1"
+    },
+    {
+      "start": 4.2,
+      "end": 6.2,
+      "file": "assets/broll/airport/45703-45703.mp4",
+      "inpoint": 0.4,
+      "label": "p2"
+    },
+    {
+      "start": 6.2,
+      "end": 8.4,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p3"
+    },
+    {
+      "start": 8.4,
+      "end": 10.4,
+      "file": "assets/broll/airport/18304-18304.mp4",
+      "inpoint": 0.4,
+      "label": "p4"
+    },
+    {
+      "start": 10.4,
+      "end": 12.4,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p5"
+    },
+    {
+      "start": 12.4,
+      "end": 14.4,
+      "file": "assets/broll/airport/24185-24185.mp4",
+      "inpoint": 0.4,
+      "label": "p6"
+    },
+    {
+      "start": 14.4,
+      "end": 22.7,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p7"
+    }
+  ]
+}

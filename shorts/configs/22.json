@@ -1,0 +1,176 @@
+{
+  "_comment": "Oson Ish top-3 · short-22 · Load control — samolyot muvozanati",
+  "source": "build/osonish-6uZuij/source-hd.mp4",
+  "vtt": "build/osonish-6uZuij/podcast.uz.vtt",
+  "segments_full": [
+    [
+      544.0,
+      604.0
+    ]
+  ],
+  "music": "beds/space-139.mp3",
+  "music_vol": 0.11,
+  "face_crop_x": 560,
+  "outro_style": "youtube_card",
+  "yt_channel": "Oson ish",
+  "yt_handle": "@osonish_uzb",
+  "yt_title": "Har bir parvoz samolyot osmonga ko'tarilishidan ancha oldin boshlanadi.",
+  "yt_duration": "36:36",
+  "yt_cta": "YouTube'da to'liq epizod",
+  "yt_url": "https://youtu.be/6uZuij-0i-o",
+  "outro_thumb": "build/osonish-6uZuij/thumb.jpg",
+  "cover": {
+    "head1": "LOAD",
+    "head2": "CONTROL",
+    "quote": "«oldi yoki orqasi og'ir»",
+    "quote_key": "og'ir",
+    "caveat": "...uchi olmaydi",
+    "caveat_c": "UCHMAYDI?"
+  },
+  "fixups": {
+    "6-7": "6-7",
+    "9-10": "9-10",
+    "million": "mln",
+    "milion": "mln",
+    "sentrovke": "sentrovka",
+    "zagruzke": "zagruzka"
+  },
+  "drop": [],
+  "money": [],
+  "overrides": [],
+  "broll_map": [
+    {
+      "start": 0.0,
+      "end": 3.0,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p0"
+    },
+    {
+      "start": 3.0,
+      "end": 5.5,
+      "file": "assets/broll/airport/7374-7374.mp4",
+      "inpoint": 0.4,
+      "label": "p1"
+    },
+    {
+      "start": 5.5,
+      "end": 8.0,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p2"
+    },
+    {
+      "start": 8.0,
+      "end": 10.5,
+      "file": "assets/broll/airport/27752-27752.mp4",
+      "inpoint": 0.4,
+      "label": "p3"
+    },
+    {
+      "start": 10.5,
+      "end": 13.0,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p4"
+    },
+    {
+      "start": 13.0,
+      "end": 15.5,
+      "file": "assets/broll/airport/4625-4625.mp4",
+      "inpoint": 0.4,
+      "label": "p5"
+    },
+    {
+      "start": 15.5,
+      "end": 18.5,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p6"
+    },
+    {
+      "start": 18.5,
+      "end": 21.0,
+      "file": "assets/broll/airport/4389-4389.mp4",
+      "inpoint": 0.4,
+      "label": "p7"
+    },
+    {
+      "start": 21.0,
+      "end": 23.5,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p8"
+    },
+    {
+      "start": 23.5,
+      "end": 26.0,
+      "file": "assets/broll/airport/7025-7025.mp4",
+      "inpoint": 0.4,
+      "label": "p9"
+    },
+    {
+      "start": 26.0,
+      "end": 29.0,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p10"
+    },
+    {
+      "start": 29.0,
+      "end": 31.5,
+      "file": "assets/broll/airport/7023-7023.mp4",
+      "inpoint": 0.4,
+      "label": "p11"
+    },
+    {
+      "start": 31.5,
+      "end": 34.5,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p12"
+    },
+    {
+      "start": 34.5,
+      "end": 37.0,
+      "file": "assets/broll/airport/4642-4642.mp4",
+      "inpoint": 0.4,
+      "label": "p13"
+    },
+    {
+      "start": 37.0,
+      "end": 40.0,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p14"
+    },
+    {
+      "start": 40.0,
+      "end": 42.5,
+      "file": "assets/broll/airport/29455-29455.mp4",
+      "inpoint": 0.4,
+      "label": "p15"
+    },
+    {
+      "start": 42.5,
+      "end": 45.5,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p16"
+    },
+    {
+      "start": 45.5,
+      "end": 48.0,
+      "file": "assets/broll/airport/36351-36351.mp4",
+      "inpoint": 0.4,
+      "label": "p17"
+    },
+    {
+      "start": 48.0,
+      "end": 60.0,
+      "file": "FACE",
+      "inpoint": 0,
+      "label": "p18"
+    }
+  ]
+}

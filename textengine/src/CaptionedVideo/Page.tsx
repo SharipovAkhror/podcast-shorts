@@ -52,6 +52,9 @@ function moneySpec(raw: string): { text: string; color: string; unit?: string } 
   const n = raw.trim();
   if (n === "1500") return { text: "$1500", color: MONEY_GREEN, unit: "/ oy" };
   if (n === "75") return { text: "75M", color: SOFT_GOLD, unit: "/ oy" };
+  // Honest ranges (Oson Ish 6-7 / 9-10 mln) — never collapse to one number
+  if (n === "6-7") return { text: "6–7M", color: SOFT_GOLD, unit: "/ oy" };
+  if (n === "9-10") return { text: "9–10M", color: SOFT_GOLD, unit: "/ oy" };
   const mx = n.match(/^(\d+)[x×]$/i); // "2x" -> "2×" escalation plate
   if (mx) return { text: mx[1] + "×", color: SOFT_GOLD };
   return { text: n, color: SOFT_GOLD };
@@ -226,7 +229,7 @@ export const Page: React.FC<{
   const timeInMs = (frame / fps) * 1000;
 
   const raw = page.text.trim();
-  if (/^\d+[%x×]?$/i.test(raw)) {
+  if (/^\d+(?:-\d+)?[%x×]?$/i.test(raw)) {
     return <MoneyLetterBuild raw={raw} />;
   }
 
