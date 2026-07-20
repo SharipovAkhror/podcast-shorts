@@ -42,14 +42,25 @@ CRF23 + aac 128k + faststart в `build/{sid}-tg-sm.mp4` (мастер short-NN.m
 окно пересчитывается; стек плат с коротким hold. Зеркало логики + smoke:
 `scripts/page_schedule.py` (`page_schedule_money_cascade`).
 
-## 5. 🟡 Стиль подкаста ЗАШИТ в ядро (жалоба владельца: «всё как O·TIZIM»)
+## 5. ✅ FIXED 2026-07-20 · Стиль подкаста ЗАШИТ в ядро → style profiles
 
-`Page.tsx`: SOFT_GOLD/MONEY_GREEN, moneySpec-хардкоды («1500»→«$1500/oy»,
-«75»→«75M», теперь «6-7»/«9-10»), FUNCTION_WORDS (узбекский), шрифты Anton/
-Montserrat; `index.tsx`: moneyHoldMs знает «1500»/«75»; SFX click/whoosh/typing
-одни на все подкасты. → Новый подкаст автоматически выглядит/звучит как O·TIZIM.
-**Фикс:** стиль-профили — спека `style/STYLE-PROFILES.md` (закон 2026-07-19).
-**Статус:** спека есть; вынос хардкода из Page/index — следующая задача `/engine`.
+**Было:** Page.tsx SOFT_GOLD/moneySpec/FUNCTION_WORDS/шрифты; index moneyHoldMs;
+SFX одни на все → новый подкаст = «как O·TIZIM» (жалоба на Oson Ish 21–23).
+
+**Фикс (ENGINE-FIXME §5 / STYLE-PROFILES.md):**
+1. `style/profiles/<id>.json` — `otizim` (дефолт) + `osonish` (Oswald + #4EC9F5 + pop-ui).
+2. `scripts/style_profile.py` — resolve + guard: чужой vtt без своего профиля → FAIL.
+3. `make_short.gen_words` → блок `style` в `NN-words.json`.
+4. Remotion: `styleProfile.ts` + Page/index/SubtitlePage/ChapterBar/KeyTakeaway
+   читают accent/fonts/money.map/function_words/SFX из props (не констант).
+5. SFX-наборы: `assets/sfx/sets/{otizim,pop-ui}/` (+ зеркало в `textengine/public/sfx/sets/`).
+6. Конфиги 21–23: `"style_profile": "osonish"`.
+7. Smoke: `style_profiles_resolve_guard`.
+
+**Ещё не сделано (не блокер движка):**
+- стиль-пробы владельцу на выбор (A/B/C) перед финальным osonish;
+- шрифты Unbounded/Golos на полку (сейчас Oswald уже в textengine);
+- letter-build порт + полный visual re-render 21–23 по команде `/build`.
 
 ## 6. Прочее
 См. `GOTCHAS.md` + `scripts/smoke_engine.py`.

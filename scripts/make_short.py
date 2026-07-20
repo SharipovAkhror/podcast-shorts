@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import style_profile
 import vtt_words
 from outro_card import build_youtube_outro
 
@@ -93,6 +94,10 @@ class Short:
         return [tuple(s) for s in saved] != self.segments
 
     def gen_words(self):
+        # ENGINE-FIXME §5: foreign podcast must declare its own style_profile.
+        guard = style_profile.guard_style_profile(self.cfg)
+        if guard:
+            sys.exit(guard)
         vtt_path = PROJECT / self.cfg.get("vtt", "podcast/podcast.uz.vtt")
         if not vtt_path.exists():
             sys.exit(f"FAIL: vtt not found: {vtt_path}")
@@ -121,6 +126,12 @@ class Short:
         for (a, b) in self.segments:
             seg_starts_ms.append(round(acc * 1000))
             acc += (b - a)
+        # Style profile → Remotion (colors/fonts/money/SFX). Default otizim.
+        profile_id = self.cfg.get("style_profile") or style_profile.DEFAULT_ID
+        try:
+            style = style_profile.resolve(profile_id)
+        except (FileNotFoundError, ValueError, OSError, json.JSONDecodeError) as e:
+            sys.exit(f"FAIL: style_profile {profile_id!r}: {e}")
         # Optional longform overlays (chapter bar + key-takeaway). Pass-through
         # from config; empty/absent on short teasers. Additive — does not change
         # D-Stack path when fields are missing (BUILD-01 ERP-lie longform).
@@ -131,6 +142,7 @@ class Short:
             "segment_starts_ms": seg_starts_ms,
             "total_seconds": round(self.total, 3),
             "subtitle_offset_ms": offset_ms,
+            "style": style,
         }
         if self.cfg.get("chapters"):
             payload["chapters"] = self.cfg["chapters"]
@@ -140,11 +152,33 @@ class Short:
             payload, ensure_ascii=False, indent=2), encoding="utf-8")
         plates = [w["word"] for w in out if w["word"] in set(self.cfg.get("money", []))]
         print(f"[{self.sid}] words: {len(out)} over {self.total:.1f}s, plates={plates}"
+              f"  style={style.get('id')}"
               f"  chapters={len(self.cfg.get('chapters') or [])}"
               f"  takeaways={len(self.cfg.get('key_takeaways') or [])}")
 
+    def _sync_sfx_public(self):
+        """Mirror assets/sfx/sets/* → textengine/public/sfx/sets (mp3 gitignored)."""
+        src_sets = PROJECT / "assets" / "sfx" / "sets"
+        dst_sets = TEXTENGINE / "public" / "sfx" / "sets"
+        if src_sets.is_dir():
+            for set_dir in src_sets.iterdir():
+                if not set_dir.is_dir():
+                    continue
+                dest = dst_sets / set_dir.name
+                dest.mkdir(parents=True, exist_ok=True)
+                for f in set_dir.glob("*.mp3"):
+                    shutil.copy2(f, dest / f.name)
+        # Legacy root sfx/ (older templates + otizim fallback)
+        pub_sfx = TEXTENGINE / "public" / "sfx"
+        pub_sfx.mkdir(parents=True, exist_ok=True)
+        for name in ("click.mp3", "whoosh.mp3", "typing.mp3"):
+            root = PROJECT / "assets" / "sfx" / name
+            if root.exists():
+                shutil.copy2(root, pub_sfx / name)
+
     def render_text(self):
         pub = TEXTENGINE / "public"
+        self._sync_sfx_public()
         shutil.copy(self.words, pub / f"{self.sid}-words.json")
         shutil.copy(self.cut, pub / "sample-video.mp4")
         out = BUILD / f"{self.sid}-layer.webm"

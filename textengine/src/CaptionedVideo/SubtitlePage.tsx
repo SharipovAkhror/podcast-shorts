@@ -7,8 +7,12 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Page } from "./Page";
+import { StyleProfile } from "./styleProfile";
 
-const SubtitlePage: React.FC<{ readonly page: TikTokPage }> = ({ page }) => {
+const SubtitlePage: React.FC<{
+  readonly page: TikTokPage;
+  readonly style?: StyleProfile;
+}> = ({ page, style }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -23,7 +27,7 @@ const SubtitlePage: React.FC<{ readonly page: TikTokPage }> = ({ page }) => {
 
   return (
     <AbsoluteFill>
-      <Page enterProgress={enter} page={page} />
+      <Page enterProgress={enter} page={page} style={style} />
     </AbsoluteFill>
   );
 };

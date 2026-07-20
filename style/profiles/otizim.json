@@ -1,0 +1,28 @@
+{
+  "id": "otizim",
+  "sphere": "B2B ERP / внедрение, владельцы 100–500 чел",
+  "tone": "спокойный премиум-эксперт, тихо и уверенно",
+  "fonts": {
+    "heading": "Anton",
+    "body": "Montserrat",
+    "money": "Montserrat Black"
+  },
+  "palette": {
+    "accent": "#E8C84A",
+    "money_pos": "#50FF50",
+    "text": "#FFFFFF"
+  },
+  "money": {
+    "unit_suffix": "/ oy",
+    "map": {
+      "1500": { "text": "$1500", "unit": "/ oy", "role": "money_pos" },
+      "75": { "text": "75M", "unit": "/ oy", "role": "accent" },
+      "6-7": { "text": "6–7M", "unit": "/ oy", "role": "accent" },
+      "9-10": { "text": "9–10M", "unit": "/ oy", "role": "accent" }
+    }
+  },
+  "sfx_set": "otizim",
+  "music_tags": ["calm-premium", "drive-light"],
+  "caption_lang": "uz-latn",
+  "function_words": "uz"
+}

@@ -7,7 +7,7 @@ import {
 } from "remotion";
 import { Montserrat } from "../load-font";
 
-const SOFT_GOLD = "#E8C84A";
+const DEFAULT_ACCENT = "#E8C84A";
 
 export type Chapter = {
   /** Cut-clock start in seconds */
@@ -23,7 +23,9 @@ export type Chapter = {
 export const ChapterBar: React.FC<{
   chapters: Chapter[];
   totalSeconds: number;
-}> = ({ chapters, totalSeconds }) => {
+  /** Style-profile accent (ENGINE-FIXME §5); default O·TIZIM soft gold */
+  accent?: string;
+}> = ({ chapters, totalSeconds, accent = DEFAULT_ACCENT }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -65,9 +67,9 @@ export const ChapterBar: React.FC<{
           left,
           width: barW * progress,
           height: 3,
-          backgroundColor: SOFT_GOLD,
+          backgroundColor: accent,
           borderRadius: 2,
-          boxShadow: "0 0 8px rgba(232,200,74,0.45)",
+          boxShadow: `0 0 8px ${accent}73`,
         }}
       />
       {/* Ticks always; only ACTIVE label (avoids overlap when chapters are dense) */}
@@ -86,7 +88,7 @@ export const ChapterBar: React.FC<{
               height: 11,
               borderRadius: 2,
               backgroundColor:
-                isActive || isPast ? SOFT_GOLD : "rgba(255,255,255,0.35)",
+                isActive || isPast ? accent : "rgba(255,255,255,0.35)",
             }}
           />
         );
@@ -103,7 +105,7 @@ export const ChapterBar: React.FC<{
             fontSize: 18,
             fontWeight: 800,
             letterSpacing: 1.0,
-            color: SOFT_GOLD,
+            color: accent,
             opacity: interpolate(1, [0, 1], [0, 1]),
             textShadow:
               "0 1px 0 rgba(0,0,0,0.95), 0 2px 8px rgba(0,0,0,0.75)",

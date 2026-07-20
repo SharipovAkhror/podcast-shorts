@@ -76,8 +76,22 @@ C) Russo One + Inter, лаймовый акцент. SFX: лёгкие UI-поп
 
 ## 6. Связанные фиксы (делать вместе)
 
-- ENGINE-FIXME §3 (лаг субтитров) и §4 (наложение money-плат) — P0 ДО следующего
-  массового рендера любого подкаста.
+- ENGINE-FIXME §3 (лаг субтитров) и §4 (наложение money-плат) — ✅ FIXED 2026-07-20.
+- ENGINE-FIXME §5 (вынос хардкода) — ✅ FIXED 2026-07-20: `style/profiles/*.json`,
+  `scripts/style_profile.py`, Remotion `styleProfile.ts` + Page/index.
 - Whisper **large-v3-turbo** уже скачан владельцем: `python scripts/transcribe.py
   <audio> uz large-v3-turbo` — использовать для калибровки таймингов (offset)
   и как fallback-тайминги, текст — из vtt/плана.
+
+## 7. Статус внедрения (2026-07-20)
+
+| Шаг | Статус |
+|---|---|
+| Schema + `otizim.json` / `osonish.json` | ✅ |
+| `make_short` → `style` в words.json | ✅ |
+| Guard: чужой vtt без своего профиля | ✅ |
+| Page/index/SFX из props | ✅ |
+| SFX sets otizim + pop-ui | ✅ |
+| Конфиги 21–23 → `style_profile: osonish` | ✅ |
+| Стиль-пробы A/B/C владельцу | ⬜ следующий шаг (не код) |
+| Unbounded/Golos на полку | ⬜ по выбору пробы |

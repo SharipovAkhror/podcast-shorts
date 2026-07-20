@@ -18,6 +18,12 @@ import { ChapterBar, Chapter } from "./ChapterBar";
 import { KeyTakeawayLayer, KeyTakeaway } from "./KeyTakeaway";
 import { NoCaptionFile } from "./NoCaptionFile";
 import SubtitlePage from "./SubtitlePage";
+import {
+  DEFAULT_STYLE,
+  moneyDisplayGlyphs,
+  mergeStyle,
+  StyleProfile,
+} from "./styleProfile";
 
 export type SubtitleProp = {
   startInSeconds: number;
@@ -59,23 +65,17 @@ const MAX_SPEECH_PUSH_MS = 400;
 const MAX_MONEY_HOLD_MS = 2200;
 const MONEY_RE = /^\d+(?:-\d+)?[%x×]?$/i;
 
-// Money letter-build needs room: ~0.1s/glyph + hold.
-const moneyHoldMs = (raw: string) => {
-  // display lengths match Page.tsx moneySpec
-  let glyphs = raw.length;
-  if (raw === "1500") glyphs = "$1500".length;
-  if (raw === "75") glyphs = "75M".length;
-  // build (~90ms/glyph) + long hold so the finished number can be read
+// Money letter-build needs room: ~0.1s/glyph + hold (glyphs from style.money.map).
+const moneyHoldMs = (raw: string, style: StyleProfile) => {
+  const glyphs = moneyDisplayGlyphs(raw, style);
   return Math.min(Math.max(glyphs * 90 + 900, 1700), MAX_MONEY_HOLD_MS);
 };
 
 const isMoneyText = (text: string) => MONEY_RE.test(text.trim());
 
 /** Min readable plate time (letter-build + short settle) — used when we shorten hold. */
-const moneyMinReadableMs = (raw: string) => {
-  let glyphs = raw.length;
-  if (raw === "1500") glyphs = "$1500".length;
-  if (raw === "75") glyphs = "75M".length;
+const moneyMinReadableMs = (raw: string, style: StyleProfile) => {
+  const glyphs = moneyDisplayGlyphs(raw, style);
   return Math.max(glyphs * 90 + 500, 1100);
 };
 
@@ -91,6 +91,8 @@ export const CaptionedVideo: React.FC<{
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [keyTakeaways, setKeyTakeaways] = useState<KeyTakeaway[]>([]);
   const [totalSeconds, setTotalSeconds] = useState(0);
+  // Podcast style (ENGINE-FIXME §5); default O·TIZIM when words.json has no style.
+  const [style, setStyle] = useState<StyleProfile>(DEFAULT_STYLE);
   const { delayRender, continueRender } = useDelayRender();
   const [handle] = useState(() => delayRender());
   const { fps, durationInFrames } = useVideoConfig();
@@ -144,6 +146,7 @@ export const CaptionedVideo: React.FC<{
       setKeyTakeaways(
         Array.isArray(data?.key_takeaways) ? data.key_takeaways : [],
       );
+      setStyle(mergeStyle(data?.style));
       if (typeof data?.total_seconds === "number" && data.total_seconds > 0) {
         setTotalSeconds(data.total_seconds);
       } else if (captions.length > 0) {
@@ -239,11 +242,11 @@ export const CaptionedVideo: React.FC<{
           startMs = moneyUntil;
         }
         const raw = page.text.trim();
-        let hold = moneyHoldMs(raw);
+        let hold = moneyHoldMs(raw, style);
         // Stack of plates (50→100): keep each hold short so the chain does not
         // eat the whole cut; full hold only on the last plate before speech.
         if (nextPage && isMoneyText(nextPage.text)) {
-          hold = moneyMinReadableMs(raw);
+          hold = moneyMinReadableMs(raw, style);
         } else {
           // Cap hold so the next speech page is not delayed more than MAX_SPEECH_PUSH_MS.
           let nextSpeechNatural: number | null = null;
@@ -259,7 +262,7 @@ export const CaptionedVideo: React.FC<{
             if (maxHold > 0) {
               hold = Math.min(
                 hold,
-                Math.max(moneyMinReadableMs(raw), maxHold),
+                Math.max(moneyMinReadableMs(raw, style), maxHold),
               );
             }
           }
@@ -333,7 +336,7 @@ export const CaptionedVideo: React.FC<{
     }
 
     return out.filter((s) => s.endMs > s.startMs);
-  }, [pages]);
+  }, [pages, style]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "transparent" }}>
@@ -365,7 +368,7 @@ export const CaptionedVideo: React.FC<{
             from={subtitleStartFrame}
             durationInFrames={durationInFrames}
           >
-            <SubtitlePage key={s.index} page={s.page} />
+            <SubtitlePage key={s.index} page={s.page} style={style} />
           </Sequence>
         );
       })}
@@ -376,10 +379,15 @@ export const CaptionedVideo: React.FC<{
           totalSeconds={
             totalSeconds > 0 ? totalSeconds : durationInFrames / fps
           }
+          accent={style.palette.accent}
         />
       ) : null}
       {keyTakeaways.length > 0 ? (
-        <KeyTakeawayLayer items={keyTakeaways} />
+        <KeyTakeawayLayer
+          items={keyTakeaways}
+          accent={style.palette.accent}
+          fonts={style.fonts}
+        />
       ) : null}
       {getFileExists(subtitlesFile) ? null : <NoCaptionFile />}
     </AbsoluteFill>

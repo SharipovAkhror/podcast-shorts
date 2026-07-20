@@ -56,6 +56,7 @@
 | X10 | TG 413 >50MB | reencode CRF23 / Local Bot API (ENGINE-FIXME #2) |
 | X11 | money plates stack | cascade in index.tsx + page_schedule.py (ENGINE-FIXME §4) |
 | X12 | captions lag after money | MAX_SPEECH_PUSH_MS=400; cfg `subtitle_offset_ms` (ENGINE-FIXME §3) |
+| X13 | чужой подкаст = O·TIZIM стиль | `style_profile` в config + `style/profiles/<id>.json`; guard в `style_profile.py` (ENGINE-FIXME §5) |
 
 ## Как добавлять
 

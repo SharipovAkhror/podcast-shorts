@@ -10,10 +10,13 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { Anton, Montserrat, MontserratBlack } from "../load-font";
+import {
+  DEFAULT_STYLE,
+  moneySpec,
+  sfxFile,
+  StyleProfile,
+} from "./styleProfile";
 
-const SOFT_GOLD = "#E8C84A";
-const MONEY_GREEN = "#50FF50";
 const WHITE = "#FFFFFF";
 
 /** Strong readable shadow — unified edge on every role (owner law). */
@@ -34,39 +37,18 @@ const PAD_R = 144;
 const PAD_B = 320;
 const MAX_TEXT_W = 1080 - PAD_L - PAD_R; // 792
 
-// D-STACK (owner pick 2026-07-17): speech = quiet lead line (Montserrat) +
-// big Anton punch on the payload word. Lines ending in a function word stay
-// calm (no punch) so the big hit lands only on meaning — rhythm, not monotony.
-const FUNCTION_WORDS = new Set(
-  [
-    "u", "va", "biz", "bir", "bu", "ham", "uchun", "yoki", "men", "sen",
-    "ular", "shu", "esa", "ya'ni", "lekin", "ammo", "yana", "juda",
-    "narsani", "narsa", "qilib",
-  ].map((w) => w.toLowerCase()),
-);
-
 const cleanWord = (w: string) => w.replace(/[.,!?:;«»"'…]+$/g, "");
-const isFunction = (w: string) => FUNCTION_WORDS.has(cleanWord(w).toLowerCase());
-
-function moneySpec(raw: string): { text: string; color: string; unit?: string } {
-  const n = raw.trim();
-  if (n === "1500") return { text: "$1500", color: MONEY_GREEN, unit: "/ oy" };
-  if (n === "75") return { text: "75M", color: SOFT_GOLD, unit: "/ oy" };
-  // Honest ranges (Oson Ish 6-7 / 9-10 mln) — never collapse to one number
-  if (n === "6-7") return { text: "6–7M", color: SOFT_GOLD, unit: "/ oy" };
-  if (n === "9-10") return { text: "9–10M", color: SOFT_GOLD, unit: "/ oy" };
-  const mx = n.match(/^(\d+)[x×]$/i); // "2x" -> "2×" escalation plate
-  if (mx) return { text: mx[1] + "×", color: SOFT_GOLD };
-  return { text: n, color: SOFT_GOLD };
-}
 
 const FRAMES_PER_GLYPH = 3;
 const POP_SCALE = 1.22;
 
-const MoneyLetterBuild: React.FC<{ raw: string }> = ({ raw }) => {
+const MoneyLetterBuild: React.FC<{
+  raw: string;
+  style: StyleProfile;
+}> = ({ raw, style }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const spec = moneySpec(raw);
+  const spec = moneySpec(raw, style);
   const chars = useMemo(() => Array.from(spec.text), [spec.text]);
 
   const buildDoneFrame = chars.length * FRAMES_PER_GLYPH;
@@ -75,6 +57,10 @@ const MoneyLetterBuild: React.FC<{ raw: string }> = ({ raw }) => {
   const slotFrame = frame % FRAMES_PER_GLYPH;
   const popLast = !fullyBuilt && slotFrame < 2 && visible <= chars.length && visible > 0;
   const enter = interpolate(frame, [0, 4], [0.94, 1], { extrapolateRight: "clamp" });
+
+  const clickSrc = staticFile(sfxFile(style, "click"));
+  const whooshSrc = staticFile(sfxFile(style, "whoosh"));
+  const typingSrc = staticFile(sfxFile(style, "typing"));
 
   return (
     <AbsoluteFill
@@ -87,18 +73,18 @@ const MoneyLetterBuild: React.FC<{ raw: string }> = ({ raw }) => {
         }}
       />
       <Sequence from={0} durationInFrames={Math.round(0.45 * fps)}>
-        <Audio src={staticFile("sfx/whoosh.mp3")} volume={0.26} />
+        <Audio src={whooshSrc} volume={0.26} />
       </Sequence>
       {chars.map((_, i) => (
         <Sequence key={`clk-${i}`} from={i * FRAMES_PER_GLYPH} durationInFrames={3}>
-          <Audio src={staticFile("sfx/click.mp3")} volume={0.38} />
+          <Audio src={clickSrc} volume={0.38} />
         </Sequence>
       ))}
       <Sequence
         from={0}
         durationInFrames={Math.min(Math.round(0.9 * fps), chars.length * FRAMES_PER_GLYPH + 4)}
       >
-        <Audio src={staticFile("sfx/typing.mp3")} volume={0.16} />
+        <Audio src={typingSrc} volume={0.16} />
       </Sequence>
 
       <div
@@ -120,7 +106,7 @@ const MoneyLetterBuild: React.FC<{ raw: string }> = ({ raw }) => {
             alignItems: "center",
             justifyContent: "center",
             flexWrap: "nowrap",
-            fontFamily: MontserratBlack,
+            fontFamily: style.fonts.money,
             fontWeight: 900,
             fontSize: chars.length > 8 ? 96 : 148,
             color: spec.color,
@@ -165,7 +151,7 @@ const MoneyLetterBuild: React.FC<{ raw: string }> = ({ raw }) => {
         {spec.unit ? (
           <div
             style={{
-              fontFamily: Montserrat,
+              fontFamily: style.fonts.body,
               fontSize: 42,
               fontWeight: 800,
               color: spec.color,
@@ -184,9 +170,14 @@ const MoneyLetterBuild: React.FC<{ raw: string }> = ({ raw }) => {
 
 type Tok = { text: string; fromMs: number; toMs: number };
 
-/** Split page tokens into a quiet lead line + big Anton punch (payload).
+/** Split page tokens into a quiet lead line + big heading punch (payload).
  *  Punch = trailing run of content words (skip function-word endings). */
-function splitStack(tokens: Tok[]): { lead: Tok[]; punch: Tok[] } {
+function splitStack(
+  tokens: Tok[],
+  functionWords: Set<string>,
+): { lead: Tok[]; punch: Tok[] } {
+  const isFunction = (w: string) =>
+    functionWords.has(cleanWord(w).toLowerCase());
   const words = tokens.filter((t) => t.text.trim());
   if (words.length === 0) return { lead: [], punch: [] };
   if (words.length === 1) return { lead: [], punch: words };
@@ -223,18 +214,24 @@ const punchFontSize = (text: string): number => {
 export const Page: React.FC<{
   readonly enterProgress: number;
   readonly page: TikTokPage;
-}> = ({ enterProgress, page }) => {
+  readonly style?: StyleProfile;
+}> = ({ enterProgress, page, style: styleProp }) => {
+  const style = styleProp ?? DEFAULT_STYLE;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const timeInMs = (frame / fps) * 1000;
+  const functionWords = useMemo(
+    () => new Set(style.function_words.map((w) => w.toLowerCase())),
+    [style.function_words],
+  );
 
   const raw = page.text.trim();
   if (/^\d+(?:-\d+)?[%x×]?$/i.test(raw)) {
-    return <MoneyLetterBuild raw={raw} />;
+    return <MoneyLetterBuild raw={raw} style={style} />;
   }
 
   const tokens = page.tokens as unknown as Tok[];
-  const { lead, punch } = splitStack(tokens);
+  const { lead, punch } = splitStack(tokens, functionWords);
 
   const appeared = (t: Tok) => t.fromMs - page.startMs <= timeInMs;
   const active = (t: Tok) =>
@@ -248,6 +245,8 @@ export const Page: React.FC<{
   const punchText = punch.map((t) => t.text.trim()).join(" ");
   const punchLive = punch.some(appeared);
   const punchActive = punch.some(active);
+  const accent = style.palette.accent;
+  const textColor = style.palette.text || WHITE;
 
   return (
     <AbsoluteFill
@@ -289,10 +288,10 @@ export const Page: React.FC<{
                 <span
                   key={`l-${i}`}
                   style={{
-                    fontFamily: Montserrat,
+                    fontFamily: style.fonts.body,
                     fontWeight: 800,
                     fontSize: 46,
-                    color: act ? SOFT_GOLD : WHITE,
+                    color: act ? accent : textColor,
                     opacity: on ? 1 : 0.28,
                     textShadow: READABLE_SHADOW,
                     lineHeight: 1.1,
@@ -309,11 +308,11 @@ export const Page: React.FC<{
         {punch.length > 0 ? (
           <div
             style={{
-              fontFamily: Anton,
+              fontFamily: style.fonts.heading,
               fontWeight: 400,
               fontSize: punchFontSize(punchText),
               letterSpacing: 1.5,
-              color: SOFT_GOLD,
+              color: accent,
               opacity: punchLive ? 1 : 0.22,
               transform: `scale(${punchActive ? 1.0 : 0.99})`,
               textTransform: "uppercase",

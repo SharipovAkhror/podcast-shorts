@@ -18,29 +18,41 @@ def is_money_text(text: str) -> bool:
     return bool(MONEY_RE.match((text or "").strip()))
 
 
-def money_hold_ms(raw: str) -> int:
-    raw = (raw or "").strip()
-    glyphs = len(raw)
-    if raw == "1500":
-        glyphs = len("$1500")
-    if raw == "75":
-        glyphs = len("75M")
+def money_display_glyphs(raw: str, money_map: dict | None = None) -> int:
+    """Glyph count for hold timing; optional style.money.map display text."""
+    n = (raw or "").strip()
+    if money_map and n in money_map:
+        text = money_map[n].get("text") if isinstance(money_map[n], dict) else None
+        if text:
+            return len(str(text))
+    if n == "1500":
+        return len("$1500")
+    if n == "75":
+        return len("75M")
+    if n == "6-7":
+        return len("6–7M")
+    if n == "9-10":
+        return len("9–10M")
+    return len(n)
+
+
+def money_hold_ms(raw: str, money_map: dict | None = None) -> int:
+    glyphs = money_display_glyphs(raw, money_map)
     return min(max(glyphs * 90 + 900, 1700), MAX_MONEY_HOLD_MS)
 
 
-def money_min_readable_ms(raw: str) -> int:
-    raw = (raw or "").strip()
-    glyphs = len(raw)
-    if raw == "1500":
-        glyphs = len("$1500")
-    if raw == "75":
-        glyphs = len("75M")
+def money_min_readable_ms(raw: str, money_map: dict | None = None) -> int:
+    glyphs = money_display_glyphs(raw, money_map)
     return max(glyphs * 90 + 500, 1100)
 
 
-def schedule_pages(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def schedule_pages(
+    pages: list[dict[str, Any]],
+    money_map: dict | None = None,
+) -> list[dict[str, Any]]:
     """pages: [{text, startMs}, ...] natural caption pages.
     Returns scheduled [{index, startMs, endMs, isMoney, text}, ...].
+    money_map: optional style.money.map for display glyph lengths.
     """
     out: list[dict[str, Any]] = []
     money_until = 0
@@ -55,10 +67,10 @@ def schedule_pages(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if is_money:
             if start_ms < money_until:
                 start_ms = money_until
-            hold = money_hold_ms(text)
+            hold = money_hold_ms(text, money_map)
             # Stack of plates: short hold until the last plate before speech.
             if next_page and is_money_text(next_page.get("text", "")):
-                hold = money_min_readable_ms(text)
+                hold = money_min_readable_ms(text, money_map)
             else:
                 next_speech_natural = None
                 for j in range(index + 1, len(pages)):
@@ -70,7 +82,7 @@ def schedule_pages(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     if max_hold > 0:
                         hold = min(
                             hold,
-                            max(money_min_readable_ms(text), max_hold),
+                            max(money_min_readable_ms(text, money_map), max_hold),
                         )
             end_ms = start_ms + hold
             money_until = end_ms

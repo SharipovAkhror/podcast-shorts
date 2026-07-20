@@ -1,0 +1,27 @@
+{
+  "id": "osonish",
+  "sphere": "работа/вакансии, массовая аудитория",
+  "tone": "живой, энергичный, дружелюбный — НЕ премиум-тихий",
+  "fonts": {
+    "heading": "Oswald",
+    "body": "Montserrat",
+    "money": "Montserrat Black"
+  },
+  "palette": {
+    "accent": "#4EC9F5",
+    "money_pos": "#50FF50",
+    "text": "#FFFFFF"
+  },
+  "money": {
+    "unit_suffix": "mln / oy",
+    "map": {
+      "6-7": { "text": "6–7M", "unit": "mln / oy", "role": "accent" },
+      "9-10": { "text": "9–10M", "unit": "mln / oy", "role": "accent" }
+    }
+  },
+  "sfx_set": "pop-ui",
+  "music_tags": ["upbeat-light", "drive"],
+  "caption_lang": "uz-latn",
+  "function_words": "uz",
+  "_note": "Шрифты-кандидаты Unbounded/Golos — после полки и стиль-проб владельца. Сейчас Oswald (есть в textengine) + электрик-синий + pop-ui SFX = визуально не O·TIZIM."
+}

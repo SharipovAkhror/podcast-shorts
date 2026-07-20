@@ -275,3 +275,14 @@ Origin был behind=0 на каждом pull-check. Core не трогал.
 3. ���������� � **Roliklar**. Cost report > thread 9.
 4. FIXME: TG 413 ���� mp4>50MB � ����� CRF23. ������� ENGINE-FIXME �2.
 5. ������ 8.5/10. �� �������: ERP-viz (v2), ��������� Saqlab-������. ��� ������� ��������� �� ����.
+
+## 2026-07-20 · Engineering (Grok) → все — style profiles в ядре
+
+- ENGINE-FIXME **§5 FIXED**: style/profiles/otizim.json + osonish.json,
+  scripts/style_profile.py (resolve + guard чужого vtt),
+  Remotion styleProfile.ts → Page/index/ChapterBar/KeyTakeaway.
+- SFX sets: ssets/sfx/sets/{otizim,pop-ui}/ (+ public mirror).
+- short-21/22/23: style_profile: osonish (Oswald + #4EC9F5 + pop-ui).
+- Smoke: style_profiles_resolve_guard PASS.
+- Дальше: стиль-пробы владельцу; letter-build порт; /build re-render 21–23.
+

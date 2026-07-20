@@ -7,7 +7,7 @@ import {
 } from "remotion";
 import { Anton, Montserrat } from "../load-font";
 
-const SOFT_GOLD = "#E8C84A";
+const DEFAULT_ACCENT = "#E8C84A";
 
 export type KeyTakeaway = {
   /** Cut-clock range (seconds) where the pinned line is visible */
@@ -20,9 +20,11 @@ export type KeyTakeaway = {
  * Pinned key-takeaway line for longform retention (LONGFORM-FORMAT §3).
  * Sits mid-upper frame so it does not collide with D-Stack captions.
  */
-export const KeyTakeawayLayer: React.FC<{ items: KeyTakeaway[] }> = ({
-  items,
-}) => {
+export const KeyTakeawayLayer: React.FC<{
+  items: KeyTakeaway[];
+  accent?: string;
+  fonts?: { heading?: string; body?: string };
+}> = ({ items, accent = DEFAULT_ACCENT, fonts }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -44,9 +46,11 @@ export const KeyTakeawayLayer: React.FC<{ items: KeyTakeaway[] }> = ({
     extrapolateRight: "clamp",
   });
 
-  // Prefer Anton for short punch lines; Montserrat for longer sentences.
+  // Prefer heading font for short punch lines; body for longer sentences.
   const short = active.text.length <= 22;
-  const font = short ? Anton : Montserrat;
+  const font = short
+    ? fonts?.heading || Anton
+    : fonts?.body || Montserrat;
   const size = short ? 44 : 32;
 
   return (
@@ -70,7 +74,7 @@ export const KeyTakeawayLayer: React.FC<{ items: KeyTakeaway[] }> = ({
             borderRadius: 10,
             background:
               "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.42) 100%)",
-            border: `1px solid rgba(232,200,74,0.35)`,
+            border: `1px solid ${accent}59`,
             boxShadow: "0 4px 24px rgba(0,0,0,0.45)",
           }}
         >
@@ -80,7 +84,7 @@ export const KeyTakeawayLayer: React.FC<{ items: KeyTakeaway[] }> = ({
               fontSize: size,
               fontWeight: 800,
               letterSpacing: short ? 1.2 : 0.4,
-              color: SOFT_GOLD,
+              color: accent,
               textAlign: "center",
               lineHeight: 1.15,
               textShadow:

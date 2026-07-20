@@ -334,6 +334,57 @@ def test_subtitle_offset_clamp() -> None:
     ok(name, "offset 200ms")
 
 
+def test_style_profiles() -> None:
+    """ENGINE-FIXME §5: load otizim/osonish, guard foreign vtt without own profile."""
+    name = "style_profiles_resolve_guard"
+    try:
+        import style_profile as sp
+    except Exception as e:
+        fail(name, f"import: {e}")
+        return
+    try:
+        ot = sp.resolve("otizim")
+        osn = sp.resolve("osonish")
+    except Exception as e:
+        fail(name, f"resolve: {e}")
+        return
+    if ot.get("palette", {}).get("accent") != "#E8C84A":
+        fail(name, f"otizim accent expected soft gold, got {ot.get('palette')}")
+        return
+    if osn.get("palette", {}).get("accent") == ot.get("palette", {}).get("accent"):
+        fail(name, "osonish accent must differ from otizim")
+        return
+    if osn.get("fonts", {}).get("heading") == ot.get("fonts", {}).get("heading"):
+        fail(name, "osonish heading font must differ from otizim")
+        return
+    # Default O·TIZIM vtt may use empty/otizim
+    if sp.guard_style_profile({"vtt": "podcast/podcast.uz.vtt"}) is not None:
+        fail(name, "default vtt should allow missing style_profile")
+        return
+    if sp.guard_style_profile({"vtt": "podcast/podcast.uz.vtt", "style_profile": "otizim"}) is not None:
+        fail(name, "default vtt + otizim should pass")
+        return
+    # Foreign podcast without own profile → FAIL
+    msg = sp.guard_style_profile(
+        {"vtt": "build/osonish-6uZuij/podcast.uz.vtt", "style_profile": "otizim"}
+    )
+    if not msg or "style_profile" not in msg:
+        fail(name, f"expected guard FAIL for foreign+otizim, got {msg!r}")
+        return
+    msg2 = sp.guard_style_profile(
+        {"vtt": "build/osonish-6uZuij/podcast.uz.vtt", "style_profile": "osonish"}
+    )
+    if msg2 is not None:
+        fail(name, f"foreign+osonish should pass, got {msg2!r}")
+        return
+    # money display glyphs from map
+    g = sp.money_display_glyphs("6-7", osn)
+    if g != len("6–7M"):
+        fail(name, f"osonish 6-7 glyphs {g} != {len('6–7M')}")
+        return
+    ok(name, f"otizim={ot['id']} osonish={osn['id']} accent={osn['palette']['accent']}")
+
+
 def main() -> int:
     print("=== smoke_engine ===")
     test_docs_router()
@@ -347,6 +398,7 @@ def main() -> int:
     test_media_optional()
     test_page_schedule_money_cascade()
     test_page_schedule_speech_push_cap()
+    test_style_profiles()
     test_subtitle_offset_clamp()
     print(f"\n=== result PASS={passed} FAIL={failed} SKIP={skipped} ===")
     return 1 if failed else 0
