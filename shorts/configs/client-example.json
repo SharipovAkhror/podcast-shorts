@@ -1,0 +1,36 @@
+{
+  "_comment": "TEMPLATE (not a real short, not a real company). Copy to shorts/configs/<client_id>-01.json and fill in. Build FAILs until style/profiles/<client_id>.json exists - by design (STYLE-PROFILES.md: profile approved by owner BEFORE the first video).",
+  "_note": {
+    "_mode": "client-clip = ONE ready clip in, no podcast episode, no podcast.uz.vtt, b-roll optional (CLIENT-CLIPS-SPEC.md §3/§7 A).",
+    "client_id": "lowercase latin slug of the company; owns clients/<id>/, style/profiles/<id>.json, inbox/clients/<id>/. REQUIRED.",
+    "style_profile": "REQUIRED and must NOT be 'otizim' (that is O-TIZIM's own look). File style/profiles/<id>.json must exist.",
+    "source": "the ready clip as handed over by the owner (inbox/clients/<id>/*.mp4).",
+    "segments_full": "[[0, clip_duration]] - whole clip. Seconds on the SOURCE clock; drives every downstream offset. No ffprobe in this ffmpeg build: read Duration from `ffmpeg -i <clip>` and type it here.",
+    "captions": "exactly ONE of vtt / words_file. vtt = clip sidecar WebVTT (same parser as the podcast path, so fixups/drop/money/overrides apply). words_file = prepared [{start,end,word}] (or {\"words\":[...]}) in seconds on the CUT clock, sorted and non-overlapping. Uzbek ASR TEXT is garbage: ASR gives timings, text is hand-corrected (project law).",
+    "broll_map": "optional in this mode. One plan is fine: file 'PASS' = clip is already 9:16, pass through; file 'FACE' = landscape source -> blurred bg + side crop at face_crop_x. Omit the key entirely and the engine synthesizes one PASS plan 0..total. Last plan's end must match the total.",
+    "outro_style": "REQUIRED in this mode: 'none' (clip is finished content - spec default) or 'youtube_card' (then yt_channel + outro_thumb are also required, else the Uch Avlod card leaks onto client work).",
+    "money": "tokens rendered as digit plates; [] for a caption-only clip. NOTE: the ffmpeg-side money SFX are still the root assets/sfx/{click,typing,whoosh}.mp3 - style profile sfx_set only affects the Remotion layer.",
+    "music": "bed under assets/music/; music_vol ~0.11-0.18. Owner ear-check before delivery (agent cannot hear).",
+    "filler-cut": "NOT in this phase. Phase B (scripts/filler_cut.py + TIME-MAP) removes 'e-e', stutters, long pauses; until then segments_full is the only cut."
+  },
+  "_mode": "client-clip",
+  "client_id": "example",
+  "style_profile": "example",
+  "source": "inbox/clients/example/clip-01.mp4",
+  "segments_full": [[0, 18.0]],
+  "captions": {
+    "vtt": "inbox/clients/example/clip-01.vtt",
+    "words_file": null
+  },
+  "music": "beds/relaxation-127.mp3",
+  "music_vol": 0.12,
+  "face_crop_x": 460,
+  "broll_map": [
+    {"start": 0.0, "end": 18.0, "file": "PASS", "label": "full-clip"}
+  ],
+  "outro_style": "none",
+  "money": [],
+  "fixups": {},
+  "drop": [],
+  "overrides": []
+}

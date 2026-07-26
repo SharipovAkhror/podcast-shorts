@@ -1,0 +1,12 @@
+{
+  "_comment": "Prepared words_file fixture for the client-clip smoke case (not a real clip). Seconds on the CUT clock, sorted, non-overlapping; text is hand-corrected uz-latn (ASR gives timings only).",
+  "words": [
+    {"start": 0.0, "end": 0.62, "word": "Bizning"},
+    {"start": 0.62, "end": 1.4, "word": "jamoamiz"},
+    {"start": 1.4, "end": 2.1, "word": "har"},
+    {"start": 2.1, "end": 2.85, "word": "kuni"},
+    {"start": 2.85, "end": 3.9, "word": "ishlaydi."},
+    {"start": 4.1, "end": 5.0, "word": "Natija"},
+    {"start": 5.0, "end": 5.9, "word": "aniq."}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "_comment": "Hand-built word stream for filler_cut selftest (NOT a real clip, NOT real ASR). Shape = scripts/transcribe.py output. Uzbek apostrophes are the real modifier letters: Yaʼni, xoʻsh. Cases encoded, in order: [2] hard filler with enough air -> cut; [4->5] 650ms pause after sentence punctuation -> breath preserved (no cut); [6] soft discourse filler -> proposed, never auto-cut; [7,8] exact stutter repeat -> first copy cut; [9] money token -> protected plate window; [11] hard filler inside that window -> rejected-by-gate protected; [10->11] and [11->12] silence candidates inside the window -> rejected-by-gate protected; [14] hard filler glued to both neighbours (50ms+50ms air) -> rejected-by-gate air; [15->16] 850ms intra-phrase pause -> silence cut keeping 120ms air on each side.",
+  "language": "uz",
+  "language_probability": 0.99,
+  "text": "fixture text is deliberately NOT trustworthy (Uzbek ASR text is garbage in this project; timings only)",
+  "words": [
+    {"start": 0.0, "end": 0.4, "word": "Salom"},
+    {"start": 0.45, "end": 0.9, "word": "bugun"},
+    {"start": 0.95, "end": 1.1, "word": "e"},
+    {"start": 1.25, "end": 1.8, "word": "biznes"},
+    {"start": 1.85, "end": 2.3, "word": "haqida."},
+    {"start": 2.95, "end": 3.4, "word": "gaplashamiz"},
+    {"start": 3.5, "end": 3.95, "word": "Yaʼni"},
+    {"start": 4.0, "end": 4.45, "word": "bizning"},
+    {"start": 4.65, "end": 5.1, "word": "bizning"},
+    {"start": 5.15, "end": 5.35, "word": "50"},
+    {"start": 5.4, "end": 5.85, "word": "foizga"},
+    {"start": 6.35, "end": 6.5, "word": "e"},
+    {"start": 6.95, "end": 7.4, "word": "oʻsdi"},
+    {"start": 7.45, "end": 7.9, "word": "deb"},
+    {"start": 7.95, "end": 8.1, "word": "e"},
+    {"start": 8.15, "end": 8.6, "word": "aytdi"},
+    {"start": 9.45, "end": 9.9, "word": "Natija"}
+  ]
+}

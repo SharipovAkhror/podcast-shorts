@@ -100,13 +100,16 @@ def test_configs_load() -> None:
         fail(name, "no configs")
         return
     bad = []
-    required = ("source", "segments_full", "broll_map")
     for p in cfgs:
         try:
             c = json.loads(p.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as e:
             bad.append(f"{p.name}: {e}")
             continue
+        # client-clip may drop broll_map entirely (CLIENT-CLIPS-SPEC §7 A)
+        required = ("source", "segments_full")
+        if c.get("_mode") != "client-clip":
+            required += ("broll_map",)
         for k in required:
             if k not in c:
                 bad.append(f"{p.name}: missing {k}")
@@ -217,7 +220,8 @@ def test_bot_norm_sid() -> None:
     if not hasattr(bot, "norm_sid"):
         fail(name, "norm_sid missing on bot module")
         return
-    cases = [("1", "01"), ("10", "10"), ("A", "A"), ("style-01", "style-01"), ("", "01")]
+    cases = [("1", "01"), ("10", "10"), ("A", "A"), ("style-01", "style-01"),
+             ("acme-01", "acme-01"), ("", "01")]
     for raw, want in cases:
         got = bot.norm_sid(raw)
         if got != want:
@@ -385,6 +389,141 @@ def test_style_profiles() -> None:
     ok(name, f"otizim={ot['id']} osonish={osn['id']} accent={osn['palette']['accent']}")
 
 
+def test_client_clip_guard() -> None:
+    """CLIENT-CLIPS §1/§7 A: client-clip config must be identified; podcast
+    configs 01..23 must stay untouched. Calls the real guard, no render."""
+    name = "client_clip_guard"
+    try:
+        import make_short
+    except Exception as e:
+        skip(name, f"import make_short: {e}")
+        return
+    tpl_path = SHORTS_CFG / "client-example.json"
+    if not tpl_path.exists():
+        fail(name, f"missing {tpl_path}")
+        return
+    tpl = json.loads(tpl_path.read_text(encoding="utf-8"))
+    if tpl.get("_mode") != make_short.CLIENT_MODE:
+        fail(name, f"template _mode {tpl.get('_mode')!r}")
+        return
+    cap = tpl.get("captions") or {}
+    if len([k for k in ("vtt", "words_file") if cap.get(k)]) != 1:
+        fail(name, "template needs exactly one caption source")
+        return
+    segs = tpl.get("segments_full") or []
+    if not segs or segs[0][0] != 0:
+        fail(name, "template segments_full should start at 0")
+        return
+    plans = tpl.get("broll_map") or []
+    if plans and abs(plans[-1]["end"] - sum(b - a for a, b in segs)) > 0.01:
+        fail(name, "template broll end != segment total")
+        return
+    # Template points at a profile that does not exist yet -> loud FAIL.
+    msg = make_short.guard_client_clip(tpl)
+    if not msg or "STYLE-PROFILES.md" not in msg:
+        fail(name, f"template should FAIL citing STYLE-PROFILES.md, got {msg!r}")
+        return
+    real = dict(tpl, client_id="osonish", style_profile="osonish")
+    if make_short.guard_client_clip(real) is not None:
+        fail(name, f"real profile should pass: {make_short.guard_client_clip(real)}")
+        return
+    cases = [
+        ("no style_profile", dict(real, style_profile=""), "style_profile"),
+        ("otizim on client", dict(real, style_profile="otizim"), "otizim"),
+        ("no client_id", dict(real, client_id=""), "client_id"),
+        ("bad slug", dict(real, client_id="Acme Ltd"), "slug"),
+        ("podcast vtt", dict(real, vtt="podcast/podcast.uz.vtt"), "vtt"),
+        ("two caption srcs", dict(real, captions={"vtt": "a.vtt", "words_file": "b.json"}),
+         "captions"),
+        ("no caption src", dict(real, captions={}), "captions"),
+        ("outro unset", dict(real, outro_style=None), "outro_style"),
+        ("yt card unbranded", dict(real, outro_style="youtube_card"), "yt_channel"),
+    ]
+    for label, cfg, needle in cases:
+        got = make_short.guard_client_clip(cfg)
+        if not got or not got.startswith("FAIL:") or needle not in got:
+            fail(name, f"{label}: expected FAIL about {needle}, got {got!r}")
+            return
+    # O·TIZIM as its own client may keep its own profile
+    if make_short.guard_client_clip(
+            dict(real, client_id="otizim", style_profile="otizim")) is not None:
+        fail(name, "otizim client + otizim profile should pass")
+        return
+    # Backward compat: every existing config is a no-op for this guard
+    for p in sorted(SHORTS_CFG.glob("*.json")):
+        c = json.loads(p.read_text(encoding="utf-8"))
+        if c.get("_mode") == make_short.CLIENT_MODE:
+            continue
+        if make_short.guard_client_clip(c) is not None:
+            fail(name, f"{p.name}: podcast config must be untouched by guard")
+            return
+    ok(name, f"{len(cases)} FAIL cases + podcast configs untouched")
+
+
+def test_client_clip_words_and_plans() -> None:
+    """client-clip words_file + synthesized one-plan b-roll, no render:
+    real Short.gen_words()/broll_plans() on a temp non-numeric sid."""
+    name = "client_clip_words_plans"
+    try:
+        import make_short
+    except Exception as e:
+        skip(name, f"import make_short: {e}")
+        return
+    fx = FIXTURES / "client-clip-min.json"
+    if not fx.exists():
+        fail(name, f"missing {fx}")
+        return
+    cfg = json.loads(fx.read_text(encoding="utf-8"))
+    if cfg.get("broll_map"):
+        fail(name, "fixture must have NO broll_map (one-plan synthesis)")
+        return
+    real_shorts, sid = make_short.SHORTS, "osonish-clip-01"
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        (td / "configs").mkdir()
+        (td / "configs" / f"{sid}.json").write_text(
+            json.dumps(cfg), encoding="utf-8")
+        try:
+            make_short.SHORTS = td
+            s = make_short.Short(sid)
+            if s.mode != make_short.CLIENT_MODE:
+                fail(name, f"mode {s.mode!r}")
+                return
+            plans = s.broll_plans()
+            if len(plans) != 1 or plans[0]["file"] != "PASS":
+                fail(name, f"expected one PASS plan, got {plans}")
+                return
+            if abs(plans[-1]["end"] - s.total) > 0.25:  # composite's own gate
+                fail(name, f"plan end {plans[-1]['end']} != total {s.total}")
+                return
+            s.words = td / f"{sid}-words.json"
+            s.gen_words()
+        except SystemExit as e:
+            fail(name, f"gen_words exited: {e}")
+            return
+        finally:
+            make_short.SHORTS = real_shorts
+        payload = json.loads(s.words.read_text(encoding="utf-8"))
+    for k in ("words", "segment_starts_ms", "total_seconds", "style"):
+        if k not in payload:
+            fail(name, f"words.json missing {k}")
+            return
+    if payload["style"].get("id") != "osonish":
+        fail(name, f"style not the client profile: {payload['style'].get('id')}")
+        return
+    if payload["source"] == "podcast.uz.vtt sliced":
+        fail(name, "client clip must not be labelled podcast.uz.vtt")
+        return
+    words = payload["words"]
+    if len(words) != 7 or words[0]["word"] != "Bizning":
+        fail(name, f"words from fixture expected, got {words[:2]}")
+        return
+    if words[-1]["end"] > payload["total_seconds"]:
+        fail(name, f"last word {words[-1]} past total {payload['total_seconds']}")
+        return
+    ok(name, f"{sid}: {len(words)} words, PASS plan 0-{payload['total_seconds']}s")
+
+
 def main() -> int:
     print("=== smoke_engine ===")
     test_docs_router()
@@ -399,6 +538,8 @@ def main() -> int:
     test_page_schedule_money_cascade()
     test_page_schedule_speech_push_cap()
     test_style_profiles()
+    test_client_clip_guard()
+    test_client_clip_words_and_plans()
     test_subtitle_offset_clamp()
     print(f"\n=== result PASS={passed} FAIL={failed} SKIP={skipped} ===")
     return 1 if failed else 0

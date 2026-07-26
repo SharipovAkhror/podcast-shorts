@@ -1,13 +1,21 @@
 """Config-driven montage builder for all shorts (generalised from short-04).
 
 Usage:  python scripts/make_short.py 01 [--skip-text]
+        python scripts/make_short.py acme-01        # _mode=client-clip
 
 Design:
   - captions from podcast.uz.vtt; FACE no-upscale; b-roll lanczos.
   - alpha text webm: -c:v libvpx; filter-graph concat (not demuxer).
   - outro: DAVOMI -> YouTube (2.8s) appended after cut.
+
+Modes (config `_mode`, default podcast):
+  - podcast (default): episode + segments_full + podcast.uz.vtt. Unchanged.
+  - client-clip (CLIENT-CLIPS-SPEC §3/§7 A): source = ONE ready clip, captions
+    from cfg captions.vtt / captions.words_file (never podcast.uz.vtt),
+    broll_map optional (single PASS/FACE plan), own style_profile REQUIRED.
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +36,12 @@ FONTS = PROJECT / "assets" / "fonts"
 OUTRO_DUR = 2.8
 OUTRO_FADE = 0.5  # 15f @ 30fps, in the 12-20f owner-required range
 OUTRO_HOP_SFX = PROJECT / "assets" / "sfx" / "trans" / "whoosh-1486.mp3"
+CLIENT_MODE = "client-clip"
+# Plans whose media IS the cut: FACE = blur bg + side crop (landscape source),
+# PASS = already-vertical clip straight through (FACE crop aborts on 1080x1920).
+CUT_PLANS = ("FACE", "PASS")
+SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
+STYLE_DOC = "see style/STYLE-PROFILES.md + research/factory/CLIENT-CLIPS-SPEC.md"
 
 
 def run(cmd, label, cwd=PROJECT):
@@ -43,11 +57,72 @@ def check_output(path, min_bytes=10_000):
         sys.exit(f"FAIL: output missing/too small: {path}")
 
 
+def guard_client_clip(cfg):
+    """FAIL message for an unidentified client-clip config, else None.
+
+    CLIENT-CLIPS-SPEC §1: client work needs its own client_id + style profile.
+    O·TIZIM defaults (otizim palette, podcast.uz.vtt, Uch Avlod outro card) must
+    never leak onto a paying client's clip — so here they are errors, not
+    fallbacks. No-op for podcast configs (no `_mode`), so 01..23 are untouched.
+    """
+    if str(cfg.get("_mode") or "").strip() != CLIENT_MODE:
+        return None
+    cid = str(cfg.get("client_id") or "").strip()
+    if not cid:
+        return (f"FAIL: {CLIENT_MODE} requires client_id (lowercase latin slug, "
+                f"e.g. \"acme\"); {STYLE_DOC}")
+    if not SLUG_RE.fullmatch(cid):
+        return f"FAIL: client_id {cid!r} must be a lowercase latin slug; {STYLE_DOC}"
+    sp = str(cfg.get("style_profile") or "").strip()
+    if not sp:
+        return (f"FAIL: client {cid!r} requires own style_profile "
+                f"(style/profiles/{cid}.json); {STYLE_DOC}")
+    if sp.lower() == style_profile.DEFAULT_ID and cid != style_profile.DEFAULT_ID:
+        return (f"FAIL: style_profile {sp!r} is O-TIZIM's, not allowed on client "
+                f"{cid!r}; every client gets its own profile; {STYLE_DOC}")
+    prof = style_profile.profiles_dir() / f"{sp}.json"
+    if not prof.exists():
+        return (f"FAIL: style_profile {sp!r} not found at {prof} - approve 2-3 "
+                f"style probes first; {STYLE_DOC}")
+    if cfg.get("vtt"):
+        return (f"FAIL: {CLIENT_MODE} must not use podcast `vtt` ({cfg['vtt']!r}) "
+                "- put the clip's own transcript in captions.vtt / "
+                "captions.words_file")
+    cap = cfg.get("captions") or {}
+    have = [k for k in ("vtt", "words_file") if cap.get(k)]
+    if len(have) != 1:
+        return (f"FAIL: {CLIENT_MODE} needs exactly ONE caption source: "
+                f"captions.vtt OR captions.words_file (got {have or 'none'})")
+    outro = str(cfg.get("outro_style") or "").strip().lower()
+    if outro not in ("none", "youtube_card"):
+        return (f"FAIL: {CLIENT_MODE} requires explicit outro_style \"none\" or "
+                f"\"youtube_card\" (got {cfg.get('outro_style')!r}) - otherwise "
+                "the Uch Avlod card lands on client work")
+    if outro == "youtube_card":
+        miss = [k for k in ("yt_channel", "outro_thumb") if not cfg.get(k)]
+        if miss:
+            return (f"FAIL: outro_style=youtube_card on client {cid!r} needs "
+                    f"{', '.join(miss)} (else Uch Avlod / O-TIZIM defaults leak)")
+    return None
+
+
 class Short:
     def __init__(self, sid):
         self.sid = sid
-        self.cfg = json.loads((SHORTS / "configs" / f"{sid}.json").read_text(encoding="utf-8"))
+        cfg_path = SHORTS / "configs" / f"{sid}.json"
+        if not cfg_path.exists():
+            sys.exit(f"FAIL: config not found: {cfg_path}")
+        self.cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        self.mode = str(self.cfg.get("_mode") or "podcast").strip()
+        # Client identity BEFORE any ffmpeg work (CLIENT-CLIPS-SPEC §1).
+        guard = guard_client_clip(self.cfg)
+        if guard:
+            sys.exit(guard)
         self.source = PROJECT / self.cfg["source"]
+        if not self.cfg.get("segments_full"):
+            sys.exit(f"FAIL: {sid}: segments_full required ({CLIENT_MODE}: "
+                     "[[0, clip_duration]]; no ffprobe here -> read Duration "
+                     "from `ffmpeg -i <clip>`)")
         self.segments = [tuple(s) for s in self.cfg["segments_full"]]
         BUILD.mkdir(exist_ok=True)
         self.cut = BUILD / f"{sid}-cut.mp4"
@@ -65,6 +140,8 @@ class Short:
         self.total = sum(b - a for a, b in self.segments)
 
     def build_cut(self):
+        if not self.source.exists():
+            sys.exit(f"FAIL: source not found: {self.source}")
         parts, maps = [], ""
         for i, (a, b) in enumerate(self.segments):
             parts.append(f"[0:v]trim={a}:{b},setpts=PTS-STARTPTS[v{i}];"
@@ -93,20 +170,69 @@ class Short:
             return True
         return [tuple(s) for s in saved] != self.segments
 
-    def gen_words(self):
-        # ENGINE-FIXME §5: foreign podcast must declare its own style_profile.
-        guard = style_profile.guard_style_profile(self.cfg)
-        if guard:
-            sys.exit(guard)
-        vtt_path = PROJECT / self.cfg.get("vtt", "podcast/podcast.uz.vtt")
-        if not vtt_path.exists():
-            sys.exit(f"FAIL: vtt not found: {vtt_path}")
-        out = vtt_words.build_cut_words(
+    def _slice_vtt(self, vtt_path):
+        return vtt_words.build_cut_words(
             vtt_path, self.segments,
             fixups=self.cfg.get("fixups", {}),
             money=set(self.cfg.get("money", [])),
             drop=self.cfg.get("drop", []),
             overrides=self.cfg.get("overrides", []))
+
+    def _client_words(self):
+        """Captions for CLIENT_MODE: the clip's OWN sidecar vtt or a prepared
+        words_file — never podcast.uz.vtt (that would put O·TIZIM words on a
+        stranger's face). ASR text stays garbage for uz: words_file text must be
+        hand-corrected, ASR is timings only (project law)."""
+        cap = self.cfg.get("captions") or {}
+        if cap.get("vtt"):
+            path = PROJECT / cap["vtt"]
+            if not path.exists():
+                sys.exit(f"FAIL: captions.vtt not found: {path}")
+            return self._slice_vtt(path)
+        path = PROJECT / cap["words_file"]
+        if not path.exists():
+            sys.exit(f"FAIL: captions.words_file not found: {path}")
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as e:
+            sys.exit(f"FAIL: captions.words_file unreadable: {path}: {e}")
+        raw = data.get("words") if isinstance(data, dict) else data
+        out = []
+        for i, w in enumerate(raw or []):
+            try:
+                st, en, word = float(w["start"]), float(w["end"]), str(w["word"])
+            except (KeyError, TypeError, ValueError):
+                sys.exit(f"FAIL: captions.words_file[{i}] needs numeric "
+                         f"start/end + word (seconds on the CUT clock): {w!r}")
+            if en <= st:
+                sys.exit(f"FAIL: captions.words_file[{i}] end<=start ({st} -> {en})")
+            if out and st < out[-1]["end"] - 1e-6:
+                sys.exit(f"FAIL: captions.words_file[{i}] {word!r} starts {st} "
+                         f"before previous word ends {out[-1]['end']} - fix the "
+                         "timings (must be sorted, non-overlapping)")
+            out.append({"start": round(st, 3), "end": round(en, 3), "word": word})
+        if not out:
+            sys.exit(f"FAIL: captions.words_file has no words: {path}")
+        if out[-1]["end"] > self.total + 0.25:
+            sys.exit(f"FAIL: captions.words_file ends {out[-1]['end']:.2f}s > cut "
+                     f"total {self.total:.2f}s - words must be on the CUT clock")
+        return out
+
+    def gen_words(self):
+        # ENGINE-FIXME §5: foreign podcast must declare its own style_profile.
+        guard = style_profile.guard_style_profile(self.cfg)
+        if guard:
+            sys.exit(guard)
+        if self.mode == CLIENT_MODE:
+            cap = self.cfg.get("captions") or {}
+            src_label = f"{CLIENT_MODE} {cap.get('vtt') or cap.get('words_file')}"
+            out = self._client_words()
+        else:
+            src_label = "podcast.uz.vtt sliced"
+            vtt_path = PROJECT / self.cfg.get("vtt", "podcast/podcast.uz.vtt")
+            if not vtt_path.exists():
+                sys.exit(f"FAIL: vtt not found: {vtt_path}")
+            out = self._slice_vtt(vtt_path)
         # ENGINE-FIXME §3: YouTube auto-VTT often lags real speech by 100–400ms.
         # Config knob (ms) is SUBTRACTED so words appear earlier. Default 0.
         # Calibrate per source: compare whisper large-v3-turbo vs words.json.
@@ -137,7 +263,7 @@ class Short:
         # D-Stack path when fields are missing (BUILD-01 ERP-lie longform).
         payload = {
             "language": "uz",
-            "source": "podcast.uz.vtt sliced",
+            "source": src_label,
             "words": out,
             "segment_starts_ms": seg_starts_ms,
             "total_seconds": round(self.total, 3),
@@ -197,14 +323,27 @@ class Short:
         data = json.loads(self.words.read_text(encoding="utf-8"))
         return [w["start"] for w in data.get("words", []) if w.get("word") in money]
 
+    def broll_plans(self):
+        """b-roll plans. montage-first is relaxed for CLIENT_MODE (spec §7 A):
+        broll_map may be a single FACE/PASS plan or absent entirely."""
+        plans = self.cfg.get("broll_map")
+        if plans:
+            return plans
+        if self.mode != CLIENT_MODE:
+            sys.exit(f"FAIL: {self.sid}: broll_map required (mode={self.mode!r})")
+        print(f"[{self.sid}] no broll_map -> one PASS plan 0..{self.total:.2f} "
+              "(9:16 source assumed; use file=FACE for a landscape clip)")
+        return [{"start": 0.0, "end": round(self.total, 3),
+                 "file": "PASS", "label": "full-clip"}]
+
     def composite(self):
-        plans = self.cfg["broll_map"]
+        plans = self.broll_plans()
         if abs(plans[-1]["end"] - self.total) > 0.25:
             sys.exit(f"FAIL: broll end {plans[-1]['end']} != cut total {self.total:.2f}")
         # b-roll variety guard (owner law 2026-07-17): warn on repeats / long holds
         seen = {}
         for p in plans:
-            if p["file"] == "FACE":
+            if p["file"] in CUT_PLANS:
                 continue
             if p["end"] - p["start"] > 3.5:
                 print(f"[{self.sid}] WARN b-roll hold {p['end']-p['start']:.1f}s >3.5s: "
@@ -216,7 +355,7 @@ class Short:
         # Cross-video repeat guard (owner law 2026-07-17 v3): a clip already used
         # in ANOTHER short reads as "recycled/сыро". Scan sibling configs and warn
         # so each video keeps a distinct visual footprint. Systemic, not per-file.
-        mine = {p["file"] for p in plans if p["file"] != "FACE"}
+        mine = {p["file"] for p in plans if p["file"] not in CUT_PLANS}
         for other in sorted((SHORTS / "configs").glob("*.json")):
             if other.stem == self.sid:
                 continue
@@ -238,7 +377,7 @@ class Short:
         parts = []
         for i, p in enumerate(plans):
             dur = p["end"] - p["start"]
-            if p["file"] == "FACE":
+            if p["file"] in CUT_PLANS:
                 f, inp = self.cut, p["start"]
             else:
                 f, inp = PROJECT / p["file"], p.get("inpoint", 0)
@@ -256,6 +395,8 @@ class Short:
                     f"[bb{i}][gg{i}]overlay=(W-w)/2:320,fps=30,setsar=1,"
                     f"setpts=PTS-STARTPTS[p{i}];")
             else:
+                # b-roll file or PASS (ready 9:16 clip): plain fill-crop. The FACE
+                # chain above aborts on a 1080x1920 input (crop wider than plane).
                 parts.append(
                     f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase:"
                     f"flags=lanczos,crop=1080:1920,fps=30,setsar=1,"
@@ -323,13 +464,16 @@ class Short:
                 "-c:a", "aac", "-b:a", "192k", "-pix_fmt", "yuv420p", out]
         run(cmd, f"[{self.sid}] composite")
         check_output(out, 800_000)
-        # append unified outro
-        final = self.append_outro(out)
+        # append unified outro (outro_style "none" = clip is finished content)
+        if str(self.cfg.get("outro_style") or "youtube_card").strip().lower() == "none":
+            final, final_dur = out, self.total
+        else:
+            final, final_dur = self.append_outro(out), self.total + OUTRO_DUR
         run([FFMPEG, "-y", "-v", "error", "-i", final,
              "-vf", "fps=0.45,scale=216:-1,tile=5x4", "-frames:v", "1", sheet],
             f"[{self.sid}] contact sheet")
         print(f"\n[{self.sid}] READY {final}\n  sheet: {sheet}  "
-              f"dur~{self.total + OUTRO_DUR:.1f}s  money_sfx={money_at}")
+              f"dur~{final_dur:.1f}s  money_sfx={money_at}")
 
     def _make_outro_png(self) -> Path:
         """Outro = YouTube card (play button, channel, title, red CTA)."""

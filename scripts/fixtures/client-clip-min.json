@@ -1,0 +1,16 @@
+{
+  "_comment": "Minimal client-clip contract fixture for smoke_engine (not a real short, not a real company). No broll_map on purpose: the engine must synthesize one PASS plan. style_profile reuses an existing repo profile so resolve() works without a render.",
+  "_mode": "client-clip",
+  "client_id": "osonish",
+  "style_profile": "osonish",
+  "source": "inbox/clients/osonish/demo-clip.mp4",
+  "segments_full": [[0, 6.0]],
+  "captions": {
+    "words_file": "scripts/fixtures/client-clip-words.json"
+  },
+  "music": "beds/science-169.mp3",
+  "music_vol": 0.11,
+  "outro_style": "none",
+  "money": [],
+  "fixups": {}
+}

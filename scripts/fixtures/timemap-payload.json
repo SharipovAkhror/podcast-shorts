@@ -1,0 +1,25 @@
+{
+  "_comment": "words.json-shaped payload for timemap selftest (NOT a real short). Carries all 9 contract keys so the strict field list is exercised end to end. Selftest removes [900,1500]ms and expects: word 'chekka' end clamped to the splice + monotonic repair; word 'ichida' fully inside the cut -> dropped; word 'yarim' spanning the boundary -> start clamped; segment_starts_ms 1000 and 1200 both collapse onto 900 -> deduped; chapter at 1.2 snapped to the splice; key_takeaway [0.9,1.5] collapsed -> dropped; total 3.6 -> 3.0.",
+  "language": "uz",
+  "source": "fixture (not a real short)",
+  "words": [
+    {"start": 0.0, "end": 0.4, "word": "Salom"},
+    {"start": 0.85, "end": 1.0, "word": "chekka"},
+    {"start": 1.0, "end": 1.4, "word": "ichida"},
+    {"start": 1.45, "end": 1.9, "word": "yarim"},
+    {"start": 2.0, "end": 2.4, "word": "keyin"},
+    {"start": 3.0, "end": 3.4, "word": "oxir"}
+  ],
+  "segment_starts_ms": [0, 1000, 1200, 2000],
+  "total_seconds": 3.6,
+  "subtitle_offset_ms": 200,
+  "chapters": [
+    {"start": 0.0, "label": "boshlanish"},
+    {"start": 1.2, "label": "kesilgan"}
+  ],
+  "key_takeaways": [
+    {"start": 0.9, "end": 1.5, "text": "collapses into the cut"},
+    {"start": 2.0, "end": 3.4, "text": "survives the cut"}
+  ],
+  "style": {"id": "fixture", "palette": {"accent": "#E8C84A"}}
+}

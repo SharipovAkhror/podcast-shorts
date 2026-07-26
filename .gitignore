@@ -1,6 +1,22 @@
 # Секреты — НИКОГДА не коммитить
 .env
 
+# Telegram user-session = ПОЛНЫЙ доступ к аккаунту владельца. Никогда в git.
+*.session
+*.session-journal
+*.session.bak
+
+# Сырьё клиентов (медиа в git не заливаем; .gitkeep выше — можно)
+inbox/clients/*/raw/
+inbox/clients/*/proxies/
+clients/*/media/
+*.mts
+*.m4v
+*.avi
+*.mpg
+*.mpeg
+*.heic
+
 # Видео, аудио и крупные файлы — в git не заливаем
 *.mp4
 *.webm
