@@ -32,7 +32,15 @@ def main() -> None:
     for seg in segments:
         full_text_parts.append(seg.text.strip())
         for w in seg.words or []:
-            words.append({"start": round(w.start, 2), "end": round(w.end, 2), "word": w.word.strip()})
+            item = {"start": round(w.start, 2), "end": round(w.end, 2), "word": w.word.strip()}
+            # ENGINE-FIXME §7.2/5: per-word probability is what makes a confidence
+            # threshold possible in scripts/filler_cut.py. ADDITIVE and OPTIONAL:
+            # the key is only present when faster-whisper reports it, and every
+            # existing consumer ignores unknown word keys.
+            prob = getattr(w, "probability", None)
+            if prob is not None:
+                item["prob"] = round(float(prob), 3)
+            words.append(item)
 
     result = {
         "language": info.language,

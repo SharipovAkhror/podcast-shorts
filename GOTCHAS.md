@@ -57,6 +57,8 @@
 | X11 | money plates stack | cascade in index.tsx + page_schedule.py (ENGINE-FIXME §4) |
 | X12 | captions lag after money | MAX_SPEECH_PUSH_MS=400; cfg `subtitle_offset_ms` (ENGINE-FIXME §3) |
 | X13 | чужой подкаст = O·TIZIM стиль | `style_profile` в config + `style/profiles/<id>.json`; guard в `style_profile.py` (ENGINE-FIXME §5) |
+| X14 | сырьё клиента через бота | `getFile` СКАЧИВАЕТ ≤20 МБ (это не 50 МБ на отправку из X10), историю Bot API не читает вообще, а бот с privacy mode ON почти ничего не видит в группе даже как админ → сырьё берём Telethon-сессией (`CLIENT-INTAKE-PIPELINE.md` G0) или из папки (ENGINE-FIXME §7.4) |
+| X15 | Telethon 1.44 (layer 227) | `GetForumTopicsRequest` лежит в `tl.functions.messages`, а НЕ в `tl.functions.channels` (там только `ToggleForumRequest`); поле зовётся `peer`, не `channel`. Счётчика сообщений в теме API не даёт — только `top_message`/`unread` (`tg_pull_telethon.py`) |
 
 ## Как добавлять
 

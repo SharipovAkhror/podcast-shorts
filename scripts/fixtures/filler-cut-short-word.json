@@ -1,0 +1,15 @@
+{
+  "_comment": "ENGINE-FIXME §7.2/1+2 REGRESSION fixture (NOT a real clip). Shape = scripts/transcribe.py output, including the optional per-word \"prob\" (§7.2/6). Cases: [3] hard filler with 150ms air on each side -> the ONLY cut; [4] \"juda\" is 50ms long, i.e. shorter than timemap.MIN_WORD_MS - the monotonic repair used to floor it, count it in report[repaired], and make verify_cutlist diagnose \"a cut clipped into speech\" -> plan exited 1 on any transcript with a sub-80ms word; [5] \"nol\" is ZERO length (transcribe.py rounds to 2 decimals, so start==end is real) and used to be silently dropped by the remap; [6] \"tez-tez\" is grammatical Uzbek reduplication (= often), not a stutter, and must not even become a candidate. This whole file MUST plan with an empty problem list.",
+  "language": "uz",
+  "language_probability": 0.98,
+  "text": "fixture text is deliberately NOT trustworthy (Uzbek ASR text is garbage in this project; timings only)",
+  "words": [
+    {"start": 0.0, "end": 0.45, "word": "Bizning", "prob": 0.94},
+    {"start": 0.5, "end": 1.05, "word": "kompaniya", "prob": 0.91},
+    {"start": 1.2, "end": 1.35, "word": "e", "prob": 0.42},
+    {"start": 1.5, "end": 1.55, "word": "juda", "prob": 0.77},
+    {"start": 1.75, "end": 1.75, "word": "nol", "prob": 0.55},
+    {"start": 1.9, "end": 2.3, "word": "tez-tez", "prob": 0.83},
+    {"start": 2.4, "end": 3.0, "word": "ishlaydi", "prob": 0.96}
+  ]
+}

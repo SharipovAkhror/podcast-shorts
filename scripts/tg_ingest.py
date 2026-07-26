@@ -21,6 +21,8 @@
   4. Бот видит медиа в группе, потому что он там АДМИН (privacy mode иначе режет
      чужие сообщения). Статус проверен, но на реальном видео НЕ подтверждён --
      если `list` пуст, а видео в группе есть, причина печатается подсказкой.
+  5. Чат-гейт fail-closed: без TELEGRAM_GROUP_ID/TELEGRAM_CHAT_ID (или --chat)
+     `pull` ОТКАЗЫВАЕТСЯ качать; `list` показывает всё, но громко предупреждает.
 
 CLI:
   PYTHONUTF8=1 python scripts/tg_ingest.py list
@@ -70,8 +72,22 @@ MIME_EXT = {
     "video/webm": ".webm",
     "video/x-msvideo": ".avi",
 }
-CLIENT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
+CLIENT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$")
+# Windows cannot host a folder named after a device, whatever the extension:
+# inbox/clients/con/ -> NotADirectoryError deep inside mkdir.
+WIN_RESERVED = ({"con", "prn", "aux", "nul"}
+                | {f"com{i}" for i in range(10)} | {f"lpt{i}" for i in range(10)})
 CHUNK = 1 << 20  # 1 MB
+# First bytes of the containers Telegram actually serves. Anything else (an HTML
+# error page, a JSON verdict) must NOT be renamed to .mp4 and logged as a clip.
+MP4_ATOMS = {b"ftyp", b"moov", b"mdat", b"free", b"skip", b"wide", b"pnot"}
+MAGIC_HEAD = {
+    b"\x1a\x45\xdf\xa3": "matroska/webm",
+    b"RIFF": "avi/riff",
+    b"\x00\x00\x01\xba": "mpeg-ps",
+    b"\x30\x26\xb2\x75": "asf/wmv",
+    b"FLV\x01": "flv",
+}
 
 
 # ------------------------------------------------------------------ output
@@ -136,6 +152,29 @@ def oversize_help(client: str | None) -> str:
     )
 
 
+def no_chat_msg() -> str:
+    """Fail-closed: без фильтра pull забрал бы видео из ЛЮБОГО видимого чата."""
+    return (
+        "FAIL: чат-фильтр не задан -- скачивание отменено (fail-closed).\n"
+        "Без фильтра бот утащил бы в папку клиента видео из ЛЮБОГО чата, который видит.\n"
+        "1) Впиши в .env  TELEGRAM_GROUP_ID=<id группы>  (или TELEGRAM_CHAT_ID=<id лички>).\n"
+        "2) Не знаешь id: PYTHONUTF8=1 python scripts/tg_ingest.py list --any-chat -- "
+        "нужный id в колонке chat=.\n"
+        "3) Разово, без .env:  pull --client <id> --chat <chat_id>.\n"
+        "   Сознательно без фильтра (диагностика):  pull --client <id> --any-chat."
+    )
+
+
+def truncation_warn(updates: list[dict], limit: int) -> None:
+    """getUpdates отдаёт максимум 100 за раз, а offset мы не двигаем -> пагинации нет."""
+    asked = max(1, min(limit, 100))
+    if len(updates) >= asked:
+        say(f"!!! ВНИМАНИЕ: getUpdates отдал {len(updates)} апдейтов = запрошенный максимум "
+            f"({asked}). В буфере МОЖЕТ быть больше, и этот скрипт их не достанет: offset не "
+            "двигаем, повторный запуск вернёт ТЕ ЖЕ апдейты. Остальное -- Telethon "
+            "(CLIENT-INTAKE-PIPELINE.md G0) или папка.")
+
+
 def empty_help() -> str:
     return (
         "Пусто -- бот не видит ни одного видео. Возможные причины:\n"
@@ -149,15 +188,24 @@ def empty_help() -> str:
 
 # ------------------------------------------------------------------ state
 def load_state() -> dict:
+    fresh = {"version": 1, "last_update_id": 0, "files": {}}
     if STATE_PATH.exists():
         try:
             st = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-            st.setdefault("files", {})
-            st.setdefault("last_update_id", 0)
-            return st
         except (json.JSONDecodeError, OSError):
             say(f"warn: unreadable {STATE_PATH.name}, starting fresh")
-    return {"version": 1, "last_update_id": 0, "files": {}}
+            return fresh
+        # Valid JSON is not enough: null / [] / "x" / 42 are all valid JSON.
+        if not isinstance(st, dict):
+            say(f"warn: {STATE_PATH.name} is not a JSON object, starting fresh")
+            return fresh
+        if not isinstance(st.get("files"), dict):
+            say(f"warn: {STATE_PATH.name}: 'files' is not an object, starting with empty files")
+            st["files"] = {}
+        if not isinstance(st.get("last_update_id"), int):
+            st["last_update_id"] = 0
+        return st
+    return fresh
 
 
 def save_state(st: dict) -> None:
@@ -167,7 +215,10 @@ def save_state(st: dict) -> None:
 
 # ------------------------------------------------------------------ updates
 def allowed_chats(explicit: str | None) -> set[str]:
-    """Ingest only from the owner's own chats (same gate idea as bot.authorized)."""
+    """Ingest only from the owner's own chats (same gate idea as bot.authorized).
+
+    An empty result means NOT CONFIGURED, never 'allow everything': `pull` refuses
+    (no_chat_msg) and `list` shouts about it (ENGINE-FIXME 7.4)."""
     if explicit:
         return {str(explicit)}
     env = bot.load_env()
@@ -212,8 +263,11 @@ def pick_media(msg: dict) -> dict | None:
     }
 
 
-def collect(updates: list[dict], chats: set[str], topic: str | None) -> list[dict]:
-    """Flatten updates into media items (newest updates last, as Telegram sends)."""
+def collect(updates: list[dict], chats: set[str] | None, topic: str | None) -> list[dict]:
+    """Flatten updates into media items (newest updates last, as Telegram sends).
+
+    `chats=None` means the caller DELIBERATELY turned the filter off; an empty set
+    is not the same thing and lets nothing through (no fail-open by omission)."""
     items: list[dict] = []
     for u in updates:
         msg = (u.get("message") or u.get("edited_message")
@@ -226,7 +280,7 @@ def collect(updates: list[dict], chats: set[str], topic: str | None) -> list[dic
         reasons = []
         if not med["videoish"]:
             reasons.append("not video")
-        if chats and str(chat.get("id")) not in chats:
+        if chats is not None and str(chat.get("id")) not in chats:
             reasons.append("off-chat")
         if topic is not None and str(thread) != str(topic):
             reasons.append("off-topic")
@@ -251,7 +305,7 @@ def safe_stem(name: str) -> str:
     return stem[:60]
 
 
-def resolve_target(dest_dir: Path, name: str, uid: str, st: dict) -> Path:
+def resolve_target(dest_dir: Path, name: str, uid: str | None, st: dict) -> Path:
     """message_id is unique per CHAT, not globally: the same id in the group and
     in the private chat would collide on one filename and silently drop the
     second clip (GOTCHAS X7). If state says this exact name belongs to a
@@ -262,7 +316,10 @@ def resolve_target(dest_dir: Path, name: str, uid: str, st: dict) -> Path:
     owner = next((u for u, v in st.get("files", {}).items() if v.get("path") == rel(target)), None)
     if owner is None or owner == uid:
         return target  # ours (or an earlier ingest) -> the skip rules decide
-    return dest_dir / f"{target.stem}-{uid[:8]}{target.suffix}"
+    # uid is optional in pick_media/collect: keep the name deterministic without it
+    # (the caller's exists-check still refuses to overwrite anything).
+    tag = uid[:8] if uid else "nouid"
+    return dest_dir / f"{target.stem}-{tag}{target.suffix}"
 
 
 def dest_name(item: dict, api_path: str = "") -> str:
@@ -301,12 +358,28 @@ def get_file_path(token: str, file_id: str) -> tuple[str | None, str]:
     return (r.get("result") or {}).get("file_path"), ""
 
 
+def sniff_container(head: bytes) -> str:
+    """Name the video container from the first bytes, or '' if it is not one.
+
+    Telegram answers a broken/expired file_path with an HTML or JSON body over
+    HTTP 200 -- without this check it would land as a .mp4 in the client folder."""
+    for magic, name in MAGIC_HEAD.items():
+        if head.startswith(magic):
+            return name
+    if len(head) >= 8 and head[4:8] in MP4_ATOMS:
+        return "mp4/mov (" + head[4:8].decode("ascii") + ")"
+    # No MPEG-TS check on purpose: its only marker is the byte 0x47 = ASCII 'G',
+    # so a plain-text error body ("Gateway Time-out") would pass as video.
+    return ""
+
+
 def download(token: str, file_path: str, dest: Path, expect: int | None) -> tuple[bool, str]:
-    """Stream to <dest>.part, verify size, then rename (never leave a half file --
-    GOTCHAS X7: exit 0 != success)."""
+    """Stream to <dest>.part, verify size + container, then rename (never leave a
+    half file, never rename junk -- GOTCHAS X7: exit 0 != success)."""
     url = FILE_API.format(token=token, file_path=file_path)
     part = dest.with_suffix(dest.suffix + ".part")
     got = 0
+    head = b""
     try:
         req = urllib.request.Request(url, method="GET")
         with urllib.request.urlopen(req, timeout=300) as resp, part.open("wb") as fh:
@@ -314,6 +387,8 @@ def download(token: str, file_path: str, dest: Path, expect: int | None) -> tupl
                 buf = resp.read(CHUNK)
                 if not buf:
                     break
+                if len(head) < 32:
+                    head += buf[:32 - len(head)]
                 fh.write(buf)
                 got += len(buf)
     except urllib.error.HTTPError as e:
@@ -331,13 +406,24 @@ def download(token: str, file_path: str, dest: Path, expect: int | None) -> tupl
     if got < 10_000:
         part.unlink(missing_ok=True)
         return False, f"too small: {got} B"
+    kind = sniff_container(head)
+    if not kind:
+        part.unlink(missing_ok=True)
+        return False, (f"не видео-контейнер: первые байты {head[:12].hex()} "
+                       f"(ftyp/matroska/RIFF не найдены) -- {got} B выброшены, "
+                       "файл НЕ записан. Если это точно видео, сохрани его из "
+                       "Telegram Desktop прямо в папку клиента.")
     part.replace(dest)
     return True, ""
 
 
 # ------------------------------------------------------------------ commands
 def cmd_list(token: str, args) -> int:
-    chats = set() if args.any_chat else allowed_chats(args.chat)
+    # list только смотрит, поэтому остаётся разрешающим -- но громко говорит об этом.
+    chats: set[str] | None = None if args.any_chat else allowed_chats(args.chat)
+    unfiltered = not args.any_chat and not chats
+    if unfiltered:
+        chats = None
     try:
         updates = fetch_updates(token, args.limit)
     except (RuntimeError, urllib.error.URLError) as e:
@@ -347,8 +433,12 @@ def cmd_list(token: str, args) -> int:
     items = collect(updates, chats, args.topic)
     say(f"=== tg_ingest list === updates={len(updates)} media={len(items)} "
         f"cap={GETFILE_MAX_BYTES} B (20 MB)")
-    if not chats and not args.any_chat:
-        say("warn: в .env нет TELEGRAM_GROUP_ID/TELEGRAM_CHAT_ID -- показываю все чаты")
+    truncation_warn(updates, args.limit)
+    if unfiltered:
+        say("!!! ВНИМАНИЕ: ФИЛЬТР ЧАТА НЕ АКТИВЕН -- в .env нет TELEGRAM_GROUP_ID/"
+            "TELEGRAM_CHAT_ID, показываю ВСЕ чаты, которые видит бот.")
+        say("    Для `pull` этого не хватит: он откажется качать без фильтра "
+            "(--chat <id> или TELEGRAM_GROUP_ID в .env).")
     if not items:
         say("")
         say(empty_help())
@@ -379,13 +469,28 @@ def cmd_list(token: str, args) -> int:
 
 def cmd_pull(token: str, args) -> int:
     client = (args.client or "").strip().lower()
+    if client in WIN_RESERVED:
+        say(f"FAIL: --client '{client}' -- зарезервированное имя устройства Windows "
+            f"(con/prn/aux/nul/com0-9/lpt0-9): папку с таким именем создать нельзя. "
+            f"Возьми другой слаг, напр. 'meronkul' (CLIENT-CLIPS-SPEC п.1).")
+        return 1
     if not CLIENT_RE.match(client):
         say(f"FAIL: --client '{args.client}' -- нужен короткий латинский слаг "
-            f"(a-z, 0-9, дефис), напр. 'meronkul' (CLIENT-CLIPS-SPEC п.1).")
+            f"(a-z, 0-9, дефис внутри; 2-32 символа, без дефиса в начале и в конце), "
+            f"напр. 'meronkul' (CLIENT-CLIPS-SPEC п.1).")
         return 1
+    # Fail-closed: сначала гейт чата, только потом создаём папку клиента.
+    chats: set[str] | None = None
+    if args.any_chat:
+        say("!!! ВНИМАНИЕ: --any-chat -- фильтр чата ОТКЛЮЧЁН вручную: приму видео из "
+            "ЛЮБОГО чата, который видит бот.")
+    else:
+        chats = allowed_chats(args.chat)
+        if not chats:
+            say(no_chat_msg())
+            return 1
     dest_dir = INBOX / client
     dest_dir.mkdir(parents=True, exist_ok=True)
-    chats = set() if args.any_chat else allowed_chats(args.chat)
     try:
         updates = fetch_updates(token, args.limit)
     except (RuntimeError, urllib.error.URLError) as e:
@@ -396,6 +501,7 @@ def cmd_pull(token: str, args) -> int:
     st = load_state()
     say(f"=== tg_ingest pull -> inbox/clients/{client} === updates={len(updates)} "
         f"media={len(items)} cap=20 MB")
+    truncation_warn(updates, args.limit)
     if not items:
         say("")
         say(empty_help())

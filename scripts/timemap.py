@@ -319,31 +319,62 @@ def _new_report() -> dict[str, Any]:
         "dropped": [],       # events that collapsed into a cut
         "snapped": [],       # scalars that landed inside a cut
         "collapsed": [],     # scalar-list entries that deduped away
-        "repaired": 0,       # words touched by the monotonic repair
+        "repaired": 0,       # words the MAP forced the repair to move (a cut artefact)
+        "short_in_source": [],    # words already < min_word_ms BEFORE the map (left as-is)
+        "overlap_in_source": [],  # pairs already overlapping BEFORE the map (left as-is)
         "unknown_keys": [],
         "warnings": [],
     }
 
 
-def repair_monotonic_words(words: list[dict[str, Any]], min_word_ms: int = MIN_WORD_MS) -> int:
-    """In-place monotonic repair on ms-valued words. Returns #words touched.
+def repair_monotonic_words(words: list[dict[str, Any]], min_word_ms: int = MIN_WORD_MS,
+                           affected: set[int] | None = None) -> dict[str, Any]:
+    """In-place monotonic repair on ms-valued words. Returns a repair report:
+    {"repaired": int, "short_in_source": [...], "overlap_in_source": [...]}.
 
     Mirror of vtt_words.build_cut_words (vtt_words.py:118-127) — a piecewise map
     can leave start[k] < end[k-1], and a clamped word can end up zero-length.
     Keep in sync with vtt_words if that repair changes.
+
+    ENGINE-FIXME §7.2/1: ONLY words the map actually shortened (`affected`) — plus
+    the cascade from them — may be moved. A word that was ALREADY shorter than
+    min_word_ms in the SOURCE (transcribe.py rounds to 2 decimals, so sub-80ms and
+    even zero-length words are real) is left byte-identical and reported in
+    "short_in_source" instead. Flooring it counted as "repaired", which made
+    filler_cut.verify_cutlist shout "a cut clipped into speech" on a perfectly
+    clean plan and broke empty-map identity. Same split for a pre-existing overlap.
+    `affected` = indices into `words` that the map shortened; None/empty = the map
+    touched nothing, so nothing may be repaired.
     """
-    touched = 0
-    for w in words:
-        if w["end"] < w["start"] + min_word_ms:
+    aff = set() if affected is None else set(affected)
+    rep: dict[str, Any] = {"repaired": 0, "short_in_source": [], "overlap_in_source": []}
+    moved: set[int] = set()
+    for k, w in enumerate(words):
+        if w["end"] >= w["start"] + min_word_ms:
+            continue
+        if k in aff:
             w["end"] = w["start"] + min_word_ms
-            touched += 1
+            rep["repaired"] += 1
+            moved.add(k)
+        else:
+            rep["short_in_source"].append(
+                {"index": k, "word": w.get("word"), "len_ms": w["end"] - w["start"]})
     for k in range(1, len(words)):
-        if words[k]["start"] < words[k - 1]["end"]:
+        if words[k]["start"] >= words[k - 1]["end"]:
+            continue
+        # a monotone map cannot CREATE an overlap between two words it left alone,
+        # so an overlap here is the map's fault only if one of the pair was touched
+        if k in aff or (k - 1) in aff or (k - 1) in moved:
             words[k]["start"] = words[k - 1]["end"]
             if words[k]["end"] < words[k]["start"] + min_word_ms:
                 words[k]["end"] = words[k]["start"] + min_word_ms
-            touched += 1
-    return touched
+            rep["repaired"] += 1
+            moved.add(k)
+        else:
+            rep["overlap_in_source"].append(
+                {"index": k, "word": words[k].get("word"),
+                 "overlap_ms": words[k - 1]["end"] - words[k]["start"]})
+    return rep
 
 
 def remap_objs_pair(items: list[dict[str, Any]], tm: TimeMap, *, unit: str = "s",
@@ -467,17 +498,31 @@ def remap_words_payload(data: dict[str, Any], tm: TimeMap, *, strict: bool = Tru
         elif kind == "objs_pair":
             if key == "words":
                 ms_words = []
+                affected: set[int] = set()
                 for i, w in enumerate(value or []):
                     if not isinstance(w, dict) or "start" not in w or "end" not in w:
                         raise TimeMapError(f"words[{i}]: need start/end, got {w!r}")
                     a, b = s2ms(w["start"]), s2ms(w["end"])
                     res = tm.remap_pair_ms(a, b, min_len_ms=1)
                     if res is None:
-                        rep["dropped"].append({"field": "words", "index": i, "old": [a, b],
-                                               "why": "word fully inside a cut",
-                                               "item": w})
-                        continue
-                    na, nb = res
+                        # ENGINE-FIXME §7.2/2: a word that was ALREADY zero-length in
+                        # the source (transcribe.py rounds to 2 decimals, so start==end
+                        # really happens) was NOT collapsed by the map - dropping it
+                        # broke empty-map identity. Only drop what a cut swallowed.
+                        if b <= a and tm.classify_ms(a)[0] == "kept":
+                            na = nb = tm.map_ms(a)
+                        else:
+                            rep["dropped"].append({"field": "words", "index": i,
+                                                   "old": [a, b],
+                                                   "why": "word fully inside a cut",
+                                                   "item": w})
+                            continue
+                    else:
+                        na, nb = res
+                    if (nb - na) < (b - a):
+                        # the map removed material from INSIDE this word: this word,
+                        # and only this word, may be repaired below
+                        affected.add(len(ms_words))
                     if tm.classify_ms(a)[0] == "removed" or tm.classify_ms(b)[0] == "removed":
                         rep["snapped"].append({"field": "words", "index": i,
                                                "old": [a, b], "new": [na, nb],
@@ -486,7 +531,10 @@ def remap_words_payload(data: dict[str, Any], tm: TimeMap, *, strict: bool = Tru
                     nw["start"], nw["end"] = na, nb
                     ms_words.append(nw)
                 if repair:
-                    rep["repaired"] = repair_monotonic_words(ms_words, min_word_ms)
+                    rrep = repair_monotonic_words(ms_words, min_word_ms, affected=affected)
+                    rep["repaired"] = rrep["repaired"]
+                    rep["short_in_source"] = rrep["short_in_source"]
+                    rep["overlap_in_source"] = rrep["overlap_in_source"]
                 out[key] = [
                     {**w, "start": ms2s(w["start"]), "end": ms2s(w["end"])} for w in ms_words
                 ]
@@ -509,7 +557,11 @@ def remap_words_payload(data: dict[str, Any], tm: TimeMap, *, strict: bool = Tru
         elif kind == "duration":
             old_ms = _to_ms(value, unit or "s")
             new_ms = tm.new_duration_ms(old_ms)
-            tm.check_duration(old_ms, new_ms)
+            # ENGINE-FIXME §7.2/5: this used to be check_duration(old, new_duration_ms(old))
+            # - a value compared with itself, i.e. no assertion at all. Cross-check
+            # against the INDEPENDENT kept-span sum (different code path).
+            kept_ms = sum(b - a for a, b in tm.kept_spans_ms(old_ms))
+            tm.check_duration(old_ms, kept_ms)
             rep["old_total_ms"], rep["new_total_ms"] = old_ms, new_ms
             out[key] = _from_ms(new_ms, unit or "s")
         else:  # pragma: no cover - guarded by the table itself
@@ -519,6 +571,17 @@ def remap_words_payload(data: dict[str, Any], tm: TimeMap, *, strict: bool = Tru
         rep["warnings"].append(
             "WARN payload has no total_seconds - duration accounting was NOT checked"
         )
+    if rep["short_in_source"]:
+        rep["warnings"].append(
+            f"WARN {len(rep['short_in_source'])} word(s) were already shorter than "
+            f"{min_word_ms}ms in the SOURCE (left untouched, NOT a cut artefact): "
+            + ", ".join(f"{s['word']!r} {s['len_ms']}ms" for s in rep["short_in_source"][:5]))
+    if rep["overlap_in_source"]:
+        rep["warnings"].append(
+            f"WARN {len(rep['overlap_in_source'])} adjacent word pair(s) already OVERLAP in "
+            f"the source (left untouched, NOT a cut artefact) - fix the transcript: "
+            + ", ".join(f"{s['word']!r} by {s['overlap_ms']}ms"
+                        for s in rep["overlap_in_source"][:5]))
     if rep["new_total_ms"] is not None:
         for w in out.get("words") or []:
             if s2ms(w["end"]) > rep["new_total_ms"]:
@@ -746,6 +809,42 @@ def selftest() -> int:
            and not rep3["dropped"] and not rep3["snapped"],
            "words/total/segment_starts byte-identical")
 
+    # 8b. ENGINE-FIXME §7.2/1+2 REGRESSION: a word that was already shorter than
+    # MIN_WORD_MS in the SOURCE (or zero-length - transcribe.py rounds to 2
+    # decimals) must never be counted as "repaired" and must never be dropped.
+    # The false repair made filler_cut.verify_cutlist diagnose "a cut clipped into
+    # speech" on a clean plan, so `plan` exited 1 on 352 of 400 fuzz transcripts.
+    short_src = {"language": "uz", "total_seconds": 2.4, "words": [
+        {"start": 0.0, "end": 0.45, "word": "Bizning"},
+        {"start": 0.5, "end": 1.05, "word": "kompaniya"},
+        {"start": 1.2, "end": 1.35, "word": "e"},
+        {"start": 1.5, "end": 1.55, "word": "juda"},     # 50ms < MIN_WORD_MS
+        {"start": 1.75, "end": 1.75, "word": "nol"},     # zero length
+        {"start": 1.8, "end": 2.4, "word": "ishlaydi"}]}
+    ident, repi = remap_words_payload(short_src, TimeMap([], duration_ms=2400))
+    _check("empty_map_identity_with_short_and_zero_words",
+           ident["words"] == short_src["words"]
+           and ident["total_seconds"] == short_src["total_seconds"]
+           and repi["repaired"] == 0 and not repi["dropped"] and not repi["snapped"],
+           f"repaired={repi['repaired']} dropped={len(repi['dropped'])} "
+           f"words_identical={ident['words'] == short_src['words']}")
+    _check("short_source_words_reported_not_repaired",
+           [s["word"] for s in repi["short_in_source"]] == ["juda", "nol"]
+           and any("already shorter than" in w for w in repi["warnings"]),
+           str([(s["word"], s["len_ms"]) for s in repi["short_in_source"]]))
+    cutn, repn = remap_words_payload(short_src, TimeMap([(1200, 1350)], duration_ms=2400))
+    _check("real_cut_does_not_repair_short_source_words",
+           repn["repaired"] == 0
+           and [d["item"]["word"] for d in repn["dropped"]] == ["e"]
+           and [w["word"] for w in cutn["words"]]
+               == ["Bizning", "kompaniya", "juda", "nol", "ishlaydi"]
+           and cutn["words"][2] == {"start": 1.35, "end": 1.4, "word": "juda"},
+           f"repaired={repn['repaired']} dropped="
+           f"{[d['item']['word'] for d in repn['dropped']]} juda={cutn['words'][2]}")
+    _check("map_clamped_word_IS_repaired",
+           rep["repaired"] == 2 and not rep["short_in_source"],
+           f"fixture: repaired={rep['repaired']} (chekka clamped + yarim cascade)")
+
     # 9. config-side helpers
     tmc = TimeMap([(900, 1500)], duration_ms=3600)
     _check("refine_segments_source_clock",
@@ -754,15 +853,23 @@ def selftest() -> int:
     _check("refine_segments_skips_untouched",
            refine_segments([[2.0, 3.0]], tmc) == [[2.0, 3.0]],
            str(refine_segments([[2.0, 3.0]], tmc)))
+    # the surviving y.mp4 plan is what makes the inpoint check non-vacuous: the
+    # only plan carrying an inpoint used to be the one the cut DROPPED, so
+    # "inpoint never remapped" compared None with None and proved nothing.
     plans = [{"start": 0, "end": 0.9, "file": "FACE"},
              {"start": 1.0, "end": 1.4, "file": "assets/broll/x.mp4", "inpoint": 12.5},
-             {"start": 1.5, "end": 3.6, "file": "FACE"}]
+             {"start": 1.6, "end": 2.4, "file": "assets/broll/y.mp4", "inpoint": 7.25},
+             {"start": 2.5, "end": 3.6, "file": "FACE"}]
     rp = remap_broll_map(plans, tmc)
-    _check("broll_plan_inside_cut_dropped", len(rp) == 2, str([[p["start"], p["end"]] for p in rp]))
+    _check("broll_plan_inside_cut_dropped",
+           len(rp) == 3 and all(p["file"] != "assets/broll/x.mp4" for p in rp),
+           str([[p["start"], p["end"]] for p in rp]))
     _check("broll_last_end_equals_new_total", rp[-1]["end"] == 3.0, str(rp[-1]))
     _check("broll_inpoint_never_remapped",
-           all(p.get("inpoint") == q.get("inpoint")
-               for p, q in zip([plans[0], plans[2]], rp)), "foreign clock untouched")
+           [p.get("inpoint") for p in rp] == [None, 7.25, None]
+           and (rp[1]["start"], rp[1]["end"]) == (1.0, 1.8),
+           f"y.mp4 window {rp[1]['start']}..{rp[1]['end']} remapped, "
+           f"inpoint={rp[1].get('inpoint')} untouched")
     ov = remap_overrides([{"start": 1.0, "end": 1.4, "text": "gone"},
                           {"start": 2.0, "end": 2.4, "text": "kept"}], tmc)
     _check("overrides_remapped_and_dropped",
@@ -783,10 +890,32 @@ def _cli() -> int:
         print("  python scripts/timemap.py --selftest")
         print("  python scripts/timemap.py <cutlist.json> <words.json> [out.json]")
         return 2
-    cutlist = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    payload = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-    tm = TimeMap.from_cutlist(cutlist)
-    new, rep = remap_words_payload(payload, tm)
+    # ENGINE-FIXME §7.2/5: a missing file / malformed JSON used to be a raw traceback
+    loaded = []
+    for arg in (sys.argv[1], sys.argv[2]):
+        p = Path(arg)
+        if not p.exists():
+            print(f"FAIL: file not found: {p}")
+            return 2
+        try:
+            loaded.append(json.loads(p.read_text(encoding="utf-8")))
+        except json.JSONDecodeError as e:
+            print(f"FAIL: {p} is not valid JSON: {e}")
+            return 2
+        except OSError as e:
+            print(f"FAIL: cannot read {p}: {e}")
+            return 2
+    cutlist, payload = loaded
+    if not isinstance(cutlist, dict):
+        print(f"FAIL: {sys.argv[1]} must be a cutlist object, got "
+              f"{type(cutlist).__name__}")
+        return 2
+    try:
+        tm = TimeMap.from_cutlist(cutlist)
+        new, rep = remap_words_payload(payload, tm)
+    except TimeMapError as e:
+        print(f"FAIL: {e}")
+        return 1
     print(f"cuts={len(tm.removed)} removed={tm.removed_total_ms}ms "
           f"total {rep['old_total_ms']} -> {rep['new_total_ms']}ms "
           f"words {len(payload.get('words') or [])} -> {len(new.get('words') or [])} "

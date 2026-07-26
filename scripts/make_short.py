@@ -15,6 +15,7 @@ Modes (config `_mode`, default podcast):
     broll_map optional (single PASS/FACE plan), own style_profile REQUIRED.
 """
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -28,6 +29,7 @@ from outro_card import build_youtube_outro
 
 PROJECT = Path(__file__).resolve().parent.parent
 FFMPEG = PROJECT / "tools" / "ffmpeg-8.1.2-essentials_build" / "bin" / "ffmpeg.exe"
+FFPROBE = FFMPEG.with_name("ffprobe.exe")
 TEXTENGINE = PROJECT / "textengine"
 SHORTS = PROJECT / "shorts"
 BUILD = PROJECT / "build"
@@ -42,6 +44,18 @@ CLIENT_MODE = "client-clip"
 CUT_PLANS = ("FACE", "PASS")
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 STYLE_DOC = "see style/STYLE-PROFILES.md + research/factory/CLIENT-CLIPS-SPEC.md"
+# Known `_mode` values; absent/empty still means "podcast" (01..23 back-compat).
+# A typo used to degrade SILENTLY into podcast mode — podcast.uz.vtt words +
+# O-TIZIM gold on a client clip, exit 0 (ENGINE-FIXME §7.1.1) → now a FAIL.
+MODES = ("podcast", CLIENT_MODE)
+# Music fade starts at total-1.2s (outro xfade at total-0.5s): a shorter cut
+# pushes those offsets negative (ENGINE-FIXME §7.1.3).
+MIN_TOTAL_S = 1.5
+# Real duration/size from `ffmpeg -i` stderr — this build has no ffprobe (GOTCHAS X3).
+DUR_RE = re.compile(r"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)")
+DIM_RE = re.compile(r"[\s,](\d{2,5})x(\d{2,5})(?:[\s,\]]|$)")
+PROBE_OVER_TOL = 0.05   # config total above the real duration → FAIL
+PROBE_SHORT_WARN = 0.5  # config total this much below it → loud WARN
 
 
 def run(cmd, label, cwd=PROJECT):
@@ -57,15 +71,112 @@ def check_output(path, min_bytes=10_000):
         sys.exit(f"FAIL: output missing/too small: {path}")
 
 
+def _probe_ffprobe(p):
+    """(duration_s, display_w, display_h) via ffprobe, honouring ROTATION.
+
+    ENGINE-FIXME §7.1 (verifier finding): a phone shoots portrait as CODED
+    1920x1080 plus a 90° display matrix. Reading only the coded size calls the
+    single most common client clip "landscape" and lets the FACE guard through
+    on a clip that will actually render vertical. ffprobe DOES ship with this
+    build (GOTCHAS X3 was wrong), so ask it and swap the axes when rotated.
+    Returns (None, None, None) if ffprobe is missing or says nothing usable.
+    """
+    if not FFPROBE.exists():
+        return None, None, None
+    cmd = [str(FFPROBE), "-v", "error", "-select_streams", "v:0",
+           "-print_format", "json",
+           "-show_entries",
+           # side data is its OWN section name: "stream=...,side_data_list" returns
+           # empty objects and silently loses the rotation (measured 2026-07-26).
+           "stream=width,height,duration:stream_side_data=rotation"
+           ":stream_tags=rotate:format=duration",
+           str(p)]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=60)
+        data = json.loads((r.stdout or b"{}").decode("utf-8", "replace") or "{}")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None, None, None
+    streams = data.get("streams") or []
+    st = streams[0] if streams else {}
+    w, h = st.get("width"), st.get("height")
+    dur = st.get("duration") or (data.get("format") or {}).get("duration")
+    try:
+        dur = float(dur) if dur is not None else None
+    except (TypeError, ValueError):
+        dur = None
+    rot = 0.0
+    for sd in (st.get("side_data_list") or []):
+        if "rotation" in sd:
+            try:
+                rot = float(sd["rotation"])
+            except (TypeError, ValueError):
+                rot = 0.0
+            break
+    else:
+        try:
+            rot = float((st.get("tags") or {}).get("rotate") or 0)
+        except (TypeError, ValueError):
+            rot = 0.0
+    if w and h and int(abs(rot)) % 180 == 90:
+        w, h = h, w  # display orientation, not coded orientation
+    return dur, (int(w) if w else None), (int(h) if h else None)
+
+
+def probe_media(path):
+    """(duration_s, width, height) — ffprobe first, `ffmpeg -i` stderr as fallback.
+
+    ENGINE-FIXME §7.1.4: segments_full is hand-typed, so a wrong T silently
+    desyncs composite `-t`, the music fade and the outro xfade. Any field we
+    cannot parse comes back None — the caller degrades to a warning, it never
+    guesses. Width/height are DISPLAY dimensions when ffprobe answers; the
+    stderr fallback reports coded dimensions and cannot see rotation.
+    """
+    p = Path(path)
+    if not p.exists():
+        return None, None, None
+    dur, w, h = _probe_ffprobe(p)
+    if dur is not None and w and h:
+        return dur, w, h
+    if not FFMPEG.exists():
+        return dur, w, h
+    try:
+        r = subprocess.run([str(FFMPEG), "-hide_banner", "-i", str(p)],
+                           capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None, None, None
+    err = (r.stderr or b"").decode("utf-8", "replace")
+    dur = None
+    m = DUR_RE.search(err)
+    if m:
+        try:
+            dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+        except ValueError:
+            dur = None
+    w = h = None
+    for line in err.splitlines():
+        if "Video:" in line:
+            d = DIM_RE.search(line.split("Video:", 1)[1])
+            if d:
+                w, h = int(d.group(1)), int(d.group(2))
+            break
+    return dur, w, h
+
+
 def guard_client_clip(cfg):
-    """FAIL message for an unidentified client-clip config, else None.
+    """FAIL message for an unidentified/mis-typed config mode, else None.
 
     CLIENT-CLIPS-SPEC §1: client work needs its own client_id + style profile.
     O·TIZIM defaults (otizim palette, podcast.uz.vtt, Uch Avlod outro card) must
     never leak onto a paying client's clip — so here they are errors, not
     fallbacks. No-op for podcast configs (no `_mode`), so 01..23 are untouched.
     """
-    if str(cfg.get("_mode") or "").strip() != CLIENT_MODE:
+    mode = str(cfg.get("_mode") or "podcast").strip()
+    if mode not in MODES:
+        return (f"FAIL: unknown _mode {cfg.get('_mode')!r} - valid: "
+                f"{', '.join(MODES)} (key absent = podcast). A typo used to fall "
+                "back to podcast: podcast.uz.vtt words + O-TIZIM gold on client "
+                f"work. (style-pass is spec-only, not implemented.) {STYLE_DOC}")
+    if mode != CLIENT_MODE:
         return None
     cid = str(cfg.get("client_id") or "").strip()
     if not cid:
@@ -138,6 +249,46 @@ class Short:
         self.music_switch_xf = self.cfg.get("music_switch_xf", 0.8)
         self.face_x = self.cfg.get("face_crop_x", 460)
         self.total = sum(b - a for a, b in self.segments)
+        # ENGINE-FIXME §7.1.3: presence of segments_full was the only check, so a
+        # 0.8s "clip" produced afade st=-0.4 / xfade offset=0.3 instead of a FAIL.
+        if self.total < MIN_TOTAL_S:
+            sys.exit(f"FAIL: {sid}: segments_full total {self.total:.2f}s < "
+                     f"{MIN_TOTAL_S}s minimum - music fade / outro offsets go "
+                     "negative on a cut this short")
+        if self.mode == CLIENT_MODE:
+            self._check_client_source()
+
+    def _check_client_source(self):
+        """CLIENT_MODE only: check the hand-typed config against the real file.
+
+        ENGINE-FIXME §7.1.4 (duration) + §7.1.3 (FACE on a vertical clip). Podcast
+        configs never reach this. Unparsable stderr → WARN, never a guess; a
+        missing source stays build_cut's FAIL.
+        """
+        if not self.source.exists():
+            return  # build_cut owns that FAIL; nothing to probe
+        dur, w, h = probe_media(self.source)
+        if dur is None:
+            print(f"[{self.sid}] WARN no Duration in `ffmpeg -i "
+                  f"{self.source.name}` - segments_full total "
+                  f"{self.total:.2f}s stays UNVERIFIED")
+        elif self.total > dur + PROBE_OVER_TOL:
+            sys.exit(f"FAIL: {self.sid}: segments_full total {self.total:.2f}s > real "
+                     f"clip duration {dur:.2f}s ({self.source.name}) - every offset "
+                     "(composite -t, music fade, outro xfade) would be wrong; retype "
+                     "segments_full from `ffmpeg -i <clip>` Duration")
+        elif dur - self.total > PROBE_SHORT_WARN:
+            print(f"[{self.sid}] WARN segments_full total {self.total:.2f}s is "
+                  f"{dur - self.total:.2f}s SHORT of the real clip ({dur:.2f}s) - "
+                  f"{dur - self.total:.2f}s of the end will be dropped; intended?")
+        faces = [p for p in (self.cfg.get("broll_map") or [])
+                 if str(p.get("file")) == "FACE"]
+        if faces and w and h and h >= w:
+            sys.exit(f"FAIL: {self.sid}: broll_map file=\"FACE\" on an already "
+                     f"vertical clip ({w}x{h}) - FACE is the LANDSCAPE path (blur bg "
+                     "+ side crop) and ffmpeg aborts here with \"Invalid too big or "
+                     "non positive size for width 1080\"; use \"PASS\" (or omit "
+                     "broll_map) for a 9:16 clip")
 
     def build_cut(self):
         if not self.source.exists():
@@ -188,7 +339,15 @@ class Short:
             path = PROJECT / cap["vtt"]
             if not path.exists():
                 sys.exit(f"FAIL: captions.vtt not found: {path}")
-            return self._slice_vtt(path)
+            out = self._slice_vtt(path)
+            # ENGINE-FIXME §7.1.2: the words_file route FAILed on an empty list and
+            # this one did not → a sidecar vtt whose window misses the clip shipped
+            # a caption-free video with exit 0. Same FAIL on both routes now.
+            if not out:
+                sys.exit(f"FAIL: captions.vtt gave 0 words inside the clip window "
+                         f"{self.segments}: {path} - wrong sidecar or wrong "
+                         "segments_full (a client clip is never caption-free)")
+            return out
         path = PROJECT / cap["words_file"]
         if not path.exists():
             sys.exit(f"FAIL: captions.words_file not found: {path}")
@@ -196,14 +355,38 @@ class Short:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as e:
             sys.exit(f"FAIL: captions.words_file unreadable: {path}: {e}")
-        raw = data.get("words") if isinstance(data, dict) else data
+        # A top-level scalar used to reach enumerate() as a raw TypeError.
+        if isinstance(data, dict):
+            raw = data.get("words") or []
+        elif isinstance(data, list):
+            raw = data
+        else:
+            raw = None
+        if not isinstance(raw, list):
+            sys.exit(f"FAIL: captions.words_file must be [{{start,end,word}}, ...] "
+                     f"or {{\"words\": [...]}}, got {type(data).__name__}: {path}")
         out = []
-        for i, w in enumerate(raw or []):
+        for i, w in enumerate(raw):
             try:
-                st, en, word = float(w["start"]), float(w["end"]), str(w["word"])
-            except (KeyError, TypeError, ValueError):
+                st, en, word = float(w["start"]), float(w["end"]), w["word"]
+            except (KeyError, TypeError, ValueError, IndexError):
                 sys.exit(f"FAIL: captions.words_file[{i}] needs numeric "
                          f"start/end + word (seconds on the CUT clock): {w!r}")
+            # NaN/Infinity are valid JSON-module floats and pass EVERY comparison
+            # below (NaN < x is False), so they used to land in words.json.
+            if not (math.isfinite(st) and math.isfinite(en)):
+                sys.exit(f"FAIL: captions.words_file[{i}] non-finite time "
+                         f"({st} -> {en}) - NaN/Infinity is not a timestamp")
+            if isinstance(word, bool) or not isinstance(word, (str, int, float)):
+                sys.exit(f"FAIL: captions.words_file[{i}] word must be a non-empty "
+                         f"string (digits ok), got {type(word).__name__}: {w!r}")
+            word = str(word).strip()
+            if not word:
+                sys.exit(f"FAIL: captions.words_file[{i}] empty word - a blank "
+                         "caption token is a hole in the D-Stack page")
+            if st < 0:
+                sys.exit(f"FAIL: captions.words_file[{i}] negative start ({st}) - "
+                         "times are seconds on the CUT clock, from 0")
             if en <= st:
                 sys.exit(f"FAIL: captions.words_file[{i}] end<=start ({st} -> {en})")
             if out and st < out[-1]["end"] - 1e-6:
@@ -258,11 +441,19 @@ class Short:
             style = style_profile.resolve(profile_id)
         except (FileNotFoundError, ValueError, OSError, json.JSONDecodeError) as e:
             sys.exit(f"FAIL: style_profile {profile_id!r}: {e}")
+        # ENGINE-FIXME §7.1.5: caption language from the profile instead of a
+        # hardcoded "uz" — CLIENT_MODE only. The 12 podcast configs keep the
+        # literal "uz" on purpose: their words.json (tracked in git, e.g.
+        # textengine/public/21-words.json) must stay byte-identical, and otizim's
+        # caption_lang is "uz-latn". The style block carries caption_lang anyway.
+        lang = "uz"
+        if self.mode == CLIENT_MODE:
+            lang = str(style.get("caption_lang") or "uz").strip() or "uz"
         # Optional longform overlays (chapter bar + key-takeaway). Pass-through
         # from config; empty/absent on short teasers. Additive — does not change
         # D-Stack path when fields are missing (BUILD-01 ERP-lie longform).
         payload = {
-            "language": "uz",
+            "language": lang,
             "source": src_label,
             "words": out,
             "segment_starts_ms": seg_starts_ms,
@@ -323,6 +514,33 @@ class Short:
         data = json.loads(self.words.read_text(encoding="utf-8"))
         return [w["start"] for w in data.get("words", []) if w.get("word") in money]
 
+    def _money_sfx(self):
+        """(click, typing, whoosh) for the ffmpeg money mix.
+
+        ENGINE-FIXME §7.1.5: these were hardcoded to the root assets/sfx/*.mp3, so
+        a CLIENT profile's `sfx_set` only reached the Remotion layer. Resolved from
+        the set in CLIENT_MODE, root files as fallback when the set lacks one.
+        Podcast configs deliberately keep the root files: 01..23 masters must stay
+        byte-identical, and for osonish (21-23) the set files are NOT copies of the
+        root ones — switching their ffmpeg money SFX is an ENGINE-FIXME §5 leftover
+        that needs an owner-approved re-render, not a silent audio change here.
+        """
+        root = PROJECT / "assets" / "sfx"
+        names = ("click.mp3", "typing.mp3", "whoosh.mp3")
+        if self.mode != CLIENT_MODE:
+            return [root / n for n in names]
+        try:
+            sset = style_profile.resolve(
+                self.cfg.get("style_profile") or style_profile.DEFAULT_ID
+            ).get("sfx_set")
+        except (FileNotFoundError, ValueError, OSError, json.JSONDecodeError):
+            sset = None
+        out = []
+        for name in names:
+            p = root / "sets" / str(sset) / name if sset else None
+            out.append(p if p and p.exists() else root / name)
+        return out
+
     def broll_plans(self):
         """b-roll plans. montage-first is relaxed for CLIENT_MODE (spec §7 A):
         broll_map may be a single FACE/PASS plan or absent entirely."""
@@ -368,9 +586,7 @@ class Short:
                 print(f"[{self.sid}] WARN b-roll reused from short-{other.stem}: {f}")
         out = SHORTS / f"short-{self.sid}.mp4"
         sheet = SHORTS / f"short-{self.sid}-sheet.jpg"
-        click = PROJECT / "assets" / "sfx" / "click.mp3"
-        typing = PROJECT / "assets" / "sfx" / "typing.mp3"
-        whoosh = PROJECT / "assets" / "sfx" / "whoosh.mp3"
+        click, typing, whoosh = self._money_sfx()
         money_at = self._money_times()
 
         cmd = [FFMPEG, "-y", "-v", "error"]

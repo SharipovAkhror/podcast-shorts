@@ -9,6 +9,8 @@ Exit 1 = any FAIL.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -524,6 +526,45 @@ def test_client_clip_words_and_plans() -> None:
     ok(name, f"{sid}: {len(words)} words, PASS plan 0-{payload['total_seconds']}s")
 
 
+def _run_module_selftest(name: str, module: str) -> None:
+    """Run a module's own --selftest suite as one smoke case (its own output is
+    swallowed; only the tally, or the failing lines, are reported here)."""
+    try:
+        mod = __import__(module)
+    except Exception as e:
+        fail(name, f"import {module}: {e}")
+        return
+    if not hasattr(mod, "selftest"):
+        fail(name, f"{module}.selftest() missing")
+        return
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc = mod.selftest()
+    except (Exception, SystemExit) as e:
+        fail(name, f"{module}.selftest() raised {type(e).__name__}: {e}")
+        return
+    lines = buf.getvalue().splitlines()
+    bad = [ln.strip() for ln in lines if ln.strip().startswith("FAIL")]
+    if rc != 0 or bad:
+        fail(name, f"rc={rc} " + ("; ".join(bad[:4]) or "no FAIL line but rc != 0"))
+        return
+    tally = next((ln for ln in reversed(lines) if "PASS=" in ln), "")
+    ok(name, tally.strip("= ") or f"{module}.selftest() rc=0")
+
+
+def test_timemap_selftest() -> None:
+    """ENGINE-FIXME §7.2/6: the TIME-MAP suite is a mandatory gate now - its
+    BLOCKER (every short word counted as a monotonic repair) shipped because
+    neither planner module was wired into this file."""
+    _run_module_selftest("timemap_selftest", "timemap")
+
+
+def test_filler_cut_selftest() -> None:
+    """ENGINE-FIXME §7.2/6: same for the filler-cut planner."""
+    _run_module_selftest("filler_cut_selftest", "filler_cut")
+
+
 def main() -> int:
     print("=== smoke_engine ===")
     test_docs_router()
@@ -541,6 +582,8 @@ def main() -> int:
     test_client_clip_guard()
     test_client_clip_words_and_plans()
     test_subtitle_offset_clamp()
+    test_timemap_selftest()
+    test_filler_cut_selftest()
     print(f"\n=== result PASS={passed} FAIL={failed} SKIP={skipped} ===")
     return 1 if failed else 0
 

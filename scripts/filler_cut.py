@@ -39,7 +39,11 @@ FOUR DETECTORS (each independently toggleable):
   stutter  exact adjacent repetition (cut the FIRST copy, keep the cleaner
            second one) and hyphen-doubled tokens ("m-m"). A short prefix
            fragment ("mu-" then "mustaqil") is PROPOSED only unless
-           --stutter-prefix-cut: "bir"/"biraz" is not a stutter.
+           --stutter-prefix-cut: "bir"/"biraz" is not a stutter. Hyphen doubling
+           is ALWAYS proposed, never auto-cut, and known grammatical uz/ru
+           reduplication (REDUPLICATION: "tez-tez" = often) is not even a
+           candidate - that doubling is meaning. Non-lexical doubling ("m-m",
+           "э-э") is still cut, by the filler detector.
   restart  false start. DEFAULT OFF and ALWAYS emitted as "proposed", never
            "cut" (spec: "детект слабый -> предлагать, а не резать").
 
@@ -78,10 +82,16 @@ start/end/reason/detector/confidence/action/air_ms, plus `cuts_ms` (the
 authoritative removal list), the gate settings used, and a summary (seconds
 removed, percent, count by reason).
 
-VETO LOOP: the owner flips one candidate's "action" to "proposed" (or promotes a
-proposed one to "cut") and runs `apply`. That re-runs the GATES over his intent
-and rewrites cuts_ms - detection does not run again, and a promotion can still be
-rejected (promoting a marker can push the next cut inside the rate gate).
+VETO LOOP: the owner flips one candidate's "action" to "keep"/"veto"/"proposed"
+(or promotes a proposed one to "cut") and runs `apply`. That re-runs the GATES
+over his intent and rewrites cuts_ms - detection does not run again, and a
+promotion can still be rejected (promoting a marker can push the next cut inside
+the rate gate). Actions are WHITELISTED (ACTION_ALIASES): case is ignored, and an
+unknown value is a FAIL - it must never fall through to a cut.
+
+FLOOR: `verify` refuses a plan that removes more than gates.max_removed_pct of
+the clip, and always refuses one that leaves nothing. A cutlist the verifier
+rejects is written to <name>.rejected.json, never to the path the cut reads.
 
 CLI:
   python scripts/filler_cut.py plan --words <file> --lang uz --id 01
@@ -152,6 +162,41 @@ SHORT_REAL_WORDS: dict[str, set[str]] = {
 
 HYPHEN_DOUBLE_RE = re.compile(r"^([^-]{1,3})-\1$")
 
+# GRAMMATICAL reduplication is normal Uzbek/Russian morphology - an intensifier or a
+# distributive ("tez-tez" = often, "bir-bir" = one by one, "sekin-sekin" = slowly
+# slowly) - NOT a stutter. Cutting it deletes meaning, and it used to be auto-cut at
+# confidence 0.8 (ENGINE-FIXME §7.2/4). Entries are compared AFTER norm_token(), so
+# every apostrophe variant of an entry (oʻ / o‘ / o’ / o') matches. Not exhaustive by
+# design: whatever slips through is only ever "proposed" now, never an auto-cut.
+REDUPLICATION: dict[str, set[str]] = {
+    "uz": {
+        "tez-tez", "bir-bir", "oz-oz", "ozgina-ozgina", "sekin-sekin",
+        "koʻp-koʻp", "katta-katta", "kichik-kichik", "yaxshi-yaxshi",
+        "baland-baland", "past-past", "uzun-uzun", "qisqa-qisqa",
+        "yangi-yangi", "toʻgʻri-toʻgʻri", "kun-kun", "yil-yil", "bir-birga",
+        "qatra-qatra", "yaqin-yaqin", "chuqur-chuqur", "oʻz-oʻz", "ora-ora",
+    },
+    "ru": {
+        "еле-еле", "чуть-чуть", "тихо-тихо", "быстро-быстро", "много-много",
+        "давно-давно", "долго-долго", "едва-едва", "крепко-крепко",
+        "мало-мало", "белый-белый", "далеко-далеко",
+    },
+}
+_REDUP_NORM: dict[str, set[str]] = {}
+
+# A hand-edited cutlist is the owner's VETO channel (ENGINE-FIXME §7.2/3). Only these
+# values are legal; anything else is a FAIL and must NEVER silently become a cut.
+# keep/veto = the owner said no, and no gate may reopen that decision.
+ACTION_ALIASES: dict[str, str] = {
+    "cut": "cut",                              # cut it (gates still run)
+    "proposed": "proposed",                    # offered to the owner, not cut
+    "keep": "keep",                            # owner veto
+    "veto": "veto",                            # owner veto
+    "vetoed": "veto",
+    "rejected-by-gate": "rejected-by-gate",    # machine verdict -> recomputed
+}
+ACTIONS_VETO = ("keep", "veto")
+
 DEFAULT_DETECTORS: dict[str, bool] = {
     "filler": True, "silence": True, "stutter": True, "restart": False,
 }
@@ -172,12 +217,42 @@ DEFAULT_GATES: dict[str, Any] = {
     "stutter_prefix_cut": False,
     "restart_pause_ms": 500,
     "auto_money": True,             # protect plates found by page_schedule
+    "max_removed_pct": 50.0,        # floor on what SURVIVES (ENGINE-FIXME §7.2/5):
+                                    # a plan that deletes the clip is not an edit
 }
 
 
 # --------------------------------------------------------------------------- #
 # input
 # --------------------------------------------------------------------------- #
+
+def load_json(path: Any) -> Any:
+    """Read a JSON file with a `FAIL: ...` line instead of a raw traceback
+    (ENGINE-FIXME §7.2/5)."""
+    p = Path(path)
+    try:
+        text = p.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise SystemExit(f"FAIL: file not found: {p}")
+    except OSError as e:
+        raise SystemExit(f"FAIL: cannot read {p}: {e}")
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"FAIL: {p} is not valid JSON: {e}")
+
+
+def norm_action(raw: Any) -> str | None:
+    """Canonical action, or None when the value is not whitelisted.
+
+    Case- and whitespace-insensitive: a hand-typed "Proposed" / " CUT " obviously
+    means the same thing. An unknown value returns None -> the caller FAILs; it must
+    never fall through to a cut (that silently ate the owner's veto).
+    """
+    if not isinstance(raw, str):
+        return None
+    return ACTION_ALIASES.get(raw.strip().lower().replace("_", "-"))
+
 
 def norm_token(raw: str) -> str:
     """lower + unify apostrophes + strip edge punctuation. Internal '-' and "'"
@@ -186,6 +261,17 @@ def norm_token(raw: str) -> str:
     for ch in APOSTROPHES:
         s = s.replace(ch, "'")
     return s.strip(EDGE_PUNCT).lower()
+
+
+def is_reduplication(norm: str, lang: str) -> bool:
+    """Is this already-normalised token grammatical X-X reduplication, not a stutter?
+
+    The table is normalised through norm_token() on first use, so an entry typed with
+    any apostrophe variant (koʻp / ko‘p / ko'p) matches any variant in the ASR.
+    """
+    if lang not in _REDUP_NORM:
+        _REDUP_NORM[lang] = {norm_token(w) for w in (REDUPLICATION.get(lang) or ())}
+    return bool(norm) and norm in _REDUP_NORM[lang]
 
 
 def ends_sentence(raw: str) -> bool:
@@ -201,7 +287,7 @@ def source_shape(src: Any) -> str:
     """
     data = src
     if isinstance(src, (str, Path)):
-        data = json.loads(Path(src).read_text(encoding="utf-8"))
+        data = load_json(src)
     if isinstance(data, list):
         return "list"
     if isinstance(data, dict):
@@ -213,11 +299,29 @@ def source_shape(src: Any) -> str:
     return "unknown"
 
 
+def source_total_ms(src: Any) -> int | None:
+    """words.json `total_seconds` in ms, or None when the input has no duration.
+
+    ENGINE-FIXME §7.2/5: this was never read, so every words.json plan estimated the
+    duration from the last word end and reported the wrong removed-percentage.
+    """
+    data = src
+    if isinstance(src, (str, Path)):
+        data = load_json(src)
+    if not isinstance(data, dict):
+        return None
+    raw = data.get("total_seconds")
+    if raw is None or isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    ms = timemap.s2ms(raw)
+    return ms if ms > 0 else None
+
+
 def load_words(src: Any) -> list[dict[str, Any]]:
     """Accept a path / dict / list (see module docstring) -> [{start_ms,end_ms,word}]."""
     data = src
     if isinstance(src, (str, Path)):
-        data = json.loads(Path(src).read_text(encoding="utf-8"))
+        data = load_json(src)
     if isinstance(data, dict):
         data = data.get("words")
     if not isinstance(data, list) or not data:
@@ -333,8 +437,19 @@ def detect_stutter(words: list[dict[str, Any]], lang: str,
         # here (not relying on the protected gate) keeps --no-auto-money safe.
         if (w["norm"] and HYPHEN_DOUBLE_RE.match(w["norm"])
                 and not page_schedule.is_money_text(w["norm"])):
-            out.append(_cand("stutter", "stutter-hyphen", w["start_ms"], w["end_ms"],
-                             0.8, w["word"], [w["i"]], "doubled syllable token"))
+            # ENGINE-FIXME §7.2/4: grammatical uz/ru reduplication ("tez-tez" = often)
+            # is meaning, not a stutter - and no detector can tell the rest apart from
+            # a real doubled syllable, so what survives is PROPOSED, never auto-cut.
+            # Non-lexical doubling ("m-m", "a-a", "э-э") is still cut, by the FILLER
+            # detector at confidence 0.85, which wins the overlap resolution here.
+            if is_reduplication(w["norm"], lang):
+                continue
+            c = _cand("stutter", "stutter-hyphen", w["start_ms"], w["end_ms"],
+                      0.4, w["word"], [w["i"]],
+                      "doubled syllable token - may be grammatical reduplication, "
+                      "owner decides")
+            c["action"] = "proposed"
+            out.append(c)
     for k in range(len(words) - 1):
         cur, nxt = words[k], words[k + 1]
         if not cur["norm"] or not nxt["norm"]:
@@ -343,6 +458,18 @@ def detect_stutter(words: list[dict[str, Any]], lang: str,
             continue  # a repeated number is a plate the engine renders, not a stutter
         gap = nxt["start_ms"] - cur["end_ms"]
         if cur["norm"] == nxt["norm"] and gap <= gates["stutter_gap_ms"]:
+            # ENGINE-FIXME §7.2/4 (second half): ASR writes grammatical reduplication
+            # with a SPACE far more often than with a hyphen ("tez tez", "чуть чуть"),
+            # so the table has to be consulted on the joined form too - otherwise the
+            # hyphen branch protects meaning and this branch deletes it.
+            if is_reduplication(f"{cur['norm']}-{nxt['norm']}", lang):
+                c = _cand("stutter", "stutter-repeat", cur["start_ms"], cur["end_ms"],
+                          0.4, cur["word"], [cur["i"]],
+                          f"repeated as {nxt['word']!r} {gap}ms later - but this pair is "
+                          "grammatical reduplication, owner decides")
+                c["action"] = "proposed"
+                out.append(c)
+                continue
             # cut the FIRST copy: the second attempt is usually the clean one
             out.append(_cand("stutter", "stutter-repeat", cur["start_ms"], cur["end_ms"],
                              0.7, cur["word"], [cur["i"]],
@@ -487,13 +614,28 @@ def apply_gates(cands: list[dict[str, Any]], words: list[dict[str, Any]],
     OWNER'S INTENT and is kept, while "rejected-by-gate" is a machine verdict and
     is recomputed from confidence - so lowering a gate in the file re-opens those
     candidates, and every gate still runs on a promoted one.
+
+    Every action is whitelisted through norm_action() (ENGINE-FIXME §7.2/3): an
+    unknown value is a FAIL, never a cut. "keep"/"veto" is the owner's final word -
+    it is never recomputed and no gate may relabel it.
     """
     for c in cands:
         c.pop("gate", None)
         c.pop("splice_new_ms", None)
-        if respect_action and c["action"] in ("cut", "proposed"):
-            pass
-        elif c["action"] != "proposed":
+        act = norm_action(c.get("action"))
+        if act is None:
+            raise SystemExit(
+                f"FAIL: candidate {c.get('reason')!r} @{c.get('start_ms')}ms has an "
+                f"unknown action {c.get('action')!r} - allowed: "
+                + ", ".join(sorted(ACTION_ALIASES))
+                + " (keep/veto = never cut). Refusing to guess: guessing 'cut' here "
+                  "would delete material the owner vetoed.")
+        c["action"] = act
+        if act in ACTIONS_VETO:
+            pass          # owner veto: NEVER recomputed into a cut, in either mode
+        elif respect_action and act in ("cut", "proposed"):
+            pass          # owner's intent for this candidate
+        elif act != "proposed":
             c["action"] = "cut" if c["confidence"] >= gates["cut_confidence"] else "proposed"
         # recorded for EVERY candidate, not just the ones that reach the air gate:
         # the owner reviewing a rejection needs to see how much air was available
@@ -504,6 +646,8 @@ def apply_gates(cands: list[dict[str, Any]], words: list[dict[str, Any]],
     order = sorted(cands, key=lambda c: (-c["confidence"], c["start_ms"], c["end_ms"]))
     taken: list[dict[str, Any]] = []
     for c in order:
+        if c["action"] in ACTIONS_VETO:
+            continue      # vetoed material is not being removed: it cannot clash
         clash = next((t for t in taken
                       if c["end_ms"] > t["start_ms"] and c["start_ms"] < t["end_ms"]), None)
         if clash is not None:
@@ -515,7 +659,9 @@ def apply_gates(cands: list[dict[str, Any]], words: list[dict[str, Any]],
 
     cands.sort(key=lambda c: (c["start_ms"], c["end_ms"]))
     for c in cands:
-        if c["action"] == "rejected-by-gate":
+        # a veto is final: relabelling it "rejected-by-gate" would make the NEXT
+        # apply recompute it from confidence, i.e. resurrect the cut the owner killed
+        if c["action"] == "rejected-by-gate" or c["action"] in ACTIONS_VETO:
             continue
         bad = (gate_midword(c, words, gates["midword_tol_ms"])
                or gate_protected(c, protected)
@@ -566,10 +712,23 @@ def plan(words_src: Any, *, lang: str = "uz", sid: str = "clip",
         raise SystemExit(f"FAIL: no filler pack for lang {lang!r} (have: "
                          + ", ".join(sorted(FILLERS)) + ")")
     words = load_words(words_src)
-    est = duration_ms is None
-    dur = int(words[-1]["end_ms"]) if est else int(duration_ms)
-
     warnings: list[str] = []
+    last_end = int(words[-1]["end_ms"])
+    # ENGINE-FIXME §7.2/5: --duration-ms wins, then the payload's own total_seconds,
+    # and only then the last word end (an ESTIMATE that skews removed_pct).
+    src_total = None if duration_ms is not None else source_total_ms(words_src)
+    if src_total is not None and src_total < last_end:
+        warnings.append(
+            f"WARN total_seconds says {src_total}ms but the last word ends at {last_end}ms "
+            f"- ignoring total_seconds and estimating from the words")
+        src_total = None
+    if duration_ms is not None:
+        dur, est = int(duration_ms), False
+    elif src_total is not None:
+        dur, est = int(src_total), False
+    else:
+        dur, est = last_end, True
+
     shape = source_shape(words_src)
     gaps = [words[k + 1]["start_ms"] - words[k]["end_ms"] for k in range(len(words) - 1)]
     if det["silence"] and shape == "words.json":
@@ -597,10 +756,13 @@ def plan(words_src: Any, *, lang: str = "uz", sid: str = "clip",
     cuts, summary = _cuts_and_summary(cands, dur, est)
     return {
         "_comment": "filler-cut plan (CLIENT-CLIPS-SPEC §5). To veto one cut set its "
-                    "\"action\" to \"proposed\" (or promote a proposed one to \"cut\") and "
-                    "run: filler_cut.py apply --cutlist <this file>. That re-runs the "
-                    "GATES and rewrites cuts_ms without re-running detection. cuts_ms is "
-                    "what the cut and the TIME-MAP consume.",
+                    "\"action\" to \"keep\" or \"veto\" (or to \"proposed\"; promote a "
+                    "proposed one with \"cut\") and run: filler_cut.py apply --cutlist "
+                    "<this file>. Legal actions: cut, proposed, keep, veto, "
+                    "rejected-by-gate - case does not matter and ANY other value is a "
+                    "FAIL, never a silent cut. keep/veto is final: no gate reopens it. "
+                    "apply re-runs the GATES and rewrites cuts_ms without re-running "
+                    "detection. cuts_ms is what the cut and the TIME-MAP consume.",
         "id": sid,
         "lang": lang,
         "words_source": words_source,
@@ -637,6 +799,7 @@ def _cuts_and_summary(cands: list[dict[str, Any]], dur: int,
         "cut_count": len(cuts),
         "by_reason": by_reason,
         "proposed_count": sum(1 for c in cands if c["action"] == "proposed"),
+        "vetoed_count": sum(1 for c in cands if c["action"] in ACTIONS_VETO),
         "rejected_count": sum(1 for c in cands if c["action"] == "rejected-by-gate"),
         "rejected_by_gate": gate_hits,
     }
@@ -650,7 +813,10 @@ def replan(cutlist: dict[str, Any], words_src: Any = None) -> dict[str, Any]:
     promoting a marker can push the next cut inside the rate gate).
     NOTE mutates cutlist["candidates"] in place (deep-copy first if that matters).
     """
-    words = load_words(words_src if words_src is not None else cutlist["words_source"])
+    src = words_src if words_src is not None else cutlist.get("words_source")
+    if not src:
+        raise SystemExit("FAIL: cutlist has no words_source - pass --words")
+    words = load_words(src)
     gts = {**DEFAULT_GATES, **(cutlist.get("gates") or {})}
     protected = timemap.normalize_intervals(cutlist.get("protected_ms") or [])
     cands = cutlist.get("candidates") or []
@@ -671,9 +837,10 @@ def summary_line(cutlist: dict[str, Any]) -> str:
     reasons = " ".join(f"{k}={v}" for k, v in sorted(s["by_reason"].items())) or "none"
     gates = " ".join(f"{k}={v}" for k, v in sorted(s["rejected_by_gate"].items())) or "none"
     est = " (est)" if s["source_duration_estimated"] else ""
+    veto = f" vetoed={s['vetoed_count']}" if s.get("vetoed_count") else ""
     return (f"[{cutlist['id']}] cutlist: removed {s['removed_ms'] / 1000:.2f}s / "
             f"{s['removed_pct']:.1f}% of {s['source_duration_ms'] / 1000:.2f}s{est} | "
-            f"{s['cut_count']} cuts ({reasons}) | proposed={s['proposed_count']} "
+            f"{s['cut_count']} cuts ({reasons}) | proposed={s['proposed_count']}{veto} "
             f"rejected={s['rejected_count']} ({gates}) -> "
             f"new {s['new_duration_ms'] / 1000:.2f}s")
 
@@ -696,21 +863,47 @@ def verify_cutlist(words_src: Any, cutlist: dict[str, Any]) -> list[str]:
     # A word must be either fully removed or fully kept. classify_ms() cannot be
     # used for this: removed spans are half-open, so for a word cut exactly at
     # its own boundaries end==b classifies as "kept". Measure the overlap.
-    for w in words:
+    fully_removed: set[int] = set()
+    for i, w in enumerate(words):
         ws, we = w["start_ms"], w["end_ms"]
         ov = sum(max(0, min(we, rb) - max(ws, ra)) for ra, rb in tm.removed)
-        if tol < ov < (we - ws) - tol:
+        if ws < we and tol < ov < (we - ws) - tol:
             problems.append(f"word {w['word']!r} @{ws}..{we}ms is PARTIALLY cut "
                             f"({ov}ms of {we - ws}ms removed)")
+        elif ov >= we - ws and (ws < we or tm.classify_ms(ws)[0] == "removed"):
+            fully_removed.add(i)
     payload = {"words": [{"start": timemap.ms2s(w["start_ms"]),
                           "end": timemap.ms2s(w["end_ms"]), "word": w["word"]} for w in words],
                "total_seconds": timemap.ms2s(dur)}
     new, rep = timemap.remap_words_payload(payload, tm)
+    # ENGINE-FIXME §7.2/1: only a repair the MAP forced means "a cut clipped into
+    # speech". Words that were already shorter than timemap.MIN_WORD_MS in the SOURCE
+    # are reported separately by the remapper and are NOT this cutlist's fault.
     if rep["repaired"]:
         problems.append(f"{rep['repaired']} word(s) needed monotonic repair - a cut clipped "
                         f"into speech")
+    if rep["overlap_in_source"]:
+        problems.append(
+            f"{len(rep['overlap_in_source'])} adjacent word pair(s) already OVERLAP in the "
+            f"SOURCE transcript (not this cutlist's fault, but the timings are unusable): "
+            + ", ".join(f"{s['word']!r}" for s in rep["overlap_in_source"][:5]))
+    # ENGINE-FIXME §7.2/2: dropped words were never inspected. A word may only
+    # disappear from the remap because a cut swallowed it whole - anything else (a
+    # zero-length word the remapper used to eat, an off-by-one in cuts_ms) is a bug.
+    dropped_idx = {d["index"] for d in rep["dropped"] if d.get("field") == "words"}
+    for i in sorted(dropped_idx - fully_removed):
+        w = words[i]
+        problems.append(f"word {w['word']!r} @{w['start_ms']}..{w['end_ms']}ms was DROPPED by "
+                        f"the remap but is NOT fully inside a cut")
+    for i in sorted(fully_removed - dropped_idx):
+        w = words[i]
+        problems.append(f"word {w['word']!r} @{w['start_ms']}..{w['end_ms']}ms is fully inside a "
+                        f"cut but SURVIVED the remap")
     nw = new["words"]
+    src_overlap = {s["index"] for s in rep["overlap_in_source"]}
     for k in range(1, len(nw)):
+        if k in src_overlap:
+            continue      # already reported above as a SOURCE problem, once is enough
         if nw[k]["start"] < nw[k - 1]["end"]:
             problems.append(f"non-monotonic after remap at {nw[k]}")
     if removed_claim != tm.removed_total_ms:
@@ -729,6 +922,17 @@ def verify_cutlist(words_src: Any, cutlist: dict[str, Any]) -> list[str]:
     for a, b in zip(splices, splices[1:]):
         if b - a < rate:
             problems.append(f"splices {a}ms and {b}ms are {b - a}ms apart (< {rate}ms)")
+    # ENGINE-FIXME §7.2/5: there was no floor on how much a plan may delete, so a
+    # runaway detector could hand back a cutlist that removes the whole clip.
+    max_pct = float(gates.get("max_removed_pct", DEFAULT_GATES["max_removed_pct"]))
+    if dur > 0:
+        pct = 100.0 * tm.removed_total_ms / dur
+        if tm.removed_total_ms >= dur:
+            problems.append(f"the plan removes {pct:.1f}% of the {dur}ms clip - nothing would "
+                            f"survive; this is not an edit")
+        elif pct > max_pct:
+            problems.append(f"the plan removes {pct:.1f}% of the clip (> max_removed_pct "
+                            f"{max_pct}%) - raise the gate deliberately if that is intended")
     return problems
 
 
@@ -758,6 +962,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
         "rate_ms": args.rate_ms,
         "block_pause_ms": args.block_pause_ms,
         "cut_confidence": args.cut_confidence,
+        "max_removed_pct": args.max_removed_pct,
         "stutter_prefix_cut": args.stutter_prefix_cut,
         "auto_money": not args.no_auto_money,
     })
@@ -778,22 +983,31 @@ def cmd_plan(args: argparse.Namespace) -> int:
     text = json.dumps(cutlist, ensure_ascii=False, indent=2)
     if args.out == "-":
         print(text)
-    else:
-        out = Path(args.out) if args.out else (BUILD / f"{args.id}-cutlist.json")
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text, encoding="utf-8")
-        print(f"wrote {out}")
     print(summary_line(cutlist))
     for w in cutlist["warnings"]:
         print("  " + w)
     for p in problems:
         print(f"  FAIL verify: {p}")
+    # ENGINE-FIXME §7.2/5: the cutlist used to be written BEFORE the problems were
+    # printed and even on exit 1. A cutlist our own verifier rejects must never sit
+    # at the path the cut/TIME-MAP reads, so it goes to *.rejected.json instead.
+    if args.out != "-":
+        out = Path(args.out) if args.out else (BUILD / f"{args.id}-cutlist.json")
+        if problems:
+            out = out.with_suffix(".rejected.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"wrote {out}" + (" (REJECTED - do NOT feed this to the cut; fix the "
+                                "problems above)" if problems else ""))
     return 1 if problems else 0
 
 
 def cmd_apply(args: argparse.Namespace) -> int:
     path = Path(args.cutlist)
-    cutlist = json.loads(path.read_text(encoding="utf-8"))
+    cutlist = load_json(path)
+    if not isinstance(cutlist, dict):
+        raise SystemExit(f"FAIL: {path} must be a cutlist object, got "
+                         f"{type(cutlist).__name__}")
     words_src = args.words or cutlist.get("words_source")
     if not words_src or not Path(words_src).exists():
         raise SystemExit(f"FAIL: words file not found ({words_src!r}) - pass --words")
@@ -802,13 +1016,18 @@ def cmd_apply(args: argparse.Namespace) -> int:
     text = json.dumps(new, ensure_ascii=False, indent=2)
     if args.out == "-":
         print(text)
-    else:
-        out.write_text(text, encoding="utf-8")
-        print(f"wrote {out}")
     print(summary_line(new))
     problems = verify_cutlist(words_src, new)
     for p in problems:
         print(f"  FAIL verify: {p}")
+    # never overwrite the owner's edited cutlist (the default --out IS `path`) with a
+    # plan our own verifier rejects - park it beside the original instead
+    if args.out != "-":
+        if problems:
+            out = out.with_suffix(".rejected.json")
+        out.write_text(text, encoding="utf-8")
+        print(f"wrote {out}" + (" (REJECTED - the original cutlist was left "
+                                "untouched)" if problems else ""))
     return 1 if problems else 0
 
 
@@ -834,6 +1053,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rate-ms", type=int, default=DEFAULT_GATES["rate_ms"])
     p.add_argument("--block-pause-ms", type=int, default=DEFAULT_GATES["block_pause_ms"])
     p.add_argument("--cut-confidence", type=float, default=DEFAULT_GATES["cut_confidence"])
+    p.add_argument("--max-removed-pct", type=float, default=DEFAULT_GATES["max_removed_pct"],
+                   help="verify FAILs above this share of the clip (100%% removal never passes)")
     p.add_argument("--no-auto-money", action="store_true",
                    help="do not auto-protect tokens that look like money plates")
     p.add_argument("--money", default="", help="comma list of plate tokens to protect")
@@ -969,8 +1190,15 @@ def selftest() -> int:
     _check("rate_gate_relaxable",
            rc2["cuts_ms"] == [[700, 850], [1550, 1700]], str(rc2["cuts_ms"]))
     splices = timemap.TimeMap.from_cutlist(rc).splice_points_new_ms()
+    # this plan leaves ONE splice, so on its own it cannot prove a spacing rule
+    # (zip over a 1-element list is empty = a vacuous assertion) - measure the
+    # 3-cut fixture plan as well and require that it really has gaps to check
+    fx_splices = timemap.TimeMap.from_cutlist(cl).splice_points_new_ms()
     _check("accepted_splices_respect_rate",
-           all(b - a >= 800 for a, b in zip(splices, splices[1:])), f"splices={splices}")
+           splices == [700] and len(fx_splices) >= 2
+           and all(b - a >= DEFAULT_GATES["rate_ms"]
+                   for a, b in zip(fx_splices, fx_splices[1:])),
+           f"rate plan splices={splices}, fixture splices={fx_splices}")
 
     # 8. midword gate (unit: a synthetic candidate straddling a word)
     mw_words = load_words([_w(0.0, 0.5, "bir"), _w(0.6, 1.2, "ikkinchi")])
@@ -1092,11 +1320,30 @@ def selftest() -> int:
            and any("vtt_words stretches" in w for w in wjp["warnings"])
            and any("largest word gap" in w for w in wjp["warnings"]),
            f"{len(wjp['warnings'])} warnings")
+    # total_seconds is a REAL duration - reading it beats estimating from the last
+    # word end (ENGINE-FIXME §7.2/5: it was never read, so removed_pct was wrong)
+    wjt = {**wj, "total_seconds": 2.5}
+    wjtp = plan(wjt, lang="uz", sid="wjt")
+    _check("words_json_total_seconds_used",
+           wjtp["summary"]["source_duration_ms"] == 2500
+           and not wjtp["summary"]["source_duration_estimated"]
+           and source_total_ms(wjt) == 2500,
+           f"{wjtp['summary']['source_duration_ms']}ms from total_seconds=2.5 "
+           f"(last word ends at 1600ms)")
+    _check("total_seconds_shorter_than_words_ignored",
+           plan({**wj, "total_seconds": 1.0}, lang="uz", sid="wjs"
+                )["summary"]["source_duration_ms"] == 1600
+           and any("ignoring total_seconds" in w for w in
+                   plan({**wj, "total_seconds": 1.0}, lang="uz", sid="wjs")["warnings"]),
+           "a total_seconds before the last word is a lie, not a duration")
+    bare = [_w(0.0, 0.6, "toza"), _w(0.6, 1.1, "gap"), _w(1.1, 1.6, "yana")]
     _check("estimated_duration_warns",
-           any("estimated from the last word end" in w for w in wjp["warnings"])
+           any("estimated from the last word end" in w
+               for w in plan(bare, lang="uz", sid="wj3")["warnings"])
            and not any("estimated" in w for w in
-                       plan(wj, lang="uz", sid="wj2", duration_ms=2000)["warnings"]),
-           "warns only without duration_ms")
+                       plan(bare, lang="uz", sid="wj2", duration_ms=2000)["warnings"])
+           and not any("estimated" in w for w in wjtp["warnings"]),
+           "warns only without duration_ms AND without total_seconds")
 
     # 13. detector toggles
     off = plan(fx, lang="uz", sid="off", detectors={"silence": False, "stutter": False})
@@ -1154,6 +1401,174 @@ def selftest() -> int:
     _check("remap_monotonic",
            all(new["words"][k]["start"] >= new["words"][k - 1]["end"]
                for k in range(1, len(new["words"]))), f"{len(new['words'])} words")
+
+    # 15b. ENGINE-FIXME §7.2/1 BLOCKER REGRESSION, from a fixture ON DISK: a
+    # transcript that merely CONTAINS a sub-80ms word (and a zero-length one) must
+    # plan cleanly. Before the fix the monotonic repair floored every short word,
+    # counted it as "repaired", and verify_cutlist turned that into "a cut clipped
+    # into speech" -> exit 1 on 352 of 400 fuzz transcripts.
+    sfx = FIXTURES / "filler-cut-short-word.json"
+    if not sfx.exists():
+        _check("short_word_fixture_present", False, f"missing {sfx}")
+        return 1
+    sw = plan(sfx, lang="uz", sid="shortword", words_source=str(sfx))
+    sw_problems = verify_cutlist(sfx, sw)
+    _check("sub80ms_word_plans_cleanly",
+           not sw_problems and sw["cuts_ms"] == [[1200, 1350]],
+           f"cuts={sw['cuts_ms']} problems=" + ("; ".join(sw_problems) or "none"))
+    sw_tm = timemap.TimeMap.from_cutlist(sw)
+    sw_words = load_words(sfx)
+    sw_payload = {"words": [{"start": timemap.ms2s(w["start_ms"]),
+                             "end": timemap.ms2s(w["end_ms"]), "word": w["word"]}
+                            for w in sw_words],
+                  "total_seconds": timemap.ms2s(sw["summary"]["source_duration_ms"])}
+    sw_new, sw_rep = timemap.remap_words_payload(sw_payload, sw_tm)
+    _check("sub80ms_word_not_counted_as_repair",
+           sw_rep["repaired"] == 0
+           and [s["word"] for s in sw_rep["short_in_source"]] == ["juda", "nol"],
+           f"repaired={sw_rep['repaired']} short_in_source="
+           f"{[(s['word'], s['len_ms']) for s in sw_rep['short_in_source']]}")
+    _check("sub80ms_word_kept_byte_identical",
+           [w for w in sw_new["words"] if w["word"] == "juda"]
+           == [{"start": 1.35, "end": 1.4, "word": "juda"}]
+           and [w["word"] for w in sw_new["words"]]
+               == ["Bizning", "kompaniya", "juda", "nol", "tez-tez", "ishlaydi"],
+           str([w["word"] for w in sw_new["words"]]))
+    _check("zero_length_word_survives_outside_a_cut",
+           [d["item"]["word"] for d in sw_rep["dropped"]] == ["e"]
+           and any(w["word"] == "nol" for w in sw_new["words"]),
+           f"dropped={[d['item']['word'] for d in sw_rep['dropped']]}")
+    # a zero-length word INSIDE a cut is a different story: it must be dropped, and
+    # verify_cutlist now inspects report["dropped"] instead of ignoring it
+    zin = [_w(0.0, 0.5, "bir"), _w(0.7, 0.7, "nol"), _w(0.72, 0.87, "e"),
+           _w(1.05, 1.6, "ikki")]
+    zc = plan(zin, lang="uz", sid="zin", detectors={"silence": False})
+    zc["cuts_ms"] = [[700, 870]]
+    zc["summary"]["removed_ms"] = 170
+    zc["summary"]["new_duration_ms"] = zc["summary"]["source_duration_ms"] - 170
+    _check("zero_length_word_inside_cut_is_dropped",
+           not verify_cutlist(zin, zc), "; ".join(verify_cutlist(zin, zc)) or "no problems")
+    # the dropped-word inspection is a cross-path invariant (overlap arithmetic vs
+    # the remapper), so it cannot be tripped from the outside - prove it is not
+    # vacuous by handing verify_cutlist a remapper that drops a word it must keep
+    _real_remap = timemap.remap_words_payload
+
+    def _lying_remap(payload, tm, **kw):
+        new, rep = _real_remap(payload, tm, **kw)
+        rep["dropped"].append({"field": "words", "index": 0, "old": [0, 500],
+                               "why": "synthetic", "item": {"word": "bir"}})
+        return new, rep
+
+    timemap.remap_words_payload = _lying_remap
+    try:
+        lied = verify_cutlist(zin, zc)
+    finally:
+        timemap.remap_words_payload = _real_remap
+    _check("verify_inspects_dropped_words",
+           any("DROPPED by the remap but is NOT fully inside a cut" in p for p in lied),
+           next((p for p in lied if "DROPPED" in p), "NONE"))
+    # transcribe.py's optional per-word "prob" (§7.2/6) must ride through the remap
+    _check("extra_word_fields_survive_remap",
+           all("prob" in w for w in timemap.remap_words_payload(
+               {"words": [dict(w) for w in load_json(sfx)["words"]],
+                "total_seconds": 3.0}, sw_tm)[0]["words"]),
+           "per-word prob is additive for every consumer")
+
+    # 15c. ENGINE-FIXME §7.2/3: the action whitelist. A hand-edited cutlist is the
+    # owner's VETO channel - "keep"/"veto" must never become a cut, "Proposed" is
+    # obviously "proposed", and an unknown value is a FAIL, never a silent cut.
+    def _all_actions(action: str) -> dict[str, Any]:
+        c = json.loads(json.dumps(cl))
+        for cand in c["candidates"]:
+            cand["action"] = action
+        return c
+
+    for action in ("keep", "veto", "KEEP", " Veto "):
+        got = replan(_all_actions(action), fx)
+        _check(f"action_{action.strip()}_never_cuts",
+               got["cuts_ms"] == [] and got["summary"]["removed_ms"] == 0
+               and got["summary"]["vetoed_count"] == len(got["candidates"])
+               and all(c["action"] in ACTIONS_VETO for c in got["candidates"]),
+               f"cuts={got['cuts_ms']} vetoed={got['summary']['vetoed_count']}")
+    _check("action_case_insensitive_proposed",
+           replan(_all_actions("Proposed"), fx)["cuts_ms"] == []
+           and not any(c["action"] == "cut"
+                       for c in replan(_all_actions("PROPOSED"), fx)["candidates"]),
+           "\"Proposed\" is proposed, not a cut (gates may still reject it)")
+    _check("action_cut_still_honoured",
+           replan(_all_actions("CUT"), fx)["cuts_ms"] == [[950, 1100], [3500, 3950],
+                                                          [8720, 9330]],
+           str(replan(_all_actions("CUT"), fx)["cuts_ms"]))
+    for bad in ("banana", "", "cut it", None, 1):
+        try:
+            replan(_all_actions(bad) if isinstance(bad, str) else
+                   {**json.loads(json.dumps(cl)),
+                    "candidates": [{**json.loads(json.dumps(cl))["candidates"][0],
+                                    "action": bad}]}, fx)
+            _check(f"unknown_action_fails_{bad!r}", False, "no FAIL - it became a CUT")
+        except SystemExit as e:
+            _check(f"unknown_action_fails_{bad!r}",
+                   "unknown action" in str(e) and "FAIL:" in str(e), str(e)[:60] + "...")
+    _check("veto_survives_a_second_apply",
+           replan(replan(_all_actions("veto"), fx), fx)["cuts_ms"] == [],
+           "no gate may relabel a veto into rejected-by-gate and resurrect the cut")
+
+    # 15d. ENGINE-FIXME §7.2/4: grammatical uz/ru reduplication is meaning, not a
+    # stutter, and any surviving hyphen-doubling is PROPOSED, never an auto-cut.
+    for tok in ("tez-tez", "bir-bir", "oz-oz", "TEZ-TEZ", "oʻz-oʻz", "o'z-o'z", "o’z-o’z"):
+        rd = plan([_w(0.0, 0.4, "u"), _w(0.6, 0.9, tok), _w(1.2, 1.7, "gap")],
+                  lang="uz", sid="rd", detectors={"silence": False})
+        _check(f"reduplication_{tok}_not_a_stutter",
+               rd["cuts_ms"] == [] and not rd["candidates"],
+               f"cuts={rd['cuts_ms']} candidates={len(rd['candidates'])}")
+    for tok in ("еле-еле", "чуть-чуть"):
+        rd = plan([_w(0.0, 0.4, "мы"), _w(0.6, 0.9, tok), _w(1.2, 1.7, "шли")],
+                  lang="ru", sid="rd", detectors={"silence": False})
+        _check(f"ru_reduplication_{tok}_not_a_stutter",
+               rd["cuts_ms"] == [] and not rd["candidates"], f"cuts={rd['cuts_ms']}")
+    unk = plan([_w(0.0, 0.4, "u"), _w(0.6, 0.9, "ke-ke"), _w(1.2, 1.7, "gap")],
+               lang="uz", sid="unk", detectors={"silence": False})
+    hy = _find(unk, "stutter-hyphen")
+    _check("surviving_hyphen_double_only_proposed",
+           unk["cuts_ms"] == [] and hy is not None and hy["action"] == "proposed"
+           and hy["confidence"] == 0.4,
+           str(hy and (hy["text"], hy["action"], hy["confidence"])))
+    _check("hyphen_double_not_promoted_by_low_confidence_gate",
+           plan([_w(0.0, 0.4, "u"), _w(0.6, 0.9, "ke-ke"), _w(1.2, 1.7, "gap")],
+                lang="uz", sid="unk2", detectors={"silence": False},
+                gates={"cut_confidence": 0.1})["cuts_ms"] == [],
+           "owner decides even when the confidence gate is wide open")
+    _check("nonlexical_doubling_still_cut_by_filler_detector",
+           plan([_w(0.0, 0.4, "bir"), _w(0.6, 0.75, "m-m"), _w(1.0, 1.6, "ikki")],
+                lang="uz", sid="mm", detectors={"silence": False})["cuts_ms"]
+           == [[600, 750]],
+           "\"m-m\" is a vocalisation: filler-hard 0.85 wins the overlap")
+
+    # 15e. ENGINE-FIXME §7.2/5: a plan may not delete the whole clip
+    all_gone = {"id": "gone", "cuts_ms": [[0, 1100]],
+                "summary": {"source_duration_ms": 1100, "removed_ms": 1100,
+                            "new_duration_ms": 0, "source_duration_estimated": True}}
+    gone_src = [_w(0.0, 0.5, "toza"), _w(0.6, 1.1, "gap")]
+    _check("plan_removing_everything_fails",
+           any("nothing would survive" in p for p in verify_cutlist(gone_src, all_gone)),
+           next((p for p in verify_cutlist(gone_src, all_gone)
+                 if "survive" in p), "NONE"))
+    half = _tamper([[950, 1100], [2400, 7500], [8720, 9330]], 5860)
+    _check("plan_over_max_removed_pct_fails",
+           any("max_removed_pct" in p for p in verify_cutlist(fx, half)),
+           next((p for p in verify_cutlist(fx, half) if "max_removed_pct" in p), "NONE"))
+
+    # 15f. ENGINE-FIXME §7.2/5: FAIL: lines, not raw tracebacks
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as td:
+        bad_json = Path(td) / "bad.json"
+        bad_json.write_text("{not json", encoding="utf-8")
+        for label, path in (("missing", Path(td) / "nope.json"), ("malformed", bad_json)):
+            try:
+                load_words(path)
+                _check(f"{label}_json_fails_loudly", False, "no SystemExit")
+            except SystemExit as e:
+                _check(f"{label}_json_fails_loudly", str(e).startswith("FAIL:"), str(e)[:64])
 
     # 16. no-op plan is safe
     clean = plan([_w(0.0, 0.5, "toza"), _w(0.6, 1.1, "gap")], lang="uz", sid="clean")
