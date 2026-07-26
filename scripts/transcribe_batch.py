@@ -278,14 +278,24 @@ def vad_silences(wav: Path) -> tuple[list[dict[str, float]], float, str]:
     except Exception as exc:
         return [], 0.0, f"VAD pass unavailable ({type(exc).__name__}: {exc})"
 
-    spans: list[tuple[float, float]] = []
+    raw: list[tuple[float, float]] = []
     for ch in chunks:
         a = ch["start"] if isinstance(ch, dict) else ch[0]
         b = ch["end"] if isinstance(ch, dict) else ch[1]
-        # The API returns SAMPLES at 16 kHz; be tolerant if it ever returns s.
-        if b > 10_000:
+        raw.append((float(a), float(b)))
+    # UNIT IS DECIDED ONCE FOR THE WHOLE LIST, not per chunk. The old per-chunk
+    # test (`if b > 10_000`) left EARLY chunks — the ones ending inside the
+    # first 0.625 s of audio — in samples while converting the rest, so a single
+    # such chunk added ~7 800 "seconds" of speech to a 32-second clip. Measured
+    # on korbor tg-82/83/86: speech (VAD) 7829 s = 24162% (2026-07-26).
+    dur_s = len(audio) / float(SAMPLE_RATE) if len(audio) else 0.0
+    max_end = max((b for _, b in raw), default=0.0)
+    in_samples = bool(dur_s) and max_end > dur_s * 1.5
+    spans: list[tuple[float, float]] = []
+    for a, b in raw:
+        if in_samples:
             a, b = a / SAMPLE_RATE, b / SAMPLE_RATE
-        spans.append((round(float(a), 3), round(float(b), 3)))
+        spans.append((round(a, 3), round(b, 3)))
     spans.sort()
     speech = round(sum(b - a for a, b in spans), 3)
     sil = [{"start": spans[k][1], "end": spans[k + 1][0],
