@@ -882,6 +882,35 @@ def test_tg_readonly_guard() -> None:
         "guard_works_on_real_telegramclient",   # not only against the stub
         "guard_floodwait_stops_pull",           # no retry storm
     ]
+    # Second round: the nine escapes an outside red team demonstrated with
+    # runnable code (research/factory/TG-LOCKDOWN-FINDINGS.md). Each case first
+    # reproduces the ORIGINAL escape, then asserts it now refuses - so a future
+    # edit that reopens one of them turns this gate red by name.
+    must += [
+        "escape_b1_raw_sender_send_refused",        # client._sender.send(...)
+        "escape_b1_every_sender_factory_guarded",
+        "escape_b1_new_sender_refuses_writes",      # exported/borrowed senders
+        "escape_b1_foreign_sender_rejected_by_call",
+        "escape_b1_preflight_refuses_half_locked_client",
+        "escape_b2_client_secrets_sealed",          # session/api_id/api_hash
+        "escape_b2_wrapper_gives_nothing",
+        "escape_b3_peer_checked_after_resolve",     # pin ran before resolve()
+        "escape_b4_peerless_get_messages_refused",  # messages.GetMessages
+        "escape_b4_download_refresh_uses_channel_form",
+        "escape_b5_getdifference_refused_and_unused",   # every chat's messages
+        "escape_b5_on_login_sends_only_getstate",
+        "escape_b5_update_loop_disarmed",
+        "escape_b6_policy_cannot_be_widened",       # public mutable pin
+        "escape_b7_repo_has_one_telethon_entry",    # repo-level second door
+        "escape_b7_saved_sender_refuses_user_session",
+        "escape_b8_background_refusal_is_not_fatal",   # pull survives a refusal
+        "escape_b8_refusal_in_foreground_stops_pull",  # ...but never silently
+        "escape_b9_flood_threshold_is_sane",        # 0 killed 1.1 GB over 3 s
+        "escape_small_name_spoofing_refused",
+        "escape_small_scrub_covers_bare_channel_id",
+        "escape_small_api_id_is_secret",
+        "escape_small_main_scrubs_internal_errors",
+    ]
     missing = [m for m in must if f"PASS  {m}" not in out]
     if missing:
         fail(name, "guard proofs missing/not green: " + ", ".join(missing))

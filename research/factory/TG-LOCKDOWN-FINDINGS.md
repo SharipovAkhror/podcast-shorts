@@ -32,6 +32,42 @@
 `scrub()` не ловит «голую» форму id той же группы; `main()` пробрасывает
 не-telethon исключения без очистки; `api_id` не в списке секретов.
 
+## Второй круг — ЗАКРЫТО (2026-07-26)
+
+Каждый блокер сначала **воспроизведён** в `selftest` (побег показан рабочим
+кодом), потом закрыт, потом на него написан тест, который краснеет, если дыру
+откроют заново. Имена тестов внесены в `scripts/smoke_engine.py`
+(`test_tg_readonly_guard`, список `must`): пропасть незаметно они не могут.
+
+| # | Статус | Чем закрыт | Тест-сторож |
+|---|--------|-----------|-------------|
+| B1 | ЗАКРЫТ | Появился **слой (c)**: досмотр на самом `MTProtoSender.send`. Обёрнуты все места, где Telethon заводит отправителя: `client._sender`, `_create_exported_sender` (соседний DC), `_borrow_exported_sender`, клиент для CDN, плюс `connect()` переставляет замок после каждого подключения. `_call` вдобавок отказывает, если ему передали ЧУЖОЙ, незамкнутый sender. `open_client` перед сетью зовёт `guard_installed()` — неполный замок = отказ подключаться. | `escape_b1_raw_sender_send_refused`, `escape_b1_every_sender_factory_guarded`, `escape_b1_new_sender_refuses_writes`, `escape_b1_foreign_sender_rejected_by_call`, `escape_b1_preflight_refuses_half_locked_client` |
+| B2 | ЗАКРЫТ насколько это возможно | `api_id`/`api_hash`/`session` сняты с объекта и выдаются только коду самого Telethon (иначе — отказ). Обёртка не отдаёт вообще ничего. **Честно:** признак «свой код» — имя модуля вызывающего кадра, оно подделывается; и это ничего не значит для того, у кого есть файл сессии. | `escape_b2_client_secrets_sealed`, `escape_b2_wrapper_gives_nothing` |
+| B3 | ЗАКРЫТ | Полная проверка адресата переехала **после** `request.resolve()` — на `sender.send`, где peer уже настоящий `InputPeer`. Ранний отказ по типу остался в `_call` (дёшево и до сети). | `escape_b3_peer_checked_after_resolve` (показывает: до резолва `peers_in` == `[]`, после — чужой peer, запрос отклонён) |
+| B4 | ЗАКРЫТ | `messages.GetMessagesRequest` (без адресата) убран из белого списка. Осталась канальная форма `channels.GetMessagesRequest` — она несёт `channel` и проходит через пин. Скачивание не сломано: обновление протухшего `file_reference` для канала Telethon делает именно канальной формой (проверено чтением `telethon/client/messages.py::_IDsIter`). | `escape_b4_peerless_get_messages_refused`, `escape_b4_download_refresh_uses_channel_form` |
+| B5 | ЗАКРЫТ | `updates.GetDifferenceRequest` убран из **обоих** профилей. Оба места, где Telethon шлёт его сам, обезврежены: `_on_login` заменён на версию без него (хватает `updates.GetState` — это счётчики, не сообщения), фоновый `_update_loop` заменён на пустой. Клиент создаётся с `receive_updates=False, catch_up=False`. | `escape_b5_getdifference_refused_and_unused`, `escape_b5_on_login_sends_only_getstate`, `escape_b5_update_loop_disarmed` |
+| B6 | ЗАКРЫТ | `Policy` неизменяема: `__slots__`, приватное хранилище, `allowed_ids` — `frozenset` только на чтение, `__setattr__`/`__delattr__` отказывают, пин ставится один раз через `pin_entity()` с проверкой (и сверкой @имени). **Честно:** `object.__setattr__` в Python обходит любую «приватность» — закрыт случайный и незаметный путь. | `escape_b6_policy_cannot_be_widened` |
+| B7 | ЗАКРЫТ | `scripts/send_telegram_saved.py` переписан: user-сессии там больше нет ни строкой, доставка только токеном бота, а при наличии ключей user-сессии в окружении скрипт **отказывается** работать. Гейт ходит по **всему репозиторию** и падает, если Telethon появится где-то, кроме `scripts/tg_pull_telethon.py`. | `escape_b7_repo_has_one_telethon_entry`, `escape_b7_saved_sender_refuses_user_session` |
+| B8 | ЗАКРЫТ | Двумя способами сразу: (1) фоновый цикл обновлений на пути чтения не работает вовсе — ему нечего выдавать; (2) отказ замка теперь `Refusal(Stop, ValueError)`, а фоновый цикл Telethon ловит `ValueError` как временную проблему и продолжает — то есть даже если отказ там случится, клиент не падает и качка живёт. | `escape_b8_background_refusal_is_not_fatal` (отказ в фоне + одновременная качка: файл докачан) |
+| B9 | ЗАКРЫТ | `flood_sleep_threshold = 20` вместо `0`: короткие паузы Telegram Telethon просыпает и продолжает тот же файл, всё длиннее 20 с долетает до нас и **громко** останавливает работу (`flood_stop`). Число и рассуждение записаны комментарием у константы. | `escape_b9_flood_threshold_is_sane` |
+
+Мелкие — тоже закрыты: решения принимаются по **типу** запроса, а глагол ищется
+по всей цепочке наследования (`escape_small_name_spoofing_refused`); `scrub()`
+прячет все три формы одного id, включая «голую» (`escape_small_scrub_covers_bare_channel_id`);
+`api_id` попал в секреты (`escape_small_api_id_is_secret`); `main()` больше не
+пробрасывает исключение мимо `scrub()` (`escape_small_main_scrubs_internal_errors`).
+
+Гейты после второго круга: `smoke_engine.py` **PASS=23 FAIL=0**,
+`tg_pull_telethon.py selftest` **PASS=111 FAIL=0** (было 86); из них 32 имени
+внесены в анти-пустоту `smoke_engine`. Все проверки офлайн: `MemorySession` и
+двойники, ни одного обращения к Telegram.
+
+Что тесты проверяют «сломав нарочно» (сделано и откачено при разработке):
+снятие слоя (c) роняет `escape_b1_*` и `escape_b3_*`; возврат
+`updates.GetDifferenceRequest` в белый список роняет `escape_b5_*` и
+`escape_b8_*`; появление в репозитории второго файла с `from telethon import ...`
+роняет `escape_b7_repo_has_one_telethon_entry`. То есть тесты не декоративные.
+
 ## Честная граница, которую код закрыть НЕ может
 
 Файл сессии `build/tg/owner.session` — это доступ ко всему аккаунту по своей
@@ -43,3 +79,8 @@
 
 Пока второй круг не закрыт и не проверен повторной атакой — **клипы не качаем**.
 Сначала замок, потом работа.
+
+**Статус на 2026-07-26:** второй круг закрыт (таблица выше), оба гейта зелёные.
+Осталось то, что должен сделать не код: **повторная атака** свежим агентом по
+тем же правилам (побег показывать рабочим кодом, не рассуждением). До неё
+считать замок «проверенным» нельзя — предыдущую версию тоже считали целой.
