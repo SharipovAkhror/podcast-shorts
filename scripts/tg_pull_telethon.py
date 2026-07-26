@@ -548,8 +548,25 @@ async def open_client(args: Any):
 
 
 def group_ref(args: Any) -> Any:
-    """Ссылка на группу из .env (или --group). Значение НИКОГДА не печатаем."""
-    raw = (getattr(args, "group", None) or load_env().get("TELEGRAM_GROUP_ID") or "").strip()
+    """Ссылка на группу ТОЛЬКО из .env. Значение НИКОГДА не печатаем.
+
+    Владелец 2026-07-26: «проект — только доступ в одну группу, ту, в которой у
+    бота есть доступ». Сессия технически видит весь аккаунт (ограничение самого
+    Telegram), поэтому единственная группа пришпилена ЗДЕСЬ, в коде: `--group`
+    принимается лишь тогда, когда совпадает с `TELEGRAM_GROUP_ID`, иначе FAIL.
+    Хочешь другую группу — меняешь .env осознанно, а не флагом на бегу.
+    """
+    env_raw = (load_env().get("TELEGRAM_GROUP_ID") or "").strip()
+    arg_raw = (getattr(args, "group", None) or "").strip()
+    if arg_raw and env_raw and arg_raw != env_raw:
+        remember_secret(env_raw)
+        remember_secret(arg_raw)
+        raise Stop(
+            "Отказ: --group не совпадает с TELEGRAM_GROUP_ID (значения не печатаю).\n"
+            "Скрипт работает ТОЛЬКО с группой из .env — это защита от случайного\n"
+            "чтения чужого чата под user-сессией.\n"
+            "Нужна другая группа — впиши её в .env осознанно.")
+    raw = arg_raw or env_raw
     if not raw:
         raise Stop(need_group_msg())
     remember_secret(raw)
