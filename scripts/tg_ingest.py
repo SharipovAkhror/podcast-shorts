@@ -202,7 +202,26 @@ def load_state() -> dict:
         if not isinstance(st.get("files"), dict):
             say(f"warn: {STATE_PATH.name}: 'files' is not an object, starting with empty files")
             st["files"] = {}
-        if not isinstance(st.get("last_update_id"), int):
+        # One level deeper (ENGINE-FIXME 7.4): every VALUE must be an object too.
+        # `resolve_target()` and the "уже принят ранее" skip line both call
+        # .get("path") on it, so a hand-edited "uid": "path/as/a/string" turned the
+        # real pull into a raw AttributeError. Junk entries are dropped, loudly:
+        # the file itself is still protected by the exists-check in cmd_pull.
+        bad = [u for u, v in st["files"].items()
+               if not isinstance(v, dict) or not isinstance(v.get("path", ""), str)]
+        if bad:
+            for u in bad:
+                st["files"].pop(u, None)
+            shown = ", ".join(str(u)[:24] for u in bad[:5])
+            say(f"warn: {STATE_PATH.name}: {len(bad)} record(s) in 'files' are not objects "
+                f"with a text path -- dropped ({shown}{', ...' if len(bad) > 5 else ''}). "
+                f"Эти клипы будут выглядеть как непринятые; файлы на диске не трогаются, "
+                f"повторное скачивание отсечёт проверка «уже в inbox».")
+        upd = st.get("last_update_id")
+        if isinstance(upd, bool) or not isinstance(upd, int) or upd < 0:
+            if upd not in (None, 0):
+                say(f"warn: {STATE_PATH.name}: last_update_id={upd!r} is not a "
+                    f"non-negative integer, reset to 0")
             st["last_update_id"] = 0
         return st
     return fresh

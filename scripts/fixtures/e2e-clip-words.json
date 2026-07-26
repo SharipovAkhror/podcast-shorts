@@ -1,0 +1,24 @@
+{
+  "_comment": "words_file fixture for the client-clip END-TO-END render (goes with scripts/fixtures/make_e2e_clip.py, a 20.0s synthetic 1080x1920 clip). NOT a real client and not a real quote: invented HR-flavoured Uzbek, written the way the project law requires - ASR gives timings, the text is hand-corrected, oʻ/gʻ are U+02BB. Seconds are on the CUT clock, sorted, non-overlapping. '1500' is deliberate: it collides with O-TIZIM's built-in money map, which is how the client-side leak of '$1500 / oy' was caught. '40' is a plain number, to see what an unmapped plate does.",
+  "words": [
+    {"start": 0.30, "end": 1.10, "word": "Rezyume"},
+    {"start": 1.10, "end": 1.80, "word": "sizning"},
+    {"start": 1.80, "end": 2.60, "word": "birinchi"},
+    {"start": 2.60, "end": 3.60, "word": "taassurot."},
+    {"start": 4.10, "end": 5.10, "word": "Oʻzingizni"},
+    {"start": 5.10, "end": 5.90, "word": "toʻgʻri"},
+    {"start": 5.90, "end": 6.90, "word": "koʻrsating."},
+    {"start": 7.60, "end": 8.30, "word": "Maosh"},
+    {"start": 8.30, "end": 9.10, "word": "1500"},
+    {"start": 9.50, "end": 10.30, "word": "dollar"},
+    {"start": 10.30, "end": 11.10, "word": "boʻlishi"},
+    {"start": 11.10, "end": 11.90, "word": "mumkin."},
+    {"start": 12.40, "end": 13.50, "word": "Nomzodlarning"},
+    {"start": 13.50, "end": 14.10, "word": "40"},
+    {"start": 14.50, "end": 15.20, "word": "foizi"},
+    {"start": 15.20, "end": 15.90, "word": "xato"},
+    {"start": 15.90, "end": 16.80, "word": "qiladi."},
+    {"start": 17.40, "end": 18.10, "word": "Birinchi"},
+    {"start": 18.10, "end": 19.20, "word": "boʻling!"}
+  ]
+}

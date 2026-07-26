@@ -387,6 +387,7 @@ export const CaptionedVideo: React.FC<{
           items={keyTakeaways}
           accent={style.palette.accent}
           fonts={style.fonts}
+          glyphFallback={style.glyph_fallback}
         />
       ) : null}
       {getFileExists(subtitlesFile) ? null : <NoCaptionFile />}

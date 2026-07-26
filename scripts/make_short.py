@@ -441,6 +441,21 @@ class Short:
             style = style_profile.resolve(profile_id)
         except (FileNotFoundError, ValueError, OSError, json.JSONDecodeError) as e:
             sys.exit(f"FAIL: style_profile {profile_id!r}: {e}")
+        # ENGINE-FIXME §8.3: a profile may only name fonts load-font.ts loads.
+        # Without this the renderer silently substituted a system font (exit 0)
+        # — that is how a client ships in the wrong typeface.
+        font_fail = style_profile.guard_fonts(style)
+        if font_fail:
+            sys.exit(font_fail)
+        # ENGINE-FIXME §8.2: brand fonts without U+02BB/U+02BC (Cal Sans,
+        # Manrope) get a DRAW-TIME substitution to the same-shaped quotes. The
+        # source text stays correct Uzbek everywhere; only the frame changes.
+        for family, table in (style.get("glyph_fallback") or {}).items():
+            for src, dst in table.items():
+                print(f"[{self.sid}] WARN font {family!r} has no U+{ord(src):04X} "
+                      f"{src!r} -> rendered as U+{ord(dst):04X} {dst!r} "
+                      "(render layer only; vtt/words.json keep the Uzbek "
+                      "original) - ENGINE-FIXME §8.2")
         # ENGINE-FIXME §7.1.5: caption language from the profile instead of a
         # hardcoded "uz" — CLIENT_MODE only. The 12 podcast configs keep the
         # literal "uz" on purpose: their words.json (tracked in git, e.g.

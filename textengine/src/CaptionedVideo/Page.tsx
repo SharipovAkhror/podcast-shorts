@@ -12,6 +12,7 @@ import {
 } from "remotion";
 import {
   DEFAULT_STYLE,
+  drawText,
   moneySpec,
   sfxFile,
   StyleProfile,
@@ -49,7 +50,12 @@ const MoneyLetterBuild: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const spec = moneySpec(raw, style);
-  const chars = useMemo(() => Array.from(spec.text), [spec.text]);
+  // ENGINE-FIXME §8.2: draw-time only — spec.text keeps its source characters.
+  // 1 codepoint in / 1 out, so the letter-build timing (chars.length) is same.
+  const chars = useMemo(
+    () => Array.from(drawText(spec.text, style.fonts.money, style)),
+    [spec.text, style],
+  );
 
   const buildDoneFrame = chars.length * FRAMES_PER_GLYPH;
   const visible = Math.min(chars.length, Math.floor(frame / FRAMES_PER_GLYPH) + 1);
@@ -160,7 +166,7 @@ const MoneyLetterBuild: React.FC<{
               opacity: fullyBuilt || visible >= chars.length ? 1 : 0.35,
             }}
           >
-            {spec.unit}
+            {drawText(spec.unit, style.fonts.body, style)}
           </div>
         ) : null}
       </div>
@@ -298,7 +304,7 @@ export const Page: React.FC<{
                     transition: "none",
                   }}
                 >
-                  {t.text.trim()}
+                  {drawText(t.text.trim(), style.fonts.body, style)}
                 </span>
               );
             })}
@@ -322,7 +328,7 @@ export const Page: React.FC<{
               maxWidth: MAX_TEXT_W,
             }}
           >
-            {punchText}
+            {drawText(punchText, style.fonts.heading, style)}
           </div>
         ) : null}
 

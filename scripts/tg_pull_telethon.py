@@ -15,6 +15,11 @@
     (build/tg/owner.session; .gitignore: `build/` + `*.session`). Перед login
     скрипт САМ проверяет, что путь закрыт .gitignore, и отказывается, если нет
     (чинить .gitignore руками -- решение владельца, скрипт его не правит).
+  - ЗАМОК (секция «read-only клиент» ниже): к Telegram нельзя обратиться мимо
+    объекта-стража. Методы записи (send_message/send_file/delete/edit/forward/
+    send_read_acknowledge/pin/...) заменены на отказ, сырые запросы проходят
+    allowlist, а любой peer, кроме группы из .env, отклоняется. Это код, а не
+    договорённость: `selftest` проверяет запреты на каждом прогоне.
   - Логин интерактивный и его выполняет ВЛАДЕЛЕЦ. Агент не входит за него.
   - Секреты не печатаются: ни api_hash, ни telegram-id группы (закон .env).
   - Даты только телеграмовские (message.date). Ничего не выдумываем.
@@ -60,6 +65,14 @@ DEFAULT_SESSION = PROJECT / "build" / "tg" / "owner.session"
 # медленный generic-режим (или сервер отвечает OFFSET_INVALID).
 MIN_CHUNK = 4096
 REQUEST_SIZE = 512 * 1024
+
+# Пауза между ФАЙЛАМИ (не между чанками). 2 с выбраны так: скачивание идёт
+# строго последовательно (один файл за другим, один поток чанков внутри файла),
+# поэтому частота запросов и так низкая; 2 с добавляют на партию из 30 клипов
+# около минуты -- ничто по сравнению с FloodWait на 15-30 минут. Честно: на
+# read-only аккаунте реальный риск -- это временный FloodWait (лимит частоты),
+# а не бан; банят за рассылку/спам, а писать этот скрипт не умеет вообще.
+PAUSE_BETWEEN_FILES = 2.0
 
 CLIENT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
 EXT_RE = re.compile(r"^\.[A-Za-z0-9]{1,6}$")
@@ -492,7 +505,12 @@ async def download_one(client: Any, msg: Any, rec: dict[str, Any], dest: Path,
         return "fail", f"сеть: {e.__class__.__name__}: {scrub(str(e))[:120]}"
     except OSError as e:
         return "fail", f"диск: {e}"
-    except Exception as e:  # RPCError/FloodWait/сеть -- .part остаётся для догрузки
+    except Exception as e:  # RPCError/сеть -- .part остаётся для догрузки
+        wait = flood_seconds(e)
+        if wait is not None:
+            # FloodWait -- НЕ «ошибка файла»: качать дальше нельзя, иначе будет
+            # шторм повторов. Останавливаем весь pull одним понятным отказом.
+            raise flood_stop(wait, dest.name) from None
         return "fail", f"{e.__class__.__name__}: {scrub(str(e))[:180]}"
 
     if expect and got != expect:
@@ -509,6 +527,396 @@ async def download_one(client: Any, msg: Any, rec: dict[str, Any], dest: Path,
     if bar:
         bar.finish(f"OK {human_bytes(dest.stat().st_size)}")
     return "ok", ""
+
+
+# --------------------------------------------------------------------------- #
+# ЗАМОК: read-only клиент, пришпиленный к ОДНОЙ группе
+#
+# Зачем. User-сессия = весь аккаунт: Telegram не выдаёт узких прав («только эта
+# группа», «только чтение»). Значит ограничение обязано жить в НАШЕМ коде и
+# падать само, а не держаться на дисциплине агента. Два слоя, оба обязательны:
+#
+#   (a) УРОВЕНЬ МЕТОДОВ. У TelegramClient есть удобные методы, которые
+#       пишут (send_message, send_file, delete_messages, edit_message,
+#       forward_messages, send_read_acknowledge, pin_message, unpin_message,
+#       kick_participant, edit_permissions, edit_admin, delete_dialog, log_out,
+#       upload_file, takeout, ...). Разрешён ЯВНЫЙ СПИСОК методов (METHODS_*),
+#       всё остальное публичное на объекте заменяется на функцию-отказ. Список
+#       строится от установленного Telethon (dir(client)), а не от памяти:
+#       появится в новой версии ещё один writer -- он закроется сам, потому что
+#       его нет в allowlist. Факт по Telethon 1.44 (проверено inspect'ом):
+#       методов send_reaction / add_chat_user у клиента НЕТ вовсе -- реакции и
+#       добавление участников делаются сырыми запросами, а их режет слой (b).
+#
+#   (b) УРОВЕНЬ ЗАПРОСОВ. Мимо методов есть два пути: client(Request) и
+#       скачивание (telethon/client/downloads.py зовёт client._call(sender, req)
+#       напрямую, минуя __call__). Обе дороги сходятся в client._call -- туда и
+#       ставится досмотр: allowlist типов запросов + запрет по глаголу-приставке
+#       + пришпиливание peer'а.
+#
+# Оба слоя ставятся на САМ объект клиента (install_guard), а не только на
+# обёртку ReadOnlyClient. Поэтому «достать сырой клиент» ничего не даёт: он уже
+# обезврежен. Обёртка -- вторая дверь, а не единственная.
+#
+# ЧЕГО ЗАМОК НЕ ВИДИТ (честно). Telethon шлёт два служебных пакета прямо через
+# sender.send(), мимо _call: InvokeWithLayer(InitConnection(GetConfig)) при
+# connect и InvokeWithLayer(InitConnection(ImportAuthorization)) при выходе на
+# соседний DC для скачивания. Это транспорт (рукопожатие и перенос авторизации),
+# он не читает и не пишет сообщения; в allowlist ниже он поэтому не нужен.
+# --------------------------------------------------------------------------- #
+
+# Приставки-глаголы «этот запрос что-то меняет». Работают ПОВЕРХ allowlist:
+# даже если кто-то потом впишет messages.SendMessageRequest в разрешённые,
+# запрос всё равно будет отклонён. selftest проверяет, что списки не спорят.
+MUTATING_PREFIXES = (
+    "Send", "Delete", "Edit", "Forward", "Join", "Leave", "Invite", "Import",
+    "Add", "Create", "Set", "Toggle", "Report", "Block", "Ban", "Read", "Pin",
+    "Unpin", "Update", "Save", "Upload", "Clear", "Reset", "Reorder", "Install",
+    "Uninstall", "Hide", "Accept", "Decline", "Discard", "Start", "Stop",
+    "Finish", "Register", "Unregister", "Mark", "Rate", "Vote", "Transfer",
+    "Terminate", "Sign", "Log", "Prolong", "Request",
+)
+
+# Единственное исключение из правила выше: код входа. Он «Send», но без него
+# владелец не сможет войти. Живёт только в профиле login (см. REQ_LOGIN) --
+# в read-профиле этих имён нет, значит там они недостижимы вдвойне.
+AUTH_HANDSHAKE = frozenset({"auth.SendCodeRequest", "auth.ResendCodeRequest"})
+
+# Обёртки, внутри которых может ехать другой запрос -- разворачиваем и
+# проверяем вложенное (смузгл через InitConnection(query=SendMessage) не пройдёт).
+WRAPPER_REQUESTS = frozenset({
+    "InvokeWithLayerRequest", "InvokeWithoutUpdatesRequest", "InitConnectionRequest",
+})
+
+# --- allowlist запросов: ровно то, что нужно этому инструменту ------------- #
+# Транспорт и бухгалтерия самого Telethon (найдено чтением его кода, не по
+# памяти): connect() зовёт get_me() -> users.GetUsers(InputUserSelf), затем
+# _on_login() -> updates.GetState + updates.GetDifference; скачивание с чужого
+# DC зовёт auth.ExportAuthorization; downloads.py спрашивает help.GetConfig.
+REQ_TRANSPORT = frozenset({
+    "InvokeWithLayerRequest", "InvokeWithoutUpdatesRequest", "InitConnectionRequest",
+    "help.GetConfigRequest", "help.GetCdnConfigRequest",
+    "auth.ExportAuthorizationRequest",
+    "updates.GetStateRequest", "updates.GetDifferenceRequest",
+    "updates.GetChannelDifferenceRequest",   # peer всё равно пришпилен
+    "users.GetUsersRequest",                 # get_me при connect (см. SELF_OK)
+})
+# Опознание группы из .env (id -> сущность, @username -> id).
+REQ_RESOLVE = frozenset({
+    "channels.GetChannelsRequest", "messages.GetChatsRequest",
+    "contacts.ResolveUsernameRequest",
+})
+# Собственно работа: темы форума, история темы, файлы.
+REQ_READ = frozenset({
+    "messages.GetForumTopicsRequest",     # именно messages.*, см. import_telethon()
+    "messages.GetHistoryRequest", "messages.GetRepliesRequest",
+    "messages.GetMessagesRequest", "channels.GetMessagesRequest",
+    "messages.SearchRequest",
+    "upload.GetFileRequest", "upload.GetCdnFileRequest",
+    "upload.ReuploadCdnFileRequest",
+})
+ALLOWED_READ_REQUESTS = REQ_TRANSPORT | REQ_RESOLVE | REQ_READ
+
+# Профиль login: только рукопожатие входа. Ни одного запроса к сообщениям --
+# войти можно, прочитать чужой чат нельзя даже здесь.
+REQ_LOGIN = frozenset({
+    "InvokeWithLayerRequest", "InvokeWithoutUpdatesRequest", "InitConnectionRequest",
+    "help.GetConfigRequest", "help.GetCdnConfigRequest",
+    "updates.GetStateRequest", "updates.GetDifferenceRequest",
+    "users.GetUsersRequest",
+    "auth.SendCodeRequest", "auth.ResendCodeRequest", "auth.SignInRequest",
+    "auth.SignUpRequest", "auth.CheckPasswordRequest",
+    "account.GetPasswordRequest",
+})
+
+# Запросы, которым разрешено ссылаться на «себя» (InputPeerSelf/InputUserSelf):
+# только опознание собственного аккаунта. Историю «Избранного» так не прочитать:
+# GetHistory(peer=InputPeerSelf) сюда не входит и будет отклонён.
+SELF_OK = frozenset({"users.GetUsersRequest"})
+
+# --- allowlist методов клиента --------------------------------------------- #
+# Наша поверхность + то, что Telethon зовёт у себя внутри (проверено грепом по
+# telethon/client: get_input_entity/get_entity из iter_messages и downloads,
+# get_me из _connect, is_connected из циклов, download_file из download_media).
+METHODS_READ = frozenset({
+    "connect", "disconnect", "is_connected", "is_user_authorized",
+    "get_entity", "get_input_entity", "get_me", "get_peer_id",
+    "iter_messages", "iter_download", "download_file", "download_media",
+    # get_messages нужен самому Telethon: при FileReferenceExpired посреди
+    # длинной качки downloads.py перезапрашивает сообщение, чтобы обновить
+    # file_reference. Это чтение, и peer у него всё равно пришпилен слоем (b).
+    "get_messages",
+})
+METHODS_LOGIN = METHODS_READ | {"start", "sign_in", "sign_up", "send_code_request"}
+
+# Что считаем «peer'ом» внутри запроса. Два уровня:
+#   STRICT -- так и ТОЛЬКО так MTProto выражает ЦЕЛЬ запроса. Не опознали ->
+#             считаем чужим и отказываем (fail-closed).
+#   LOOSE  -- имя похоже на чат (Channel*, Chat*, User*), но это может быть и
+#             не цель, а служебный объект: ChannelMessagesFilter, ChatBannedRights.
+#             Опознался как peer -- проверяем; нет -- идём внутрь, а не паникуем.
+STRICT_PEERS = ("InputPeer", "InputChannel", "InputUser", "Peer")
+LOOSE_PEERS = ("Channel", "Chat", "User", "InputDialogPeer", "InputNotifyPeer")
+SELF_PEERS = frozenset({"InputPeerSelf", "InputUserSelf"})
+EMPTY_PEERS = frozenset({"InputPeerEmpty", "InputUserEmpty", "InputChannelEmpty",
+                         "PeerEmpty"})
+
+
+def req_name(request: Any) -> str:
+    """messages.SendMessageRequest / InvokeWithLayerRequest -- имя типа запроса.
+
+    Имя типа секретом не является, его можно печатать (в отличие от peer'а)."""
+    mod = type(request).__module__.rsplit(".", 1)[-1]
+    cls = type(request).__name__
+    return cls if mod in ("functions", "") else f"{mod}.{cls}"
+
+
+def is_mutating_name(cls_name: str) -> bool:
+    return any(cls_name.startswith(p) for p in MUTATING_PREFIXES)
+
+
+def _tl_children(obj: Any) -> Iterable[Any]:
+    """Поля TL-объекта (списки разворачиваем). Только объекты, не int/str."""
+    for value in list(getattr(obj, "__dict__", {}).values()):
+        items = value if isinstance(value, (list, tuple)) else [value]
+        for item in items:
+            if hasattr(item, "__dict__") or hasattr(item, "CONSTRUCTOR_ID"):
+                yield item
+
+
+def peers_in(request: Any, depth: int = 0) -> list[Any]:
+    """Все peer'ы внутри запроса -> [peer_id | 'self' | 'unknown'].
+
+    'unknown' = похоже на peer, но опознать нельзя -> отказ (fail-closed:
+    непонятная цель считается ЧУЖОЙ, а не своей)."""
+    out: list[Any] = []
+    if depth > 4:
+        return out
+    from telethon import utils as tl_utils
+
+    # messages.GetChatsRequest везёт голые int'ы (id старых групп) -- у них нет
+    # типа, поэтому единственный особый случай в этом обходе.
+    if req_name(request) == "messages.GetChatsRequest":
+        for cid in (getattr(request, "id", None) or []):
+            if isinstance(cid, int):
+                out.append(-abs(cid))
+    for child in _tl_children(request):
+        name = type(child).__name__
+        if name in SELF_PEERS:
+            out.append("self")
+        elif name in EMPTY_PEERS:
+            continue
+        elif any(name.startswith(p) for p in STRICT_PEERS):
+            try:
+                out.append(int(tl_utils.get_peer_id(child)))
+            except Exception:
+                out.append("unknown")
+        elif any(name.startswith(p) for p in LOOSE_PEERS):
+            try:
+                out.append(int(tl_utils.get_peer_id(child)))
+            except Exception:
+                out.extend(peers_in(child, depth + 1))
+        else:
+            out.extend(peers_in(child, depth + 1))
+    return out
+
+
+def refuse(reason: str, extra: str = "") -> Stop:
+    """Отказ БЕЗ единого id: владелец должен видеть причину, а не значения."""
+    return Stop(
+        f"Отказ замка (read-only, одна группа): {reason}.\n"
+        "Скрипт умеет ровно две вещи: читать группу из .env TELEGRAM_GROUP_ID и\n"
+        "качать из неё файлы. Писать в Telegram и читать другие чаты он не умеет\n"
+        "-- это запрещено кодом (секция «ЗАМОК» в scripts/tg_pull_telethon.py).\n"
+        + (extra + "\n" if extra else ""))
+
+
+class Policy:
+    """Правила одного сеанса: что за профиль, какие запросы, какая группа.
+
+    allowed_ids заполняется из .env (числовой id) или один раз из опознанной
+    сущности (@username). Значения id -- секрет, наружу не печатаются."""
+
+    def __init__(self, name: str, requests: frozenset, methods: frozenset,
+                 group_ref_value: Any = None) -> None:
+        self.name = name
+        self.allowed_requests = requests
+        self.allowed_methods = methods
+        self.allowed_ids: set[int] = set()
+        self.username: str | None = None
+        self.blocked_methods: tuple[str, ...] = ()
+        if isinstance(group_ref_value, int):
+            self.allowed_ids.add(int(group_ref_value))
+        elif isinstance(group_ref_value, str) and group_ref_value.strip():
+            self.username = group_ref_value.strip().lstrip("@").lower()
+
+    def pin_entity(self, entity: Any) -> None:
+        """Пришпилить опознанную группу. Первый id выигрывает: если .env дал
+        число, а Telegram вернул другую сущность -- это отказ, а не расширение."""
+        from telethon import utils as tl_utils
+        try:
+            pid = int(tl_utils.get_peer_id(entity))
+        except Exception:
+            raise refuse("группу из .env не удалось опознать как чат/канал")
+        if self.allowed_ids and pid not in self.allowed_ids:
+            raise refuse("Telegram вернул не ту группу, что записана в .env")
+        self.allowed_ids.add(pid)
+        remember_secret(str(pid))
+
+    def check(self, request: Any, depth: int = 0) -> None:
+        """Досмотр одного запроса. Пропускает молча, иначе Stop."""
+        if depth > 4:
+            raise refuse("слишком глубокая вложенность запроса")
+        name = req_name(request)
+        if is_mutating_name(type(request).__name__) and name not in AUTH_HANDSHAKE:
+            raise refuse(f"запрос {name} меняет данные в Telegram")
+        if name not in self.allowed_requests:
+            raise refuse(f"запрос {name} не в списке разрешённых (профиль "
+                         f"'{self.name}')")
+        if name == "contacts.ResolveUsernameRequest":
+            asked = str(getattr(request, "username", "") or "").lstrip("@").lower()
+            if not self.username or asked != self.username:
+                raise refuse("попытка опознать чужое @имя")
+        for peer in peers_in(request):
+            if peer == "self":
+                if name not in SELF_OK:
+                    raise refuse(f"{name} нацелен на собственный аккаунт "
+                                 "(«Избранное»/Saved Messages)")
+            elif peer == "unknown":
+                raise refuse(f"{name} несёт неопознанный peer")
+            elif peer not in self.allowed_ids:
+                raise refuse(f"{name} нацелен на ЧУЖОЙ чат (id не печатаю)")
+        if name in WRAPPER_REQUESTS:
+            inner = getattr(request, "query", None)
+            if inner is not None:
+                self.check(inner, depth + 1)
+
+
+def blocked_method(name: str, policy: Policy) -> Callable[..., Any]:
+    """Заглушка вместо метода: падает СРАЗУ при вызове, до всякой сети."""
+    def _refuse(*_a: Any, **_kw: Any) -> Any:
+        raise refuse(f"метод клиента {name}() запрещён в профиле '{policy.name}'")
+    _refuse.__name__ = f"blocked_{name}"
+    return _refuse
+
+
+def install_guard(client: Any, policy: Policy) -> Any:
+    """Обезвредить сам объект клиента (слои (a) и (b)).
+
+    Идемпотентно для ТОГО ЖЕ профиля; попытка переставить замок на другой,
+    более широкий профиль -- отказ, а не молчаливая замена."""
+    prev = getattr(client, "_ro_policy", None)
+    if prev is not None:
+        if prev is not policy:
+            raise refuse("на этом клиенте уже стоит другой профиль замка")
+        return client
+    blocked: list[str] = []
+    for name in sorted(n for n in dir(client) if not n.startswith("_")):
+        if name in policy.allowed_methods:
+            continue
+        on_type = getattr(type(client), name, None)
+        if isinstance(on_type, property):
+            continue                        # loop/disconnected/parse_mode -- не методы
+        target = on_type if on_type is not None else getattr(client, name, None)
+        if not callable(target):
+            continue
+        setattr(client, name, blocked_method(name, policy))
+        blocked.append(name)
+    policy.blocked_methods = tuple(blocked)
+
+    inner_call = client._call
+
+    async def screened_call(sender: Any, request: Any, ordered: bool = False,
+                            **kw: Any) -> Any:
+        batch = request if isinstance(request, (list, tuple)) else [request]
+        for one in batch:
+            policy.check(one)
+        return await inner_call(sender, request, ordered=ordered, **kw)
+
+    client._call = screened_call
+
+    # Дырка, которую видно только в исходниках Telethon: при скачивании с CDN
+    # _get_cdn_client() создаёт ВТОРОЙ клиент (self.__class__(...)) -- он бы
+    # родился без замка. Ставим замок и на него, тем же профилем.
+    inner_cdn = getattr(client, "_get_cdn_client", None)
+    if inner_cdn is not None:
+        async def guarded_cdn(cdn_redirect: Any) -> Any:
+            return install_guard(await inner_cdn(cdn_redirect), policy)
+        client._get_cdn_client = guarded_cdn
+
+    # FloodWait должен долетать до нас ошибкой, а не тихо усыплять клиент на
+    # минуту с повтором (Telethon по умолчанию спит до 60 с и повторяет).
+    client.flood_sleep_threshold = 0
+    client._ro_policy = policy
+    return client
+
+
+class ReadOnlyClient:
+    """Единственная дверь наружу. Отдаёт ровно те методы, что нужны чтению.
+
+    Сырой TelegramClient НЕ лежит атрибутом: он захвачен замыканием `_go`, так
+    что ни `w.client`, ни `w._raw` не существуют. Полностью спрятать его в
+    Python нельзя -- `w._go.__closure__[0].cell_contents` его достанет, и мы это
+    не скрываем. Именно поэтому защита стоит НА САМОМ клиенте (install_guard):
+    добытый интроспекцией объект точно так же отказывает в записи. selftest
+    проверяет оба утверждения."""
+
+    __slots__ = ("_go", "policy")
+
+    def __init__(self, raw: Any, policy: Policy) -> None:
+        install_guard(raw, policy)
+
+        def _go(name: str, *a: Any, **kw: Any) -> Any:
+            # __call__ -- это сырой invoke; он не в списке методов, потому что
+            # его содержимое проверяет слой (b) (policy.check в screened_call).
+            if name != "__call__" and name not in policy.allowed_methods:
+                raise refuse(f"метод {name}() не входит в read-only поверхность")
+            return getattr(raw, name)(*a, **kw)
+
+        object.__setattr__(self, "_go", _go)
+        object.__setattr__(self, "policy", policy)
+
+    def __getattr__(self, name: str) -> Any:
+        raise refuse(f"обёртка read-only не отдаёт {name}")
+
+    def __call__(self, request: Any) -> Any:
+        return self._go("__call__", request)
+
+    def iter_messages(self, *a: Any, **kw: Any) -> Any:
+        return self._go("iter_messages", *a, **kw)
+
+    def iter_download(self, *a: Any, **kw: Any) -> Any:
+        return self._go("iter_download", *a, **kw)
+
+    def get_entity(self, ref: Any) -> Any:
+        return self._go("get_entity", ref)
+
+    def is_user_authorized(self) -> Any:
+        return self._go("is_user_authorized")
+
+    def disconnect(self) -> Any:
+        return self._go("disconnect")
+
+
+def flood_stop(seconds: Any, what: str) -> Stop:
+    """FloodWait -- это СТОП, а не повод повторять (повтор продлевает лимит)."""
+    sec = int(seconds or 0)
+    return Stop(
+        f"Telegram включил лимит частоты (FloodWait) на {sec} с -- остановился на {what}.\n"
+        f"1) Подожди {sec} с (~{max(1, sec // 60)} мин). В цикл НЕ бить: повторы "
+        "внутри лимита его продлевают.\n"
+        "2) Потом запусти pull снова -- начатый .part догрузится с места обрыва.\n"
+        "3) Если лимит ловится часто -- подними PAUSE_BETWEEN_FILES в этом файле.\n"
+        "Это временное ограничение частоты, не бан: скрипт ничего не пишет и не "
+        "рассылает.")
+
+
+def flood_seconds(exc: BaseException) -> int | None:
+    """FloodWaitError по имени класса -- без импорта telethon.errors (selftest
+    гоняет тот же путь своим двойником, и это честнее, чем мок импорта)."""
+    if type(exc).__name__ in ("FloodWaitError", "FloodPremiumWaitError"):
+        return int(getattr(exc, "seconds", 0) or 0)
+    return None
 
 
 # --------------------------------------------------------------------------- #
@@ -529,7 +937,10 @@ def import_telethon():
 
 
 async def open_client(args: Any):
-    """Подключиться существующей сессией. Без сессии/кредов -- Stop с инструкцией."""
+    """Подключиться существующей сессией и вернуть ЗАМКНУТЫЙ клиент.
+
+    Наружу уходит только ReadOnlyClient: сырой TelegramClient остаётся здесь, в
+    локальной переменной, и к моменту возврата уже обезврежен install_guard."""
     import_telethon()
     from telethon import TelegramClient
 
@@ -537,14 +948,19 @@ async def open_client(args: Any):
     sess = session_path(args)
     if not sess.exists():
         raise Stop(need_login_msg(sess))
-    client = TelegramClient(str(sess), api_id, api_hash)
+    policy = Policy("read", ALLOWED_READ_REQUESTS, METHODS_READ, group_ref(args))
+    # receive_updates=False: сервер не шлёт этой сессии поток обновлений чужих
+    # чатов, а каждый запрос уезжает в InvokeWithoutUpdates. Меньше трафика --
+    # и нечему случайно «прочитаться».
+    client = TelegramClient(str(sess), api_id, api_hash, receive_updates=False)
+    install_guard(client, policy)
     await client.connect()
     if not await client.is_user_authorized():
         await client.disconnect()
         raise Stop("Сессия есть, но не авторизована (возможно, отозвана в Telegram).\n"
                    "1) Удали файл сессии: " + rel(sess) + "\n"
                    "2) Пройди вход заново:  python scripts/tg_pull_telethon.py login")
-    return client
+    return ReadOnlyClient(client, policy)
 
 
 def group_ref(args: Any) -> Any:
@@ -582,11 +998,19 @@ async def resolve_group(client: Any, args: Any):
     ref = group_ref(args)
     try:
         entity = await client.get_entity(ref)
+    except Stop:
+        raise                                   # отказ замка -- уже с объяснением
     except Exception as e:
         raise Stop("Не могу открыть группу по TELEGRAM_GROUP_ID (значение не печатаю): "
                    f"{e.__class__.__name__}.\n"
                    "1) Проверь, что аккаунт сессии состоит в этой супергруппе.\n"
                    "2) Или передай явно:  --group @username_группы")
+    policy = getattr(client, "policy", None)
+    if policy is not None:
+        # Пришпилить опознанную группу: дальше любой запрос к другому peer'у
+        # отклоняется на уровне _call. Для @username это единственный момент,
+        # когда замок узнаёт числовой id.
+        policy.pin_entity(entity)
     return entity
 
 
@@ -657,6 +1081,10 @@ async def cmd_login(args: Any) -> int:
     say(f"Сессия будет здесь: {rel(sess)}  (закрыто .gitignore: {why})")
     sess.parent.mkdir(parents=True, exist_ok=True)
     client = TelegramClient(str(sess), api_id, api_hash)
+    # Профиль login: разрешено рукопожатие входа и get_me -- и ВСЁ. Ни одного
+    # запроса к сообщениям здесь нет, поэтому даже уже авторизованной сессией
+    # эта команда не может ни прочитать чат, ни что-то отправить.
+    install_guard(client, Policy("login", REQ_LOGIN, METHODS_LOGIN))
     try:
         await client.connect()
         if await client.is_user_authorized():
@@ -673,6 +1101,8 @@ async def cmd_login(args: Any) -> int:
     except KeyboardInterrupt:
         say("\nОтменено владельцем -- вход не выполнен.")
         return 1
+    except Stop:
+        raise                         # отказ замка печатаем целиком, а не в 200 знаков
     except Exception as e:
         say(f"FAIL login: {e.__class__.__name__}: {scrub(str(e))[:200]}")
         return 1
@@ -770,14 +1200,19 @@ def check_client(slug: str | None) -> str:
 
 async def pull_pairs(client: Any, pairs: list[tuple[Any, dict]], slug: str,
                      topic: int | None, ids: set[int] | None, max_mb: float | None,
-                     include_docs: bool, progress: bool = True) -> dict[str, int]:
-    """Общее тело pull -- отдельно от CLI, чтобы гонять фейковым клиентом."""
+                     include_docs: bool, progress: bool = True,
+                     pause: float = PAUSE_BETWEEN_FILES) -> dict[str, int]:
+    """Общее тело pull -- отдельно от CLI, чтобы гонять фейковым клиентом.
+
+    Строго последовательно: один файл за другим, никакой параллельной качки, и
+    пауза `pause` секунд между файлами (мягче к лимитам Telegram)."""
     dest_dir = raw_dir(slug)
     dest_dir.mkdir(parents=True, exist_ok=True)
     mpath = manifest_path(slug)
     man = load_manifest(mpath)
     entries: dict[str, Any] = dict(man.get("files", {}))
     stat = {"ok": 0, "skip": 0, "fail": 0, "filtered": 0, "bytes": 0}
+    touched_network = False          # «skip» сети не касается -- за него не ждём
 
     for msg, rec in pairs:
         name = rec["file"]
@@ -794,9 +1229,12 @@ async def pull_pairs(client: Any, pairs: list[tuple[Any, dict]], slug: str,
             stat["filtered"] += 1
             continue
         dest = dest_dir / name
+        if touched_network:
+            await asyncio.sleep(pause)       # пауза только МЕЖДУ качками
         say(f"  GET  {name}  {size_col(rec['size'])} {hms(rec['duration_s'])} "
             f"{short_date(rec['date'])}")
         status, detail = await download_one(client, msg, rec, dest, progress=progress)
+        touched_network = status != "skip"
         if status == "fail":
             say(f"  FAIL {name}  {detail}")
             stat["fail"] += 1
@@ -828,6 +1266,8 @@ async def cmd_pull(args: Any) -> int:
         say("=== tg_pull_telethon pull ===")
         say(f"группа: \"{getattr(entity, 'title', '?')}\" | тема: {topic or 'вся история'} | "
             f"файлов в теме: {len(pairs)} -> {rel(raw_dir(slug))}")
+        say(f"режим: только чтение, качаю по одному файлу, пауза "
+            f"{PAUSE_BETWEEN_FILES:g} с между файлами (мягко к лимитам Telegram)")
         if not pairs:
             say("Нечего качать: в теме нет файлов (или тема указана неверно -- см. `topics`).")
             return 1
@@ -910,6 +1350,471 @@ class _FakeClient:
 
     async def disconnect(self):
         return None
+
+
+class _StubClient:
+    """Двойник TelegramClient БЕЗ сети и БЕЗ сессии.
+
+    Публичные имена методов берём у установленного Telethon (dir по классу), а
+    не по памяти: значит замок проверяется против реальной поверхности 1.44."""
+
+    def __init__(self, names: Iterable[str]) -> None:
+        self.sent: list[str] = []
+        self.flood_sleep_threshold = 60
+        for n in names:
+            setattr(self, n, self._noop(n))
+
+    @staticmethod
+    def _noop(name: str) -> Callable[..., Any]:
+        def f(*_a: Any, **_kw: Any) -> str:
+            return f"called:{name}"
+        f.__name__ = name
+        return f
+
+    async def _call(self, sender: Any, request: Any, ordered: bool = False,
+                    **kw: Any) -> str:
+        self.sent.append(req_name(request))
+        return "ok"
+
+    async def __call__(self, request: Any, ordered: bool = False) -> str:
+        # как у Telethon: __call__ ходит через _call, поэтому досмотр один
+        return await self._call(None, request, ordered=ordered)
+
+
+class _FakeFlood(Exception):
+    """Двойник telethon.errors.FloodWaitError (ловим по имени класса)."""
+    __name__ = "FloodWaitError"
+
+    def __init__(self, seconds: int) -> None:
+        super().__init__(f"A wait of {seconds} seconds is required")
+        self.seconds = seconds
+
+
+_FakeFlood.__name__ = "FloodWaitError"
+
+
+class _FloodClient(_FakeClient):
+    """Клиент, который на первом же чанке отдаёт FloodWait."""
+
+    def iter_download(self, media: Any, offset: int = 0,
+                      request_size: int = REQUEST_SIZE) -> Any:
+        self.download_calls.append((str(media), offset))
+
+        async def gen():
+            raise _FakeFlood(1800)
+            yield b""            # pragma: no cover -- делает функцию генератором
+        return gen()
+
+
+def _public_client_names() -> list[str]:
+    """Публичные методы установленного TelegramClient (без свойств)."""
+    from telethon import TelegramClient
+    out = []
+    for n in dir(TelegramClient):
+        if n.startswith("_"):
+            continue
+        if isinstance(getattr(TelegramClient, n, None), property):
+            continue
+        if callable(getattr(TelegramClient, n, None)):
+            out.append(n)
+    return sorted(out)
+
+
+def selftest_guard() -> None:
+    """ЗАМОК: доказать офлайн, что запись и чужие чаты недостижимы."""
+    from telethon.tl import functions as F, types as T
+
+    say("--- замок: read-only + одна группа (сети нет, сессии нет) ---")
+    names = _public_client_names()
+    pin_id = -1001234567890                      # выдуманный id ДЛЯ ТЕСТА
+    pinned = T.InputPeerChannel(channel_id=1234567890, access_hash=0)
+    pinned_ch = T.InputChannel(channel_id=1234567890, access_hash=0)
+    foreign_raw = 999888777
+    foreign = T.InputPeerChannel(channel_id=foreign_raw, access_hash=0)
+
+    def fresh(profile: str = "read"):
+        pol = (Policy("read", ALLOWED_READ_REQUESTS, METHODS_READ, pin_id)
+               if profile == "read" else Policy("login", REQ_LOGIN, METHODS_LOGIN))
+        return install_guard(_StubClient(names), pol), pol
+
+    stub, pol = fresh()
+
+    # --- 1. слой (a): методы записи падают сразу ---------------------------- #
+    must_block = ["send_message", "send_file", "delete_messages", "edit_message",
+                  "forward_messages", "send_read_acknowledge", "pin_message",
+                  "unpin_message", "kick_participant", "edit_permissions",
+                  "edit_admin", "delete_dialog", "log_out", "upload_file",
+                  "takeout", "end_takeout", "set_receive_updates", "catch_up",
+                  "edit_2fa", "edit_folder", "start", "sign_in", "sign_up",
+                  "send_code_request", "qr_login", "get_dialogs", "iter_dialogs",
+                  "get_participants", "get_admin_log", "get_drafts",
+                  "download_profile_photo", "action", "conversation",
+                  "inline_query", "get_stats", "get_permissions"]
+    alive = []
+    for m in must_block:
+        if not hasattr(_StubClient(names), m):
+            alive.append(f"{m}:НЕТ В 1.44")
+            continue
+        try:
+            getattr(stub, m)()
+            alive.append(f"{m}:НЕ ОТКАЗАЛ")
+        except Stop:
+            pass
+        except TypeError:
+            alive.append(f"{m}:TypeError (значит не заглушка)")
+    _check("guard_write_methods_raise", not alive,
+           f"{len(must_block)} методов; проблемы: {alive}")
+
+    # Telethon 1.44 НЕ имеет client.send_reaction / client.add_chat_user --
+    # проверено inspect'ом, а не памятью. Их сырые запросы режет слой (b).
+    _check("guard_no_send_reaction_method_in_144",
+           not hasattr(_StubClient(names), "send_reaction")
+           and not hasattr(_StubClient(names), "add_chat_user")
+           and hasattr(F.messages, "SendReactionRequest"),
+           "методов нет, сырой SendReactionRequest существует и режется ниже")
+
+    # --- 2. ни один публичный метод не остался незакрытым ------------------- #
+    leftovers = sorted(set(names) - set(METHODS_READ) - set(pol.blocked_methods))
+    _check("guard_no_public_method_survives", not leftovers,
+           f"разрешено {len(METHODS_READ)}, закрыто {len(pol.blocked_methods)}, "
+           f"вне списков: {leftovers}")
+    _check("guard_allowed_methods_are_reads",
+           not [m for m in METHODS_READ if is_mutating_name(m.title().replace("_", ""))],
+           ", ".join(sorted(METHODS_READ)))
+
+    # --- 3. слой (b): сырые запросы записи --------------------------------- #
+    writes = [
+        F.messages.SendMessageRequest(peer=pinned, message="x"),
+        F.messages.ReadHistoryRequest(peer=pinned, max_id=0),
+        F.channels.ReadHistoryRequest(channel=pinned_ch, max_id=0),
+        F.channels.DeleteMessagesRequest(channel=pinned_ch, id=[1]),
+        F.messages.DeleteMessagesRequest(id=[1]),
+        F.messages.EditMessageRequest(peer=pinned, id=1, message="x"),
+        F.messages.ForwardMessagesRequest(from_peer=pinned, id=[1], to_peer=pinned),
+        F.messages.SendReactionRequest(peer=pinned, msg_id=1),
+        F.messages.UpdatePinnedMessageRequest(peer=pinned, id=1),
+        F.channels.JoinChannelRequest(channel=pinned_ch),
+        F.channels.LeaveChannelRequest(channel=pinned_ch),
+        F.messages.SendMediaRequest(peer=pinned, media=T.InputMediaEmpty(), message=""),
+        F.auth.LogOutRequest(),
+    ]
+    bad = []
+    for r in writes:
+        try:
+            asyncio.run(stub._call(None, r))
+            bad.append(req_name(r))
+        except Stop:
+            pass
+    _check("guard_raw_write_requests_refused", not bad,
+           f"{len(writes)} запросов записи отклонены" if not bad else f"прошли: {bad}")
+
+    # --- 4. чужой чат и «Избранное» ---------------------------------------- #
+    def refused(request: Any, client: Any = None) -> tuple[bool, str]:
+        try:
+            asyncio.run((client or stub)._call(None, request))
+            return False, ""
+        except Stop as e:
+            return True, e.text
+
+    okf, text = refused(F.messages.GetHistoryRequest(
+        peer=foreign, offset_id=0, offset_date=None, add_offset=0, limit=1,
+        max_id=0, min_id=0, hash=0))
+    _check("guard_foreign_peer_refused", okf, "чужая группа отклонена")
+    _check("guard_refusal_prints_no_id",
+           okf and str(foreign_raw) not in text and str(abs(pin_id)) not in text
+           and "1234567890" not in text,
+           "в тексте отказа нет ни одного id")
+
+    okself, _ = refused(F.messages.GetHistoryRequest(
+        peer=T.InputPeerSelf(), offset_id=0, offset_date=None, add_offset=0,
+        limit=1, max_id=0, min_id=0, hash=0))
+    _check("guard_saved_messages_refused", okself,
+           "история собственного аккаунта («Избранное») недоступна")
+    okuser, _ = refused(F.messages.GetHistoryRequest(
+        peer=T.InputPeerUser(user_id=555444333, access_hash=0), offset_id=0,
+        offset_date=None, add_offset=0, limit=1, max_id=0, min_id=0, hash=0))
+    _check("guard_private_chat_refused", okuser, "личный чат с другим человеком")
+    okres, _ = refused(F.contacts.ResolveUsernameRequest(username="someone_else"))
+    _check("guard_foreign_username_refused", okres,
+           "опознание чужого @имени (в .env числовой id -- значит вообще нельзя)")
+    # get_messages разрешён (его зовёт сам Telethon при протухшем file_reference),
+    # но прочитать им ЧУЖОЙ чат нельзя: peer режется слоем (b).
+    okgm, _ = refused(F.channels.GetMessagesRequest(
+        channel=T.InputChannel(channel_id=foreign_raw, access_hash=0),
+        id=[T.InputMessageID(1)]))
+    _check("guard_get_messages_is_peer_pinned", okgm,
+           "разрешённое чтение сообщений всё равно только в своей группе")
+
+    # --- 5. разрешённое чтение проходит ------------------------------------ #
+    reads = [
+        F.messages.GetForumTopicsRequest(peer=pinned, offset_date=None, offset_id=0,
+                                         offset_topic=0, limit=10),
+        F.messages.GetHistoryRequest(peer=pinned, offset_id=0, offset_date=None,
+                                     add_offset=0, limit=5, max_id=0, min_id=0, hash=0),
+        F.messages.GetRepliesRequest(peer=pinned, msg_id=78, offset_id=0,
+                                     offset_date=None, add_offset=0, limit=5,
+                                     max_id=0, min_id=0, hash=0),
+        F.channels.GetChannelsRequest(id=[pinned_ch]),
+        F.channels.GetMessagesRequest(channel=pinned_ch, id=[T.InputMessageID(78)]),
+        F.upload.GetFileRequest(location=T.InputDocumentFileLocation(
+            id=1, access_hash=2, file_reference=b"", thumb_size=""), offset=0, limit=4096),
+        F.help.GetConfigRequest(),
+        F.updates.GetStateRequest(),
+        F.users.GetUsersRequest(id=[T.InputUserSelf()]),
+        # служебный объект ChannelMessagesFilter* не должен читаться как «peer»
+        F.updates.GetChannelDifferenceRequest(
+            channel=pinned_ch, filter=T.ChannelMessagesFilterEmpty(), pts=1, limit=10),
+    ]
+    problems = []
+    for r in reads:
+        try:
+            asyncio.run(stub._call(None, r))
+        except Stop as e:
+            problems.append(f"{req_name(r)}: {e.text.splitlines()[0]}")
+    _check("guard_allowed_reads_pass", not problems,
+           f"{len(reads)} чтений прошли" if not problems else str(problems))
+
+    # --- 6. смузгл внутри обёрток ------------------------------------------ #
+    def wrapped(inner: Any) -> Any:
+        return F.InvokeWithLayerRequest(1, F.InitConnectionRequest(
+            api_id=1, device_model="x", system_version="x", app_version="x",
+            system_lang_code="en", lang_pack="", lang_code="en", query=inner))
+
+    smug, _ = refused(wrapped(F.messages.SendMessageRequest(peer=pinned, message="x")))
+    _check("guard_wrapper_smuggling_refused", smug,
+           "SendMessage внутри InitConnection тоже отклонён")
+    try:
+        asyncio.run(stub._call(None, wrapped(F.help.GetConfigRequest())))
+        _check("guard_transport_handshake_passes", True, "InvokeWithLayer(GetConfig)")
+    except Stop as e:
+        _check("guard_transport_handshake_passes", False, e.text.splitlines()[0])
+
+    # --- 7. списки не спорят друг с другом --------------------------------- #
+    contradictions = sorted(n for n in ALLOWED_READ_REQUESTS
+                            if is_mutating_name(n.rsplit(".", 1)[-1]))
+    _check("guard_allowlist_free_of_writers", not contradictions,
+           f"{len(ALLOWED_READ_REQUESTS)} разрешённых запросов; спорные: {contradictions}")
+    _check("guard_login_profile_cannot_read_chats",
+           not [n for n in REQ_LOGIN if n.startswith(("messages.", "channels.",
+                                                      "upload.", "contacts."))],
+           "в профиле login нет ни одного запроса к сообщениям")
+    _check("guard_auth_handshake_only_in_login",
+           AUTH_HANDSHAKE.isdisjoint(ALLOWED_READ_REQUESTS)
+           and AUTH_HANDSHAKE <= REQ_LOGIN,
+           "исключение для кода входа живёт только в профиле login")
+    _check("guard_req_name_matches_telethon",
+           req_name(F.messages.SendMessageRequest(peer=pinned, message="x"))
+           == "messages.SendMessageRequest"
+           and req_name(F.InvokeWithLayerRequest(1, F.help.GetConfigRequest()))
+           == "InvokeWithLayerRequest",
+           "ключи allowlist совпадают с реальными именами типов")
+
+    # --- 8. профиль login: войти можно, читать/писать нельзя ---------------- #
+    lstub, _lpol = fresh("login")
+    login_bad = []
+    for r in (F.messages.GetHistoryRequest(peer=pinned, offset_id=0, offset_date=None,
+                                           add_offset=0, limit=1, max_id=0, min_id=0,
+                                           hash=0),
+              F.messages.SendMessageRequest(peer=pinned, message="x")):
+        try:
+            asyncio.run(lstub._call(None, r))
+            login_bad.append(req_name(r))
+        except Stop:
+            pass
+    try:
+        asyncio.run(lstub._call(None, F.auth.SendCodeRequest(
+            phone_number="+000", api_id=1, api_hash="x",
+            settings=T.CodeSettings())))
+        code_ok = True
+    except Stop:
+        code_ok = False
+    _check("guard_login_profile_is_narrow", not login_bad and code_ok,
+           f"чтение/запись закрыты ({login_bad or 'ok'}), код входа проходит: {code_ok}")
+
+    # --- 9. обёртка: сырой клиент не достать «просто так» ------------------- #
+    stub2, pol2 = fresh()
+    w = ReadOnlyClient(stub2, pol2)
+    try:
+        w.send_message("x", "y")
+        wrote = True
+    except Stop:
+        wrote = False
+    exposed = []
+    for attr in ("client", "_client", "raw", "_raw", "session", "conn", "_conn"):
+        try:
+            if getattr(w, attr, None) is stub2:
+                exposed.append(attr)
+        except Stop:
+            pass
+    _check("guard_wrapper_hides_raw_client", not wrote and not exposed,
+           f"send_message отказал; атрибутов с сырым клиентом: {exposed or 'нет'}")
+
+    # Честно: замыкание вскрывается интроспекцией -- и это не дыра, потому что
+    # сам клиент уже обезврежен. Проверяем ОБА утверждения.
+    cells = [c.cell_contents for c in (w._go.__closure__ or ())]
+    grabbed = next((c for c in cells if c is stub2), None)
+    try:
+        grabbed.send_message("x", "y")
+        raw_writes = True
+    except Stop:
+        raw_writes = False
+    _check("guard_grabbed_raw_client_still_refuses",
+           grabbed is not None and not raw_writes,
+           "сырой клиент достаётся через __closure__, но пишет всё равно не может")
+    try:
+        install_guard(stub2, Policy("wide", frozenset({"anything"}), frozenset(names)))
+        _check("guard_cannot_be_reinstalled_wider", False, "второй профиль принят")
+    except Stop:
+        _check("guard_cannot_be_reinstalled_wider", True,
+               "замок нельзя переставить на более широкий профиль поверх старого")
+
+    _check("guard_wrapper_surface_is_five_methods",
+           sorted(n for n in dir(ReadOnlyClient) if not n.startswith("_"))
+           == ["disconnect", "get_entity", "is_user_authorized", "iter_download",
+               "iter_messages", "policy"],
+           str(sorted(n for n in dir(ReadOnlyClient) if not n.startswith("_"))))
+
+    # --- 10. чтение не помечает прочитанным -------------------------------- #
+    import inspect as _inspect
+    from telethon.client.messages import MessageMethods
+    sig = set(_inspect.signature(MessageMethods.iter_messages).parameters)
+    src_ack = _inspect.getsource(MessageMethods.send_read_acknowledge)
+    src_iter = _inspect.getsource(MessageMethods._iter_messages) \
+        if hasattr(MessageMethods, "_iter_messages") else ""
+    _check("guard_iter_messages_has_no_read_flag",
+           not (sig & {"mark_read", "read", "acknowledge", "clear_mentions"})
+           and "ReadHistoryRequest" in src_ack and "ReadHistoryRequest" not in src_iter,
+           f"параметры iter_messages: {sorted(sig - {'self'})}")
+
+    # --- 11. лимиты частоты: стоп, а не шторм повторов ---------------------- #
+    _check("guard_flood_threshold_zero", stub.flood_sleep_threshold == 0,
+           "Telethon не будет тихо спать и повторять -- FloodWait долетит до нас")
+    d0 = datetime(2026, 7, 25, 10, 33, 12, tzinfo=timezone.utc)
+    global INBOX
+    real_inbox = INBOX
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            INBOX = Path(td) / "flood"
+            mf = _FakeMsg(501, d0, _FakeFile("f.mp4", "video/mp4", 4096, 2.0))
+            fl = _FloodClient([mf], {"media-501": b"x" * 4096})
+            try:
+                asyncio.run(pull_pairs(fl, [(mf, record(mf, 7))], "flood-client", 7,
+                                       None, None, include_docs=False, progress=False,
+                                       pause=0))
+                _check("guard_floodwait_stops_pull", False, "Stop не поднят")
+            except Stop as e:
+                _check("guard_floodwait_stops_pull",
+                       "FloodWait" in e.text and len(fl.download_calls) == 1
+                       and "1800" in e.text,
+                       f"один вызов, без повторов; exit={e.code}")
+
+            # пауза между файлами реально ждёт
+            INBOX = Path(td) / "paced"
+            m1 = _FakeMsg(601, d0, _FakeFile("a.mp4", "video/mp4", 64, 1.0))
+            m2 = _FakeMsg(602, d0, _FakeFile("b.mp4", "video/mp4", 64, 1.0))
+            pc = _FakeClient([m1, m2], {"media-601": b"a" * 64, "media-602": b"b" * 64})
+            t0 = time.monotonic()
+            asyncio.run(pull_pairs(pc, [(m, record(m, 7)) for m in (m1, m2)],
+                                   "paced-client", 7, None, None, include_docs=False,
+                                   progress=False, pause=0.25))
+            spent = time.monotonic() - t0
+            import inspect as _i
+            default_pause = _i.signature(pull_pairs).parameters["pause"].default
+            # повторный прогон: всё уже на диске -- сети не касаемся, значит и
+            # ждать нечего (иначе повтор на 30 файлов стоил бы минуту впустую)
+            t1 = time.monotonic()
+            asyncio.run(pull_pairs(pc, [(m, record(m, 7)) for m in (m1, m2)],
+                                   "paced-client", 7, None, None, include_docs=False,
+                                   progress=False, pause=5))
+            again = time.monotonic() - t1
+            _check("guard_sequential_pause_between_files",
+                   spent >= 0.25 and again < 1.0 and default_pause == PAUSE_BETWEEN_FILES
+                   and PAUSE_BETWEEN_FILES >= 1.0,
+                   f"2 файла заняли {spent:.2f} с при паузе 0.25; повтор без качки "
+                   f"{again:.2f} с при паузе 5; боевая пауза {PAUSE_BETWEEN_FILES:g} с")
+    finally:
+        INBOX = real_inbox
+
+    # --- 12. пришпиливание группы ------------------------------------------ #
+    pol3 = Policy("read", ALLOWED_READ_REQUESTS, METHODS_READ, pin_id)
+    try:
+        pol3.pin_entity(T.PeerChannel(channel_id=777666555))
+        _check("guard_pin_entity_rejects_other_group", False, "чужая сущность принята")
+    except Stop:
+        _check("guard_pin_entity_rejects_other_group", True,
+               "Telegram вернул не ту группу -> отказ, а не расширение доступа")
+    pol4 = Policy("read", ALLOWED_READ_REQUESTS, METHODS_READ, "@work_group")
+    _check("guard_username_pin_before_resolve",
+           pol4.allowed_ids == set() and pol4.username == "work_group")
+    try:
+        asyncio.run(install_guard(_StubClient(names), pol4)._call(
+            None, F.contacts.ResolveUsernameRequest(username="@work_group")))
+        u_ok = True
+    except Stop:
+        u_ok = False
+    pol4.pin_entity(T.PeerChannel(channel_id=1234567890))
+    _check("guard_username_profile", u_ok and pol4.allowed_ids == {pin_id},
+           "своё @имя опознаётся, id пришпиливается один раз")
+
+    # --- 13. то же самое на НАСТОЯЩЕМ TelegramClient (офлайн, без сессии) --- #
+    from telethon import TelegramClient
+    from telethon.sessions import MemorySession
+    real = TelegramClient(MemorySession(), 1, "0" * 32, receive_updates=False)
+    install_guard(real, Policy("read", ALLOWED_READ_REQUESTS, METHODS_READ, pin_id))
+    real_bad = []
+    for m in ("send_message", "send_file", "delete_messages", "forward_messages",
+              "send_read_acknowledge", "edit_message", "pin_message"):
+        try:
+            getattr(real, m)()
+            real_bad.append(m)
+        except Stop:
+            pass
+    try:
+        asyncio.run(real._call(None, F.messages.SendMessageRequest(peer=pinned,
+                                                                  message="x")))
+        real_bad.append("_call:SendMessage")
+    except Stop:
+        pass
+    _check("guard_works_on_real_telegramclient", not real_bad,
+           f"объект TelegramClient обезврежен (проблемы: {real_bad or 'нет'}), "
+           f"flood_sleep_threshold={real.flood_sleep_threshold}")
+    _check("guard_cdn_client_also_locked",
+           getattr(real._get_cdn_client, "__name__", "") == "guarded_cdn",
+           "второй клиент для CDN-качки рождается уже с замком")
+
+    # --- 14. замок не сломал саму работу: темы + список + качка сквозь него -- #
+    class _TopicsStub(_FakeClient):
+        async def _call(self, sender, request, ordered=False, **kw):
+            return _Topics()
+
+        async def __call__(self, request, ordered=False):
+            return await self._call(None, request)
+
+    class _Topics:
+        topics = [type("T", (), {"id": 78, "title": "Эльдор АК", "top_message": 900,
+                                 "unread_count": 0, "closed": False, "date": None})()]
+        count = 1
+
+    entity = T.PeerChannel(channel_id=1234567890)          # «наша» группа
+    payload = b"V" * 512
+    msg = _FakeMsg(701, d0, _FakeFile("clip.mp4", "video/mp4", len(payload), 6.0))
+    stub3 = _TopicsStub([msg], {"media-701": payload})
+    pol5 = Policy("read", ALLOWED_READ_REQUESTS, METHODS_READ, pin_id)
+    w2 = ReadOnlyClient(stub3, pol5)
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            INBOX = Path(td) / "clients"
+            tl, cnt = asyncio.run(fetch_topics(w2, entity, 100))
+            pairs = asyncio.run(fetch_media(w2, entity, 78, None))
+            st = asyncio.run(pull_pairs(w2, pairs, "guarded-client", 78, None, None,
+                                        include_docs=False, progress=False, pause=0))
+            got = (INBOX / "guarded-client" / "raw" / "tg-701.mp4")
+            _check("guard_read_path_still_works",
+                   tl and tl[0]["id"] == 78 and cnt == 1 and len(pairs) == 1
+                   and st["ok"] == 1 and got.read_bytes() == payload,
+                   "topics + list + pull проходят СКВОЗЬ обёртку без исключений")
+    finally:
+        INBOX = real_inbox
 
 
 def selftest() -> int:
@@ -1045,7 +1950,7 @@ def selftest() -> int:
             pairs = [(m, record(m, 7)) for m in msgs]
 
             st = asyncio.run(pull_pairs(fc, pairs, "selftest-client", 7, None, None,
-                                        include_docs=False, progress=False))
+                                        include_docs=False, progress=False, pause=0))
             raw = INBOX / "selftest-client" / "raw"
             f101, f102 = raw / "tg-101.mov", raw / "tg-102.mp4"
             _check("pull_stats", st["ok"] == 2 and st["filtered"] == 1 and st["fail"] == 0, str(st))
@@ -1073,19 +1978,19 @@ def selftest() -> int:
             # 9b. второй прогон: целое НЕ перекачивается
             before = len(fc.download_calls)
             st2 = asyncio.run(pull_pairs(fc, pairs, "selftest-client", 7, None, None,
-                                         include_docs=False, progress=False))
+                                         include_docs=False, progress=False, pause=0))
             _check("second_run_no_redownload",
                    st2["ok"] == 0 and st2["skip"] == 2 and len(fc.download_calls) == before,
                    f"{st2} calls={len(fc.download_calls)}")
 
             # 9c. --ids фильтрует
             st3 = asyncio.run(pull_pairs(fc, pairs, "selftest-client", 7, {102}, None,
-                                         include_docs=False, progress=False))
+                                         include_docs=False, progress=False, pause=0))
             _check("ids_filter", st3["filtered"] == 2 and st3["skip"] == 1, str(st3))
 
             # 9d. --max-mb режет крупное
             st4 = asyncio.run(pull_pairs(fc, pairs, "selftest-client2", 7, None, 0.005,
-                                         include_docs=False, progress=False))
+                                         include_docs=False, progress=False, pause=0))
             _check("max_mb_filter", st4["ok"] == 1 and st4["filtered"] == 2, str(st4))
 
             # 10. обрыв -> .part -> догрузка с выровненного смещения -> целый файл
@@ -1095,7 +2000,7 @@ def selftest() -> int:
             broken = _FakeClient([mbig], {"media-201": big}, fail_after=9000)
             pb = [(mbig, record(mbig, 7))]
             stf = asyncio.run(pull_pairs(broken, pb, "resume-client", 7, None, None,
-                                         include_docs=False, progress=False))
+                                         include_docs=False, progress=False, pause=0))
             raw2 = INBOX / "resume-client" / "raw"
             part = raw2 / "tg-201.mp4.part"
             _check("interrupt_reports_fail", stf["fail"] == 1, str(stf))
@@ -1116,7 +2021,7 @@ def selftest() -> int:
 
             good = _FakeClient([mbig], {"media-201": big})
             st5 = asyncio.run(pull_pairs(good, pb, "resume-client", 7, None, None,
-                                         include_docs=False, progress=False))
+                                         include_docs=False, progress=False, pause=0))
             _check("resume_completes", st5["ok"] == 1
                    and (raw2 / "tg-201.mp4").read_bytes() == big, str(st5))
             _check("resume_started_from_aligned_offset",
@@ -1134,7 +2039,7 @@ def selftest() -> int:
             mp.write_text(json.dumps(cur, ensure_ascii=False), encoding="utf-8")
             asyncio.run(pull_pairs(_FakeClient([mbig], {"media-201": big}), pb,
                                    "resume-client", 7, None, None, include_docs=False,
-                                   progress=False))
+                                   progress=False, pause=0))
             man3 = json.loads(mp.read_text(encoding="utf-8"))
             _check("manifest_merge_keeps_others", "999" in man3["files"] and "201" in man3["files"],
                    str(sorted(man3["files"])))
@@ -1145,7 +2050,7 @@ def selftest() -> int:
             tiny = _FakeMsg(401, d, _FakeFile("t.mp4", "video/mp4", 500, 1.0))
             st_t = asyncio.run(pull_pairs(_FakeClient([tiny], {"media-401": tiny_payload}),
                                          [(tiny, record(tiny, 7))], "tiny-client", 7, None,
-                                         None, include_docs=False, progress=False))
+                                         None, include_docs=False, progress=False, pause=0))
             tiny_dest = INBOX / "tiny-client" / "raw" / "tg-401.mp4"
             _check("tiny_file_with_matching_size_ok",
                    st_t["ok"] == 1 and tiny_dest.exists()
@@ -1156,7 +2061,7 @@ def selftest() -> int:
             nosize = _FakeMsg(402, d, _FakeFile("n.mp4", "video/mp4", None, 1.0))
             st_e = asyncio.run(pull_pairs(_FakeClient([nosize], {"media-402": b""}),
                                           [(nosize, record(nosize, 7))], "empty-client", 7,
-                                          None, None, include_docs=False, progress=False))
+                                          None, None, include_docs=False, progress=False, pause=0))
             _check("empty_stream_without_size_fails",
                    st_e["fail"] == 1
                    and not (INBOX / "empty-client" / "raw" / "tg-402.mp4").exists(), str(st_e))
@@ -1166,11 +2071,17 @@ def selftest() -> int:
             liar = _FakeMsg(301, d, _FakeFile("l.mp4", "video/mp4", 999_999, 5.0))
             st6 = asyncio.run(pull_pairs(_FakeClient([liar], {"media-301": b"Q" * 4096}),
                                          [(liar, record(liar, 7))], "liar-client", 7, None,
-                                         None, include_docs=False, progress=False))
+                                         None, include_docs=False, progress=False, pause=0))
             _check("size_mismatch_fails", st6["fail"] == 1
                    and not (INBOX / "liar-client" / "raw" / "tg-301.mp4").exists(), str(st6))
     finally:
         INBOX = real_inbox
+
+    # 13. ЗАМОК: read-only + пришпиленная группа (самая важная часть)
+    try:
+        selftest_guard()
+    except Exception as e:                      # сам замок не должен падать сам
+        _check("guard_suite_runs", False, f"{e.__class__.__name__}: {e}")
 
     say(f"=== selftest PASS={_T['pass']} FAIL={_T['fail']} ===")
     if _T["fail"]:

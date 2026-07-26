@@ -6,6 +6,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Anton, Montserrat } from "../load-font";
+import { applyGlyphFallback, GlyphFallback } from "./styleProfile";
 
 const DEFAULT_ACCENT = "#E8C84A";
 
@@ -24,7 +25,9 @@ export const KeyTakeawayLayer: React.FC<{
   items: KeyTakeaway[];
   accent?: string;
   fonts?: { heading?: string; body?: string };
-}> = ({ items, accent = DEFAULT_ACCENT, fonts }) => {
+  /** ENGINE-FIXME §8.2 draw-time apostrophe fallback (absent = no-op). */
+  glyphFallback?: GlyphFallback;
+}> = ({ items, accent = DEFAULT_ACCENT, fonts, glyphFallback }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -91,7 +94,7 @@ export const KeyTakeawayLayer: React.FC<{
                 "0 1px 0 rgba(0,0,0,0.95), 0 2px 10px rgba(0,0,0,0.8)",
             }}
           >
-            {active.text}
+            {applyGlyphFallback(active.text, font, glyphFallback)}
           </div>
         </div>
       </div>

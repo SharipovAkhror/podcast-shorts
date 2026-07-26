@@ -49,6 +49,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -126,7 +127,31 @@ SHELF: dict[str, dict[str, Any]] = {
     "Bitter":           {"role": "accent",  "cyr": True,  "installed": False},
     "PT Serif":         {"role": "accent",  "cyr": True,  "installed": False},
     "Comfortaa":        {"role": "accent",  "cyr": True,  "installed": False},
+    "Manrope":          {"role": "body",    "cyr": True,  "installed": False},
+    "Cal Sans":         {"role": "heading", "cyr": False, "installed": False},
 }
+
+
+def _sync_shelf_installed() -> None:
+    """`installed` — НЕ ручной флаг: спрашиваем НАСТОЯЩИЙ реестр движка.
+
+    ENGINE-FIXME §8.3: `textengine/src/load-font.ts` — единственный реестр
+    загружаемых семейств. Второй, руками поддерживаемый список расходится с ним
+    молча (поймано проверяющим 2026-07-26: Cal Sans и Manrope уже стояли в
+    движке, а полка всё ещё считала их неустановленными и предлагала подмену).
+    Реестр не прочитался — оставляем значения по умолчанию, не падаем.
+    """
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import style_profile
+        loaded = set(style_profile.loaded_fonts())
+    except Exception:
+        return
+    for fam, info in SHELF.items():
+        info["installed"] = fam in loaded
+
+
+_sync_shelf_installed()
 
 # Чем заменить полочный шрифт, которого НЕТ в движке, чтобы ролик собрался сегодня.
 INSTALLED_FALLBACK: dict[str, tuple[str, str]] = {
@@ -557,6 +582,19 @@ def parse_color_token(value: str) -> list[tuple[str, float, str]]:
 # Парсинг CSS/HTML. Ничего не исполняется: только regex-чтение (см. шапку файла).
 # --------------------------------------------------------------------------- #
 BG_PROPS = ("background", "background-color", "background-image")
+# Современные сайты объявляют фон переменной: `:root{--bg:#0B0F14}`. Такое
+# объявление — тоже происхождение «фон», иначе гейт bg_n объявляет фон
+# «только текстовым» и догадка о фоне страницы ломается на большинстве живых
+# сайтов (найдено проверяющим агентом 2026-07-26). Считаем фоном ТОЛЬКО
+# переменные с говорящим именем: `--brand`/`--accent` фоном не считаются.
+CUSTOM_BG_RE = re.compile(
+    r"^--[a-z0-9-]*(bg|background|surface|canvas|paper|page|body|base|dark|light)", re.I)
+
+
+def is_bg_prop(prop: str) -> bool:
+    """Свойство объявляет ФОН? (обычное background-* или переменная-поверхность)"""
+    p = (prop or "").strip().lower()
+    return p in BG_PROPS or p.startswith("background") or bool(CUSTOM_BG_RE.match(p))
 FG_PROPS = ("color", "-webkit-text-fill-color")
 LINE_PROPS = ("border", "border-color", "border-top-color", "border-bottom-color",
               "border-left-color", "border-right-color", "outline", "outline-color",
@@ -595,25 +633,31 @@ def _sel_text(chunk: str) -> str:
     return re.sub(r"\s+", " ", chunk).strip()
 
 
-def iter_css_blocks(css: str) -> list[tuple[str, str]]:
-    """[(селектор, объявления)] — наивный обход фигурных скобок, at-rules плоско.
+MAX_QUOTE_RECOVERY = 8      # сколько непарных кавычек готовы простить одному файлу
 
-    Кавычки учитываем (`content: "}"` не закрывает блок), а одиночная лишняя `}`
-    не считается блоком: иначе объявления после неё приписываются чужому
-    селектору (ENGINE-FIXME §7.3 п.4).
+
+def _scan_css_blocks(css: str, literal: frozenset[int]) -> tuple[list[tuple[str, str]], int]:
+    """Один проход парсера. Возвращает (блоки, индекс ПЛОХОЙ кавычки или -1).
+
+    Плохая кавычка = та, что не закрылась до конца строки или до конца файла.
+    По CSS Syntax §4.3.1 перевод строки внутри строки — ошибка, и парсер строку
+    закрывает; мы вместо этого сообщаем индекс наверх, чтобы перечитать файл,
+    считая эту кавычку обычным символом. `literal` — уже прощённые кавычки.
     """
-    css = strip_css_comments(css)
     out: list[tuple[str, str]] = []
     stack: list[str] = []
     start = 0
     quote = ""
+    q_at = -1
     for i, ch in enumerate(css):
         if quote:
             if ch == quote and css[i - 1:i] != "\\":
-                quote = ""
+                quote, q_at = "", -1
+            elif ch == "\n" and css[i - 1:i] != "\\":
+                return out, q_at               # строка не закрылась в своей строке
             continue
-        if ch in "\"'":
-            quote = ch
+        if ch in "\"'" and i not in literal:
+            quote, q_at = ch, i
         elif ch == "{":
             stack.append(_sel_text(css[start:i]))
             start = i + 1
@@ -627,9 +671,34 @@ def iter_css_blocks(css: str) -> list[tuple[str, str]]:
                 parents = " ".join(s for s in stack if not s.startswith("@"))
                 out.append(((parents + " " + sel).strip(), decls))
             start = i + 1
+    if quote:
+        return out, q_at                       # кавычка дожила до конца файла
     tail = css[start:]
     if stack and "{" not in tail and ":" in tail:
         out.append((stack[-1], tail))          # обрезанный CSS — берём что есть
+    return out, -1
+
+
+def iter_css_blocks(css: str) -> list[tuple[str, str]]:
+    """[(селектор, объявления)] — наивный обход фигурных скобок, at-rules плоско.
+
+    Кавычки учитываем (`content: "}"` не закрывает блок), а одиночная лишняя `}`
+    не считается блоком: иначе объявления после неё приписываются чужому
+    селектору (ENGINE-FIXME §7.3 п.4).
+
+    Но НЕПАРНАЯ кавычка не имеет права обнулить весь файл: раньше она глотала
+    остаток CSS (и палитра сайта становилась пустой). Теперь такая кавычка
+    прощается — файл перечитывается, считая её обычным символом, до
+    `MAX_QUOTE_RECOVERY` раз (NEW §7.3, повторная проверка 2026-07-26).
+    """
+    css = strip_css_comments(css)
+    literal: set[int] = set()
+    out: list[tuple[str, str]] = []
+    for _ in range(MAX_QUOTE_RECOVERY + 1):
+        out, bad_q = _scan_css_blocks(css, frozenset(literal))
+        if bad_q < 0 or bad_q in literal:
+            return out
+        literal.add(bad_q)
     return out
 
 
@@ -665,8 +734,15 @@ def _attr_value(tag: str, attr: str) -> str:
 
 def html_css_links(html: str, base_url: str) -> list[str]:
     """Только настоящие таблицы стилей: rel="stylesheet" и медиа, которое влияет
-    на экран. preload/prefetch/print-версии засоряют палитру и жгут MAX_CSS_FILES
-    (ENGINE-FIXME §7.3 п.4), поэтому расширения `.css` больше НЕ достаточно."""
+    на экран. preload шрифтов/картинок, prefetch, icon, print-версии засоряют
+    палитру и жгут MAX_CSS_FILES (ENGINE-FIXME §7.3 п.4), поэтому расширения
+    `.css` НЕ достаточно.
+
+    Но `rel="preload" as="style"` — это САЙТОВЫЙ стиль, стандартная асинхронная
+    загрузка (`onload="this.rel='stylesheet'"`). Требовать буквальный токен
+    `stylesheet` = терять всю палитру таких сайтов (NEW §7.3, повторная
+    проверка 2026-07-26). Дубли (preload + <noscript>) схлопываются ниже.
+    """
     urls: list[str] = []
     for m in re.finditer(r"<link\b[^>]*>", html, re.I):
         tag = m.group(0)
@@ -676,8 +752,11 @@ def html_css_links(html: str, base_url: str) -> list[str]:
         rel_v = _attr_value(tag, "rel")
         rel_tokens = set(rel_v.split())
         h = href.group(1)
-        if "stylesheet" not in rel_tokens:
-            continue                            # preload/prefetch/icon/manifest — не стиль
+        # as="style" именно у preload: prefetch = ресурс СЛЕДУЮЩЕЙ страницы,
+        # as=font/image/script/fetch — вообще не стиль.
+        async_sheet = "preload" in rel_tokens and _attr_value(tag, "as") == "style"
+        if "stylesheet" not in rel_tokens and not async_sheet:
+            continue                            # prefetch/icon/manifest — не стиль
         if "alternate" in rel_tokens:
             continue                            # альтернативная тема, не текущий вид
         media_v = _attr_value(tag, "media")
@@ -846,9 +925,14 @@ def rank_colors(occ: list[dict[str, Any]], theme_color: str | None) -> dict[str,
             if ctx not in e["ctx"]:
                 e["ctx"].append(ctx)
         e2 = neu.setdefault(hexv, {"hex": hexv, "score": 0.0, "n": 0, "ctx": [],
+                                   "bg_n": 0,
                                    "hsl": (round(h, 1), round(s, 3), round(l, 3))})
         e2["score"] += nw * sw * alpha_k
         e2["n"] += 1
+        # Происхождение: краска ХОТЯ БЫ РАЗ объявлена фоном чего-нибудь? Без этого
+        # в «нейтралях» лежит и цвет ТЕКСТА, а догадка о фоне страницы его берёт.
+        if is_bg_prop(o["prop"]):
+            e2["bg_n"] += 1
         if ctx not in e2["ctx"]:
             e2["ctx"].append(ctx)
 
@@ -866,7 +950,7 @@ def rank_colors(occ: list[dict[str, Any]], theme_color: str | None) -> dict[str,
     page_bg = None
     best = -1.0
     for o in occ:
-        if not (o["prop"] in BG_PROPS or o["prop"].startswith("background")):
+        if not is_bg_prop(o["prop"]):
             continue
         if not NEUTRAL_SEL_RE.search(o["sel"]):
             continue
@@ -878,6 +962,7 @@ def rank_colors(occ: list[dict[str, Any]], theme_color: str | None) -> dict[str,
     # среди тех, что физически могут быть поверхностью (см. bg_plausible).
     page_bg_guessed = False
     page_bg_rejected: list[str] = []
+    page_bg_fg_only: list[str] = []
     page_bg_note = ""
     if page_bg is not None:
         page_bg_note = "объявлен на body/html/:root/* — измерено"
@@ -886,21 +971,36 @@ def rank_colors(occ: list[dict[str, Any]], theme_color: str | None) -> dict[str,
                             f"(S/L вне порогов S<={BG_MAX_SAT}, L<={BG_DARK_L}, "
                             f"L>={BG_LIGHT_L}) — проверить глазами")
     else:
+        # ДОГАДКА только среди красок с ФОНОВЫМ происхождением (`bg_n`). Иначе
+        # почти-чёрный ЦВЕТ ТЕКСТА проходит bg_plausible (L<=BG_DARK_L) и
+        # объявляется фоном страницы — светлота сцены переворачивается ровно так
+        # же, как в исходном дефекте §7.3 п.1 (NEW §7.3, проверка 2026-07-26).
         for c in neutrals:
+            if not c.get("bg_n"):
+                if bg_plausible(c["hex"]):
+                    page_bg_fg_only.append(c["hex"])
+                continue                       # видели только как текст/обводку
             if bg_plausible(c["hex"]):
                 page_bg, page_bg_guessed = c["hex"], True
-                page_bg_note = ("фон НЕ объявлен -> ДОГАДКА: самая весомая нейтраль, "
-                                "прошедшая фильтр хромы/светлоты")
+                page_bg_note = ("фон НЕ объявлен -> ДОГАДКА: самая весомая краска, "
+                                "которая ГДЕ-ТО объявлена фоном и прошла фильтр "
+                                "хромы/светлоты")
                 break
             page_bg_rejected.append(c["hex"])
-        if page_bg is None:
+        if page_bg is None and page_bg_fg_only:
+            page_bg_note = ("фон НЕ объявлен; краски, похожие на поверхность "
+                            f"({', '.join(page_bg_fg_only[:3])}), встречались ТОЛЬКО "
+                            "как цвет текста/обводки -> фоном НЕ считаем, светлота "
+                            "сцены в цветотип НЕ засчитана")
+        elif page_bg is None:
             page_bg_note = ("фон НЕ объявлен и ни один цвет не похож на поверхность "
                             "(все насыщенные) -> фон НЕ определён, светлота сцены "
                             "в цветотип НЕ засчитана")
 
     return {"accents": accents, "neutrals": neutrals, "page_bg": page_bg,
             "page_bg_guessed": page_bg_guessed, "page_bg_note": page_bg_note,
-            "page_bg_rejected": page_bg_rejected[:6]}
+            "page_bg_rejected": page_bg_rejected[:6],
+            "page_bg_fg_only": page_bg_fg_only[:6]}
 
 
 # --------------------------------------------------------------------------- #
@@ -1483,6 +1583,7 @@ def build_draft(client_id: str, url: str, date: str, arche: dict[str, Any],
             "guessed": bool(colors.get("page_bg_guessed")),
             "note": colors.get("page_bg_note", ""),
             "rejected_as_bg": list(colors.get("page_bg_rejected") or []),
+            "rejected_text_only": list(colors.get("page_bg_fg_only") or []),
         },
         "_accent_source": ("сайт (самый весомый хроматический цвет)" if accent_site
                            else f"ДЕФОЛТ цветотипа {top['id']} — на сайте хроматических "
@@ -1592,6 +1693,10 @@ def render_dna_md(**k: Any) -> str:
         a("- как фон НЕ приняты (слишком насыщенные для поверхности, порог "
           f"S<={BG_MAX_SAT} или L<={BG_DARK_L} / L>={BG_LIGHT_L}): "
           + ", ".join(f"`{h}`" for h in colors["page_bg_rejected"]))
+    if colors.get("page_bg_fg_only"):
+        a("- как фон НЕ приняты (по светлоте похожи на поверхность, но на странице "
+          "встречались ТОЛЬКО как цвет текста/обводки): "
+          + ", ".join(f"`{h}`" for h in colors["page_bg_fg_only"]))
     if k["theme_color"]:
         a(f"- `<meta name=\"theme-color\">`: `{k['theme_color']}` (сильный бренд-сигнал)")
     a("")
@@ -1831,6 +1936,29 @@ qoldiqlari real vaqtda, platforma orqali hisobot va API bilan integratsiya.</p>
 </body></html>
 """
 
+# Ни одного background: фон нигде не объявлен, а «поверхностная» по светлоте
+# краска — это ЦВЕТ ТЕКСТА. Раньше он молча становился фоном страницы и
+# переворачивал светлоту сцены (NEW §7.3, повторная проверка 2026-07-26).
+FIXTURE_FG_ONLY = """<!doctype html>
+<html lang="uz"><head>
+<meta charset="utf-8">
+<title>Klinika va dorixona — tahlil natijalari onlayn</title>
+<meta name="description" content="Klinika va dorixona: tahlil va shifokor qabuli.">
+<style>
+h1 { color: #12141A; font-family: 'Inter Tight', Arial, sans-serif; }
+p { color: #12141A; font-family: 'Inter', Arial, sans-serif; }
+.btn { border: 2px solid #7B3FE4; color: #7B3FE4; }
+</style>
+</head><body>
+<h1>Klinika va dorixona bir joyda</h1>
+<p>Tahlil natijalari onlayn: shifokor qabuli va dorixona, natijalarni telefonda
+koʻrish, navbatga yozilish, dorixona zaxirasi. Klinika filiallari: Toshkent,
+Samarqand, Buxoro. Bemor uchun oddiy va tinch xizmat, hujjatlar elektron
+shaklda, natija tayyor boʻlishi bilan xabar keladi. Dorixona narxlari va
+qoldiqlari real vaqtda, klinika hisoboti va tahlil tarixi bir joyda.</p>
+</body></html>
+"""
+
 FIXTURE_BLANK = "   \n\t\n   \n"
 FIXTURE_SPA = ('<!doctype html><html><head><title>App</title></head><body>'
                '<div id="root"></div><script src="/bundle.js"></script></body></html>')
@@ -2029,6 +2157,53 @@ def cmd_selftest() -> int:
         _chk(res, "низкая" in draft["_archetype_confidence"],
              f"уверенность в черновике: {draft['_archetype_confidence']}")
 
+    print("\n[7c] Цвет ТЕКСТА не имеет права стать фоном страницы (NEW §7.3)")
+    css_fg = ("h1 { color: #12141A; }\n.note { color: #12141A; }\n"
+              ".btn { background: #CEFD55; }\n")
+    r_fg = rank_colors(collect_colors(iter_css_blocks(css_fg), "t"), None)
+    print(f"    нейтрали: {[(c['hex'], round(c['score'], 2), c['bg_n']) for c in r_fg['neutrals']]}")
+    print(f"    page_bg={r_fg['page_bg']} только-текст={r_fg['page_bg_fg_only']}")
+    _chk(res, r_fg["page_bg"] != "#12141A",
+         "почти-чёрный ЦВЕТ ТЕКСТА не имеет права стать фоном страницы")
+    _chk(res, r_fg["page_bg"] is None,
+         f"фон не определён -> None, получили {r_fg['page_bg']}")
+    _chk(res, "#12141A" in r_fg["page_bg_fg_only"],
+         "отклонённая как «только текст» краска обязана быть названа")
+    _chk(res, "ТОЛЬКО" in r_fg["page_bg_note"],
+         f"пометка о причине отказа: {r_fg['page_bg_note']}")
+    # А фоновое происхождение по-прежнему выигрывает (не сломали §7.3 п.1)
+    r_bg = rank_colors(collect_colors(iter_css_blocks(
+        "h1 { color: #12141A; }\n.card { background: #F7F9FB; }\n"
+        ".btn { background: #7B3FE4; }\n"), "t"), None)
+    print(f"    с настоящим фоном: page_bg={r_bg['page_bg']} "
+          f"отклонено={r_bg['page_bg_rejected']}")
+    _chk(res, r_bg["page_bg"] == "#F7F9FB",
+         f"краска с фоновым происхождением должна выигрывать, стал {r_bg['page_bg']}")
+    _chk(res, "#7B3FE4" in r_bg["page_bg_rejected"],
+         "насыщенная кнопка обязана остаться в отклонённых")
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        fx = tmp / "fgonly.html"
+        fx.write_text(FIXTURE_FG_ONLY, encoding="utf-8")
+        out = mine(url="file:///selftest/fgonly.html", client_id="selftest-fgonly",
+                   date="2026-07-26", html_file=fx, out_root=tmp, no_net=True)
+        print(f"    сквозной прогон: page_bg={out['colors']['page_bg']} "
+              f"цветотип={out['archetype']} (ждём T4), низкая уверенность={out['low_conf']}")
+        _chk(res, out["colors"]["page_bg"] is None,
+             f"фон страницы {out['colors']['page_bg']}, ждали None (объявлений фона нет)")
+        _chk(res, out["archetype"] == "T4",
+             f"цветотип {out['archetype']}, ждали T4 (клиника; тёмный «фон» его переворачивал)")
+        _chk(res, out["low_conf"], "фон не измерен -> уверенность цветотипа низкая")
+        md = out["dna"].read_text(encoding="utf-8")
+        _chk(res, "ТОЛЬКО как цвет текста" in md,
+             "отчёт обязан назвать причину: краска видна только как текст")
+        draft = json.loads(out["draft"].read_text(encoding="utf-8"))
+        _chk(res, draft["_page_bg"]["rejected_text_only"] == ["#12141A"],
+             f"черновик: rejected_text_only = {draft['_page_bg']['rejected_text_only']}")
+        _chk(res, draft["_page_bg"]["measured"] is False
+             and draft["_page_bg"]["guessed"] is False,
+             "фон не измерен и не угадан — оба флага False")
+
     # --- 8. Узбекские апострофы в ключевых словах (§7.3 п.4) ---
     print("\n[8] Апострофы oʻ/gʻ: все варианты матчатся (закон проекта)")
     for variant, want in (("oʻquv markazi", "T6"), ("o’quv markazi", "T6"),
@@ -2114,10 +2289,48 @@ def cmd_selftest() -> int:
     _chk(res, [s for s, _ in got_sel] == [".a", ".b"],
          f"селекторы при `.b }} {{`: {[s for s, _ in got_sel]}")
 
-    # --- 12. <link>: rel/media, а не расширение .css (§7.3 п.4) ---
-    print("\n[12] <link>: preload/print/alternate в палитру не идут")
+    print("\n[11b] Непарная кавычка не имеет права обнулить таблицу стилей (NEW §7.3)")
+    broken = ('.hero { font-family: "Manrope; }\n'
+              'body { background: #0B0F14; color: #E6EDF3; }\n'
+              '.btn { background: #CEFD55; }\n')
+    b_broken = iter_css_blocks(broken)
+    hexes = sorted({o["hex"] for o in collect_colors(b_broken, "t")})
+    print(f"    многострочный CSS с одной незакрытой кавычкой -> "
+          f"{[s for s, _ in b_broken]} {hexes}")
+    _chk(res, len(b_broken) >= 2,
+         f"одна кавычка съела файл: блоков {len(b_broken)}")
+    _chk(res, "#0B0F14" in hexes and "#CEFD55" in hexes,
+         f"цвета после незакрытой кавычки потеряны: {hexes}")
+    _chk(res, rank_colors(collect_colors(b_broken, "t"), None)["page_bg"] == "#0B0F14",
+         "фон body обязан находиться и в файле с непарной кавычкой")
+    mini = '.a{content:"}";color:#FF0000}.b{font-family:"X;}body{background:#0B0F14}'
+    b_mini = iter_css_blocks(mini)
+    m_sels = {o["hex"]: o["sel"] for o in collect_colors(b_mini, "t")}
+    print(f"    минифицированный однострочник -> {[s for s, _ in b_mini]} {m_sels}")
+    _chk(res, m_sels.get("#0B0F14") == "body",
+         f"#0B0F14 приписан {m_sels.get('#0B0F14')!r}, ждали 'body' (кавычка в .b мусорная)")
+    _chk(res, m_sels.get("#FF0000") == ".a",
+         f"#FF0000 приписан {m_sels.get('#FF0000')!r} — сломали §7.3 п.4 (`}}` в строке)")
+    _chk(res, iter_css_blocks(".a { content: '\\'' ; color: #FF0000; }")[0][0] == ".a",
+         "экранированная кавычка внутри строки не должна ломать блок")
+    storm = "'" * 25 + "body { background: #0B0F14; }"      # нечётное число -> одна лишняя
+    t0 = time.monotonic()
+    storm_hex = {o["hex"] for o in collect_colors(iter_css_blocks(storm), "t")}
+    dt = time.monotonic() - t0
+    print(f"    лавина из 25 кавычек -> цвета {sorted(storm_hex)} за {dt * 1000:.1f} мс")
+    _chk(res, "#0B0F14" in storm_hex,
+         f"после лавины кавычек цвет потерян: {sorted(storm_hex)}")
+    _chk(res, dt < 2.0, f"парсер думал {dt:.2f} с — похоже на зацикливание")
+
+    # --- 12. <link>: rel/media, а не расширение .css (§7.3 п.4 + NEW §7.3) ---
+    print("\n[12] <link>: preload as=style берём, prefetch/print/alternate/шрифты — нет")
     links_html = (
-        '<link rel="preload" href="/pre.css" as="style">'
+        '<link rel="preload" href="/async.css" as="style" '
+        'onload="this.rel=&#39;stylesheet&#39;">'
+        '<link rel="preload" href="/brand.woff2" as="font" crossorigin>'
+        '<link rel="preload" href="/hero.jpg" as="image">'
+        '<link rel="preload" href="/app.js" as="script">'
+        '<link rel="prefetch" href="/next.css" as="style">'
         '<link rel="stylesheet" media="print" href="/print.css">'
         '<link rel="alternate stylesheet" href="/dark.css" title="dark">'
         '<link rel="icon" href="/fav.css">'
@@ -2125,8 +2338,23 @@ def cmd_selftest() -> int:
         '<link rel="stylesheet" media="screen and (min-width:600px)" href="/wide.css">')
     urls = html_css_links(links_html, "https://e.uz/")
     print(f"    взято: {urls}")
-    _chk(res, urls == ["https://e.uz/site.css", "https://e.uz/wide.css"],
+    _chk(res, urls == ["https://e.uz/async.css", "https://e.uz/site.css",
+                       "https://e.uz/wide.css"],
          f"html_css_links взял {urls}")
+    _chk(res, not any(u.endswith((".woff2", ".jpg", ".js")) for u in urls),
+         f"preload шрифта/картинки/скрипта просочился в CSS: {urls}")
+    _chk(res, "https://e.uz/next.css" not in urls,
+         "prefetch — ресурс СЛЕДУЮЩЕЙ страницы, в палитру не идёт")
+    # Сайт только на асинхронном паттерне: палитра обязана быть добыта
+    only_async = html_css_links(
+        '<link rel="preload" href="/site.css" as="style">', "https://e.uz/")
+    _chk(res, only_async == ["https://e.uz/site.css"],
+         f"сайт с одним лишь preload as=style остался без CSS: {only_async}")
+    # preload + <noscript>-дубль = один адрес, лимит MAX_CSS_FILES не жжём
+    dup = html_css_links(
+        '<link rel="preload" href="/site.css" as="style">'
+        '<noscript><link rel="stylesheet" href="/site.css"></noscript>', "https://e.uz/")
+    _chk(res, dup == ["https://e.uz/site.css"], f"дубль preload+noscript: {dup}")
 
     # --- 13. CLI: Windows-имя и --html <папка> -> FAIL, не traceback (§7.3 п.4) ---
     print("\n[13] CLI-гарды: зарезервированное имя Windows, --html/--css = папка")
@@ -2225,9 +2453,11 @@ def cmd_mine(args: argparse.Namespace) -> int:
     for w in out["fonts"]["warnings"]:
         print(f"  WARN:  {w}")
     if not out["bg_measured"]:
+        got = out["colors"].get("page_bg")
         print(f"  WARN:  фон страницы НЕ измерен ({out['colors'].get('page_bg_note', '')})"
-              f" -> взят `{out['colors'].get('page_bg')}`; светлота сцены, а с ней и "
-              "цветотип — догадка. Уверенность помечена низкой, см. отчёт §7.")
+              + (f" -> взят `{got}`" if got else " -> фон НЕ определён")
+              + "; светлота сцены, а с ней и цветотип — догадка. "
+                "Уверенность помечена низкой, см. отчёт §7.")
     if not out["colors"]["accents"]:
         print("  WARN:  хроматических цветов на странице НЕ найдено — акцент взят "
               "дефолтный по цветотипу. Так бывает на SPA (стили в JS-бандле): "
@@ -2240,6 +2470,13 @@ def cmd_mine(args: argparse.Namespace) -> int:
     print("  next:  стиль-пробы -> вердикт владельца -> переименовать "
           f"{cid}.draft.json -> {cid}.json + строка в style/CLIENTS.md")
     return 0
+
+
+def selftest() -> int:
+    """Имя, которое ищет `smoke_engine._run_module_selftest` (как в timemap.py и
+    filler_cut.py). Через него набор из cmd_selftest() входит в ОБЯЗАТЕЛЬНЫЙ гейт
+    (ENGINE-FIXME §7.3 п.5: раньше эти проверки гонялись только руками)."""
+    return cmd_selftest()
 
 
 def main(argv: list[str] | None = None) -> int:

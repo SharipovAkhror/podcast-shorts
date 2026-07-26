@@ -104,6 +104,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -240,6 +241,77 @@ def load_json(path: Any) -> Any:
         return json.loads(text)
     except json.JSONDecodeError as e:
         raise SystemExit(f"FAIL: {p} is not valid JSON: {e}")
+
+
+INTERVAL_HINT = ("a JSON array of [start_ms, end_ms] pairs of whole non-negative "
+                 "milliseconds, e.g. [[950, 1100], [4000, 4450]]")
+
+
+def check_intervals(raw: Any, where: str = "cuts_ms") -> list[list[int]]:
+    """Validate an interval list ONCE, at load -> [[start_ms, end_ms], ...].
+
+    ENGINE-FIXME §7.2/5: junk values reached the TIME-MAP and came back as a raw
+    `ValueError: could not convert string to float: 'x'` /
+    `OverflowError: cannot convert float infinity to integer` / `TimeMapError`
+    traceback. The repo convention is one `FAIL:` line that names the offending
+    pair and says what was expected. Missing/empty stays legal (no cuts).
+    """
+    if raw is None:
+        return []
+    if not isinstance(raw, (list, tuple)) or isinstance(raw, (str, bytes)):
+        raise SystemExit(f"FAIL: {where} is {type(raw).__name__}, not a list - needs "
+                         f"{INTERVAL_HINT}")
+    out: list[list[int]] = []
+    for i, pair in enumerate(raw):
+        if not isinstance(pair, (list, tuple)) or isinstance(pair, (str, bytes)):
+            raise SystemExit(f"FAIL: {where}[{i}] is {type(pair).__name__} ({pair!r}), "
+                             f"not a [start_ms, end_ms] pair - {where} needs {INTERVAL_HINT}")
+        if len(pair) != 2:
+            raise SystemExit(f"FAIL: {where}[{i}] has {len(pair)} value(s) ({list(pair)!r}), "
+                             f"needs exactly 2 - {where} needs {INTERVAL_HINT}")
+        vals: list[int] = []
+        for side, v in zip(("start", "end"), pair):
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise SystemExit(f"FAIL: {where}[{i}] {side} is {v!r} "
+                                 f"({type(v).__name__}), needs a number of milliseconds")
+            if isinstance(v, float) and not math.isfinite(v):
+                raise SystemExit(f"FAIL: {where}[{i}] {side} is {v!r} - NaN/Infinity is "
+                                 f"not a timestamp; give whole milliseconds")
+            vals.append(int(round(float(v))))
+        a, b = vals
+        if a < 0:
+            raise SystemExit(f"FAIL: {where}[{i}] starts at {a}ms - time does not go "
+                             f"below zero")
+        if b <= a:
+            raise SystemExit(f"FAIL: {where}[{i}] = [{a}, {b}] is empty or reversed - end "
+                             f"must be GREATER than start (milliseconds, not seconds?)")
+        out.append([a, b])
+    return out
+
+
+def check_cutlist(cutlist: Any, where: str = "cutlist") -> dict[str, Any]:
+    """Shape-check a whole cutlist object at load: containers + both interval
+    lists. Returns it unchanged (never rewrites the owner's file)."""
+    if not isinstance(cutlist, dict):
+        raise SystemExit(f"FAIL: {where} must be a JSON object, got "
+                         f"{type(cutlist).__name__}")
+    for key in ("summary", "gates"):
+        v = cutlist.get(key)
+        if v is not None and not isinstance(v, dict):
+            raise SystemExit(f"FAIL: {where}.{key} must be an object, got "
+                             f"{type(v).__name__}")
+    cands = cutlist.get("candidates")
+    if cands is not None:
+        if not isinstance(cands, list):
+            raise SystemExit(f"FAIL: {where}.candidates must be a list, got "
+                             f"{type(cands).__name__}")
+        for i, c in enumerate(cands):
+            if not isinstance(c, dict):
+                raise SystemExit(f"FAIL: {where}.candidates[{i}] is "
+                                 f"{type(c).__name__} ({c!r}), not an object")
+    check_intervals(cutlist.get("cuts_ms"), "cuts_ms")
+    check_intervals(cutlist.get("protected_ms"), "protected_ms")
+    return cutlist
 
 
 def norm_action(raw: Any) -> str | None:
@@ -813,6 +885,7 @@ def replan(cutlist: dict[str, Any], words_src: Any = None) -> dict[str, Any]:
     promoting a marker can push the next cut inside the rate gate).
     NOTE mutates cutlist["candidates"] in place (deep-copy first if that matters).
     """
+    check_cutlist(cutlist)          # junk shape -> FAIL:, never a traceback (§7.2/5)
     src = words_src if words_src is not None else cutlist.get("words_source")
     if not src:
         raise SystemExit("FAIL: cutlist has no words_source - pass --words")
@@ -848,6 +921,7 @@ def summary_line(cutlist: dict[str, Any]) -> str:
 def verify_cutlist(words_src: Any, cutlist: dict[str, Any]) -> list[str]:
     """Cross-check a cutlist against the words it was planned from, through the
     real TimeMap. Empty list = clean. This is the tripwire for the whole pass."""
+    check_cutlist(cutlist)          # before the TIME-MAP sees it (§7.2/5)
     words = load_words(words_src)
     tm = timemap.TimeMap.from_cutlist(cutlist)
     problems: list[str] = []
@@ -1004,10 +1078,9 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 def cmd_apply(args: argparse.Namespace) -> int:
     path = Path(args.cutlist)
-    cutlist = load_json(path)
-    if not isinstance(cutlist, dict):
-        raise SystemExit(f"FAIL: {path} must be a cutlist object, got "
-                         f"{type(cutlist).__name__}")
+    # ONE shape check, right at load: everything downstream (gates, TIME-MAP,
+    # verifier) may then assume ints (ENGINE-FIXME §7.2/5).
+    cutlist = check_cutlist(load_json(path), where=str(path))
     words_src = args.words or cutlist.get("words_source")
     if not words_src or not Path(words_src).exists():
         raise SystemExit(f"FAIL: words file not found ({words_src!r}) - pass --words")
@@ -1569,6 +1642,67 @@ def selftest() -> int:
                 _check(f"{label}_json_fails_loudly", False, "no SystemExit")
             except SystemExit as e:
                 _check(f"{label}_json_fails_loudly", str(e).startswith("FAIL:"), str(e)[:64])
+
+    # 15g. ENGINE-FIXME §7.2/5: junk `cuts_ms` values used to reach the TIME-MAP
+    # and come back as ValueError/OverflowError/TypeError/TimeMapError tracebacks.
+    # Shape is checked ONCE at load, and the message must NAME the bad pair.
+    junk_cases = (
+        ("string_end", [[100, "x"]], "end is 'x'"),
+        ("infinity", [[0, float("inf")]], "Infinity"),
+        ("nan", [[0, float("nan")]], "Infinity"),
+        ("one_element", [[100]], "needs exactly 2"),
+        ("three_elements", [[0, 10, 20]], "needs exactly 2"),
+        ("reversed", [[200, 100]], "reversed"),
+        ("negative_start", [[-5, 100]], "below zero"),
+        ("flat_list", [100, 200], "not a [start_ms, end_ms] pair"),
+        ("null_inside", [[None, 10]], "start is None"),
+        ("bool_inside", [[True, 10]], "start is True"),
+        ("dict_shape", {"a": [0, 100]}, "cuts_ms is dict"),
+        ("string_shape", "0:100", "cuts_ms is str"),
+    )
+    junk_src = [_w(0.0, 0.5, "toza"), _w(0.6, 1.1, "gap")]
+    for label, cuts, needle in junk_cases:
+        junk = {"id": "junk", "cuts_ms": cuts, "candidates": [],
+                "summary": {"source_duration_ms": 1100, "removed_ms": 0,
+                            "new_duration_ms": 1100}}
+        try:
+            verify_cutlist(junk_src, junk)
+            _check(f"junk_cuts_{label}", False, "no SystemExit - junk accepted")
+        except SystemExit as e:
+            msg = str(e)
+            _check(f"junk_cuts_{label}",
+                   msg.startswith("FAIL:") and needle in msg, msg[:96])
+        except Exception as e:                       # noqa: BLE001 - that IS the defect
+            _check(f"junk_cuts_{label}", False, f"raw {type(e).__name__}: {e}")
+    for label, obj, needle in (
+            ("protected_ms", {"id": "j", "cuts_ms": [[0, 100]],
+                              "protected_ms": [[5, "x"]],
+                              "summary": {"source_duration_ms": 1100}},
+             "protected_ms[0] end"),
+            ("candidates_not_objects", {"id": "j", "cuts_ms": [],
+                                        "candidates": ["cut it"],
+                                        "summary": {"source_duration_ms": 1100}},
+             "candidates[0] is str"),
+            ("summary_not_object", {"id": "j", "cuts_ms": [], "summary": "none"},
+             "summary must be an object")):
+        try:
+            check_cutlist(obj)
+            _check(f"junk_{label}", False, "no SystemExit - junk accepted")
+        except SystemExit as e:
+            _check(f"junk_{label}", str(e).startswith("FAIL:") and needle in str(e),
+                   str(e)[:96])
+        except Exception as e:                       # noqa: BLE001
+            _check(f"junk_{label}", False, f"raw {type(e).__name__}: {e}")
+    # ...and the check must not be trigger-happy: real plans still pass unchanged
+    _check("shape_check_passes_real_plan",
+           check_intervals(cl["cuts_ms"]) == cl["cuts_ms"]
+           and check_intervals(cl["protected_ms"], "protected_ms") == cl["protected_ms"]
+           and not verify_cutlist(fx, cl),
+           f"{cl['cuts_ms']} protected={cl['protected_ms']}")
+    _check("shape_check_missing_is_empty",
+           check_intervals(None) == [] and check_intervals([]) == []
+           and check_cutlist({"id": "x"})["id"] == "x",
+           "a cutlist without cuts_ms/protected_ms is legal (no cuts)")
 
     # 16. no-op plan is safe
     clean = plan([_w(0.0, 0.5, "toza"), _w(0.6, 1.1, "gap")], lang="uz", sid="clean")

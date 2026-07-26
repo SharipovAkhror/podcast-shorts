@@ -9,6 +9,18 @@ export type MoneyMapEntry = {
   role?: "accent" | "money_pos";
 };
 
+/**
+ * ENGINE-FIXME §8.2 — render-layer apostrophe fallback.
+ * family -> { source char: replacement char }, e.g. {"Cal Sans": {"ʻ": "‘"}}.
+ * Built by scripts/style_profile.py from the REAL cmap of the .ttf that
+ * load-font.ts loads (never from a list of font names) and embedded in
+ * NN-words.json only when a font really lacks the glyph. Applied at DRAW time
+ * only: the vtt, words.json words[] and all plans keep the correct Uzbek
+ * U+02BB. Without it, Chromium swaps a system font for that single character
+ * and the frame shows one letter in a foreign typeface — silently.
+ */
+export type GlyphFallback = Record<string, Record<string, string>>;
+
 export type StyleProfile = {
   id: string;
   fonts: {
@@ -28,6 +40,8 @@ export type StyleProfile = {
   sfx_set: string;
   function_words: string[];
   caption_lang?: string;
+  /** Absent for fonts that cover oʻ/gʻ (otizim, osonish) — nothing changes. */
+  glyph_fallback?: GlyphFallback;
 };
 
 /** Exact O·TIZIM defaults previously hardcoded in Page.tsx */
@@ -61,6 +75,53 @@ export const DEFAULT_STYLE: StyleProfile = {
   caption_lang: "uz-latn",
 };
 
+/** Keep only single-char -> single-char entries; anything else is ignored. */
+function sanitizeGlyphFallback(raw: unknown): GlyphFallback | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: GlyphFallback = {};
+  for (const [family, table] of Object.entries(raw as Record<string, unknown>)) {
+    if (!table || typeof table !== "object") continue;
+    const clean: Record<string, string> = {};
+    for (const [src, dst] of Object.entries(table as Record<string, unknown>)) {
+      if (typeof dst !== "string") continue;
+      if (Array.from(src).length !== 1 || Array.from(dst).length !== 1) continue;
+      clean[src] = dst;
+    }
+    if (Object.keys(clean).length > 0) out[family] = clean;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * Substitute characters the ACTIVE font cannot draw. No-op when the font is
+ * absent from the map (the normal case: Anton/Montserrat/Oswald cover oʻ/gʻ).
+ * 1 codepoint in -> 1 codepoint out, so text length and layout do not shift.
+ */
+export function applyGlyphFallback(
+  text: string,
+  family: string,
+  fallback?: GlyphFallback,
+): string {
+  if (!text || !fallback) return text;
+  const table = fallback[family];
+  if (!table) return text;
+  let out = "";
+  for (const ch of text) {
+    const rep = table[ch];
+    out += rep === undefined ? ch : rep;
+  }
+  return out;
+}
+
+/** applyGlyphFallback bound to the active style — what components call. */
+export function drawText(
+  text: string,
+  family: string,
+  style: StyleProfile,
+): string {
+  return applyGlyphFallback(text, family, style.glyph_fallback);
+}
+
 export function mergeStyle(raw: unknown): StyleProfile {
   if (!raw || typeof raw !== "object") {
     return DEFAULT_STYLE;
@@ -92,6 +153,9 @@ export function mergeStyle(raw: unknown): StyleProfile {
         ? r.function_words.map((w) => String(w).toLowerCase())
         : DEFAULT_STYLE.function_words,
     caption_lang: r.caption_lang || DEFAULT_STYLE.caption_lang,
+    glyph_fallback: sanitizeGlyphFallback(
+      (raw as { glyph_fallback?: unknown }).glyph_fallback,
+    ),
   };
 }
 
