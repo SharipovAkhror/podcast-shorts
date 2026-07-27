@@ -18,14 +18,20 @@ PIPELINE per clip
   2. whisper -> build/words/<stem>.json       word-level timestamps + VAD
   3. digest  -> build/words/<stem>-digest.md  what a strong model reads instead
 
-DECODE CONFIG IS PINNED FOR REPRODUCIBILITY (measured on this machine, 2026-07-26):
-beam_size=1, temperature=[0.0], condition_on_previous_text=False. The old
-beam_size=5 + default temperature fallback escalated to temperature 1.0 on
-garbage Uzbek and produced 56/72/106/111/116 words across five runs of the SAME
-60 s audio - a cutlist built on that cannot be re-derived when the owner vetoes
-one cut and re-runs. The pinned config is bit-identical across runs and ~3x
-faster (3.6x realtime vs ~1.1x). Costs nothing in quality because we discard the
-text anyway. Override with --beam / --temperature only for text experiments.
+DECODE CONFIG (revised 2026-07-27 on korbor material):
+beam_size=5, temperature=[0.0], condition_on_previous_text=False.
+
+The previous default was beam_size=1 (greedy), pinned for reproducibility after
+measuring that beam 5 PLUS the default temperature FALLBACK gave 56/72/106/111/116
+words across five runs of the same 60 s audio. That diagnosis blamed the wrong
+knob: the non-determinism comes from the temperature fallback, not from beam
+search. Greedy decoding is what LOOPS - on korbor tg-82 it returned the single
+token "ndashin" 53 times (3 unique tokens, avg prob 0.90, the classic repetition
+signature), and tg-90 collapsed the same way. A direct beam-5 call on the very
+same wav returned 46 unique tokens.
+So: beam 5 for a decode that does not loop, temperature pinned at [0.0] for a
+decode that is still bit-identical across runs. Both properties at once.
+Override with --beam / --temperature only for text experiments.
 
 THREE PAUSE SOURCES, AND WHY IT MATTERS (this is the load-bearing part)
   words[]      gaps between consecutive words (next.start - cur.end). Derivable,
@@ -728,10 +734,15 @@ def main() -> int:
     ap.add_argument("--force", action="store_true",
                     help="re-transcribe clips that already have a words json")
     ap.add_argument("--limit", type=int, default=0, help="first N clips only")
-    ap.add_argument("--beam", type=int, default=1,
-                    help="1 = pinned deterministic default; >1 breaks reproducibility")
-    ap.add_argument("--temperature", type=float, nargs="*", default=[0.0],
-                    help="pinned [0.0]; more values re-enable random fallback")
+    ap.add_argument("--beam", type=int, default=5,
+                    help="5 by default: greedy (beam=1) LOOPS on this material - "
+                         "tg-82 came back as 'ndashin' x53. Set 1 for bit-exact reruns.")
+    ap.add_argument("--temperature", type=float, nargs="*",
+                    default=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+                    help="temperature FALLBACK is whisper's own anti-degeneracy net. "
+                         "Pinning it to a single 0.0 disabled the net: korbor tg-82 "
+                         "came back as 51 Tibetan glyphs. Pass a single value only "
+                         "for bit-exact reruns, and check the text afterwards.")
     ap.add_argument("--condition-on-previous-text", action="store_true",
                     help="off by default (leaks hallucinations across segments)")
     ap.add_argument("--silence-db", type=float, default=SILENCE_DB,
