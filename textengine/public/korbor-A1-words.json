@@ -1,0 +1,93 @@
+{
+  "language": "uz-latn",
+  "source": "client-clip build/words/tg-82-words.json",
+  "words": [
+    {
+      "start": 0.0,
+      "end": 0.8,
+      "word": "Oʻzingni"
+    },
+    {
+      "start": 0.8,
+      "end": 1.6,
+      "word": "top."
+    },
+    {
+      "start": 1.6,
+      "end": 2.4,
+      "word": "Yoʻlingni"
+    },
+    {
+      "start": 2.4,
+      "end": 3.2,
+      "word": "qur."
+    },
+    {
+      "start": 3.2,
+      "end": 4.0,
+      "word": "Birinchi"
+    },
+    {
+      "start": 4.0,
+      "end": 4.8,
+      "word": "boʻl."
+    }
+  ],
+  "segment_starts_ms": [
+    0
+  ],
+  "total_seconds": 32.0,
+  "subtitle_offset_ms": 0.0,
+  "style": {
+    "id": "korbor",
+    "fonts": {
+      "heading": "Cal Sans",
+      "body": "Manrope",
+      "money": "Manrope"
+    },
+    "palette": {
+      "accent": "#CEFD55",
+      "money_pos": "#CEFD55",
+      "text": "#FFFFFF"
+    },
+    "money": {
+      "unit_suffix": "/ oy",
+      "map": {}
+    },
+    "sfx_set": "pop-ui",
+    "function_words": [
+      "u",
+      "va",
+      "biz",
+      "bir",
+      "bu",
+      "ham",
+      "uchun",
+      "yoki",
+      "men",
+      "sen",
+      "ular",
+      "shu",
+      "esa",
+      "ya'ni",
+      "lekin",
+      "ammo",
+      "yana",
+      "juda",
+      "narsani",
+      "narsa",
+      "qilib"
+    ],
+    "caption_lang": "uz-latn",
+    "glyph_fallback": {
+      "Cal Sans": {
+        "ʻ": "‘",
+        "ʼ": "’"
+      },
+      "Manrope": {
+        "ʻ": "‘",
+        "ʼ": "’"
+      }
+    }
+  }
+}

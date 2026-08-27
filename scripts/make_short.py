@@ -234,7 +234,22 @@ class Short:
             sys.exit(f"FAIL: {sid}: segments_full required ({CLIENT_MODE}: "
                      "[[0, clip_duration]]; no ffprobe here -> read Duration "
                      "from `ffmpeg -i <clip>`)")
-        self.segments = [tuple(s) for s in self.cfg["segments_full"]]
+        
+        self.segments = []
+        for s in self.cfg["segments_full"]:
+            if len(s) != 2:
+                sys.exit(f"FAIL: {sid}: segments_full item {s} is not a pair [start, end]")
+            try:
+                a, b = float(s[0]), float(s[1])
+            except (TypeError, ValueError):
+                sys.exit(f"FAIL: {sid}: segments_full item {s} contains NaN or non-numbers")
+            if a < 0 or b < 0:
+                sys.exit(f"FAIL: {sid}: segments_full item {s} has negative times")
+            if a >= b:
+                sys.exit(f"FAIL: {sid}: segments_full item {s} start >= end")
+            if math.isnan(a) or math.isnan(b) or math.isinf(a) or math.isinf(b):
+                sys.exit(f"FAIL: {sid}: segments_full item {s} contains NaN/Inf")
+            self.segments.append((a, b))
         BUILD.mkdir(exist_ok=True)
         self.cut = BUILD / f"{sid}-cut.mp4"
         self.cut_meta = BUILD / f"{sid}-cut.segments.json"

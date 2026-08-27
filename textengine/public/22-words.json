@@ -326,5 +326,59 @@
   "segment_starts_ms": [
     0
   ],
-  "total_seconds": 60.0
+  "total_seconds": 60.0,
+  "subtitle_offset_ms": 0.0,
+  "style": {
+    "id": "osonish",
+    "fonts": {
+      "heading": "Oswald",
+      "body": "Montserrat",
+      "money": "Montserrat Black"
+    },
+    "palette": {
+      "accent": "#4EC9F5",
+      "money_pos": "#50FF50",
+      "text": "#FFFFFF"
+    },
+    "money": {
+      "unit_suffix": "mln / oy",
+      "map": {
+        "6-7": {
+          "text": "6–7M",
+          "unit": "mln / oy",
+          "role": "accent"
+        },
+        "9-10": {
+          "text": "9–10M",
+          "unit": "mln / oy",
+          "role": "accent"
+        }
+      }
+    },
+    "sfx_set": "pop-ui",
+    "function_words": [
+      "u",
+      "va",
+      "biz",
+      "bir",
+      "bu",
+      "ham",
+      "uchun",
+      "yoki",
+      "men",
+      "sen",
+      "ular",
+      "shu",
+      "esa",
+      "ya'ni",
+      "lekin",
+      "ammo",
+      "yana",
+      "juda",
+      "narsani",
+      "narsa",
+      "qilib"
+    ],
+    "caption_lang": "uz-latn"
+  }
 }

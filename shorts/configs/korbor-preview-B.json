@@ -1,0 +1,23 @@
+{
+  "_comment": "korbor A1 — tg-82 (32с) — первый клиентский клип",
+  "_mode": "client-clip",
+  "client_id": "korbor",
+  "style_profile": "korbor",
+  "source": "inbox/clients/korbor/raw/tg-82.mov",
+  "segments_full": [[0, 8.0]],
+
+  "music": "beds/drama-156.mp3",
+  "music_vol": 0.12,
+  "face_crop_x": 460,
+  "broll_map": [
+    {"start": 0.0, "end": 8.0, "file": "PASS", "label": "full-clip"}
+  ],
+  "captions": {
+    "words_file": "build/words/tg-82.json"
+  },
+  "outro_style": "none",
+  "money": [],
+  "fixups": {},
+  "drop": [],
+  "overrides": {}
+}

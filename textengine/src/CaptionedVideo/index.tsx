@@ -11,6 +11,7 @@ import {
   useDelayRender,
   useVideoConfig,
   watchStaticFile,
+  isStudio,
 } from "remotion";
 import { z } from "zod";
 import { loadFont } from "../load-font";
@@ -161,13 +162,17 @@ export const CaptionedVideo: React.FC<{
   useEffect(() => {
     fetchSubtitles();
 
-    const c = watchStaticFile(resolvedSubtitlesFile, () => {
-      fetchSubtitles();
-    });
+    if (isStudio) {
+      const c = watchStaticFile(resolvedSubtitlesFile, () => {
+        fetchSubtitles();
+      });
 
-    return () => {
-      c.cancel();
-    };
+      return () => {
+        c.cancel();
+      };
+    }
+
+    return () => {};
   }, [fetchSubtitles, src, resolvedSubtitlesFile]);
 
   const { pages } = useMemo(() => {

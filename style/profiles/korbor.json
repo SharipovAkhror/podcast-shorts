@@ -1,0 +1,35 @@
+{
+  "id": "korbor",
+  "sphere": "HR / карьера / трудоустройство, молодая аудитория UZ",
+  "tone": "энергия в подаче, спокойствие в речи: бренд говорит короткими повелительными фразами (Oʻzingni top. Yoʻlingni qur.), спикер объясняет ровно — динамику даём монтажом и текстом, не криком",
+  "fonts": {
+    "heading": "Cal Sans",
+    "body": "Manrope",
+    "money": "Manrope"
+  },
+  "palette": {
+    "accent": "#CEFD55",
+    "money_pos": "#CEFD55",
+    "text": "#FFFFFF",
+    "plate_bg": "#CEFD55",
+    "plate_text": "#141420",
+    "scene_bg": "#141420"
+  },
+  "money": {
+    "unit_suffix": "",
+    "map": {}
+  },
+  "sfx_set": "pop-ui",
+  "music_tags": ["upbeat-light", "drive"],
+  "caption_lang": "uz-latn",
+  "function_words": "uz",
+  "style_probe": "A",
+  "_status": "ACTIVATED — после стиль-пробы и вердикта владельца",
+  "_source": "Владелец 2026-07-26: 4 SVG логотипа + шрифты Manrope и Cal Sans + Instagram @korbor.uz.",
+  "blockers": [
+    "Cal Sans и Manrope НЕ содержат U+02BB (ʻ) — правильный узбекский апостроф в oʻ/gʻ. Нужен слой нормализации в рендере: U+02BB -> U+2018 ‘, U+02BC -> U+2019 ’.",
+    "Cal Sans без кириллицы (русские титры невозможны этим шрифтом).",
+    "Шрифты не загружены в движок — добавлены в textengine/public/"
+  ],
+  "captions_direction": "Базовый субтитр белый на тёмной сцене, КЛЮЧЕВОЕ слово — тёмный текст на лаймовой плашке. Лайм только акцентом."
+}
